@@ -74,9 +74,6 @@ const principles = [
           <a href="#projects" class="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-ink-950 shadow-lg shadow-white/10 transition hover:bg-zinc-200">Explore the packages</a>
           <a href={url(`${projects[0].slug}/guide/`)} class="rounded-xl border border-white/10 bg-white/[0.03] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-white/25 hover:bg-white/[0.06]">Read the docs</a>
         </div>
-        <div class="mt-8 max-w-md">
-          <CopyCommand command={`dart pub add ${projects.map((p) => p.pubPackage).join(' ')}`} />
-        </div>
       </div>
 
       <!-- Live quickstarts pulled from each README -->
@@ -103,8 +100,13 @@ const principles = [
           </div>
           {
             withQuickstart.map((p, i) => (
-              <div data-panel={p.slug} role="tabpanel" class:list={['qs-panel max-h-[22rem] overflow-auto text-[0.8rem]', i !== 0 && 'hidden']}>
+              <div data-panel={p.slug} role="tabpanel" class:list={['qs-panel', i !== 0 && 'hidden']}>
+                <div class="border-b border-white/[0.06] p-3">
+                  <CopyCommand command={`dart pub add ${p.pubPackage}`} />
+                </div>
+                <div class="max-h-[20rem] overflow-auto text-[0.8rem]">
                 <Code code={p.quickstart!} lang="dart" theme="github-dark-default" class="!m-0 !bg-transparent p-5 leading-relaxed" />
+                </div>
               </div>
             ))
           }
