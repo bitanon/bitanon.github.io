@@ -1,0 +1,590 @@
+#!/usr/bin/env node
+// Pulls every project's content into the site at build time.
+//
+// For each entry in projects.config.mjs it:
+//   1. Shallow-clones the repo (README, CHANGELOG, BENCHMARK, docs/), or reads
+//      a local checkout when LOCAL_REPOS_DIR is set (handy for previews).
+//   2. Fetches version / likes / pub points / downloads / platforms from pub.dev.
+//   3. Optionally fetches stars from the GitHub API (soft-fails).
+//   4. Writes Starlight pages to src/content/docs/<slug>/ and the overview data
+//      to src/data/generated/projects.json.
+//
+// Hard failures (missing README, pub.dev down) abort the build on purpose, so a
+// broken sync never replaces the last good deployment.
+
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { marked } from 'marked';
+import { projects, site } from '../projects.config.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const cacheDir = path.join(root, '.cache', 'repos');
+const docsOut = path.join(root, 'src', 'content', 'docs');
+const dataOut = path.join(root, 'src', 'data', 'generated');
+const localReposDir = process.env.LOCAL_REPOS_DIR
+  ? path.resolve(process.env.LOCAL_REPOS_DIR)
+  : null;
+const githubToken = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
+
+const log = (...a) => console.log('[sync]', ...a);
+const warn = (...a) => console.warn('[sync] warning:', ...a);
+
+// ---------------------------------------------------------------- fetching --
+
+async function fetchJson(url, { optional = false, headers = {} } = {}) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await fetch(url, {
+        headers: { 'user-agent': 'bitanon-portfolio-build', ...headers },
+      });
+      if (res.ok) return await res.json();
+      if (res.status === 404 && optional) return null;
+      throw new Error(`HTTP ${res.status}`);
+    } catch (err) {
+      if (attempt === 3) {
+        if (optional) {
+          warn(`${url}: ${err.message}`);
+          return null;
+        }
+        throw new Error(`Failed to fetch ${url}: ${err.message}`);
+      }
+      await new Promise((r) => setTimeout(r, attempt * 1000));
+    }
+  }
+}
+
+function git(args, cwd) {
+  return execFileSync('git', args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] })
+    .toString()
+    .trim();
+}
+
+/** Returns { dir, branch, sha } for a project's repo checkout. */
+function checkout(project) {
+  if (localReposDir) {
+    const dir = path.join(localReposDir, project.repo.split('/')[1]);
+    if (fs.existsSync(path.join(dir, 'README.md'))) {
+      let branch = 'HEAD';
+      let sha = '';
+      try {
+        sha = git(['rev-parse', 'HEAD'], dir);
+        const remoteHead = git(['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], dir);
+        branch = remoteHead.replace(/^origin\//, '');
+      } catch {
+        // Not fatal: links fall back to HEAD.
+      }
+      log(`${project.slug}: using local checkout ${dir}`);
+      return { dir, branch, sha };
+    }
+    warn(`${project.slug}: no local checkout in ${localReposDir}, cloning`);
+  }
+
+  const dir = path.join(cacheDir, project.slug);
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(cacheDir, { recursive: true });
+  const url = `https://github.com/${project.repo}.git`;
+  git(['clone', '--depth=1', '--filter=blob:none', '--sparse', url, dir], root);
+  git(['sparse-checkout', 'set', '--no-cone', '/*.md', '/pubspec.yaml', '/docs/'], dir);
+  const branch = git(['rev-parse', '--abbrev-ref', 'HEAD'], dir);
+  const sha = git(['rev-parse', 'HEAD'], dir);
+  log(`${project.slug}: cloned ${project.repo}@${branch} (${sha.slice(0, 7)})`);
+  return { dir, branch, sha };
+}
+
+const readIf = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null);
+
+// --------------------------------------------------------------- markdown --
+
+const slugify = (s) =>
+  s
+    .toLowerCase()
+    .replace(/<[^>]+>/g, '')
+    .replace(/[^\p{L}\p{N}\s-]/gu, '')
+    .trim()
+    .replace(/\s/g, '-');
+
+/** Heading text normalised for matching: no emoji/punctuation, lowercase. */
+const norm = (s) =>
+  s
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+
+/** Splits markdown into { preamble, sections: [{ title, level, body }] } on H2. */
+function splitSections(md) {
+  const lines = md.split('\n');
+  const sections = [];
+  const pre = [];
+  let current = null;
+  let fence = false;
+  for (const line of lines) {
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
+    const m = !fence && /^## (.+?)\s*#*\s*$/.exec(line);
+    if (m) {
+      current = { title: m[1], body: [] };
+      sections.push(current);
+    } else if (current) current.body.push(line);
+    else pre.push(line);
+  }
+  return {
+    preamble: pre.join('\n'),
+    sections: sections.map((s) => ({ ...s, key: norm(s.title), body: s.body.join('\n').trim() })),
+  };
+}
+
+const findSection = (sections, ...keys) =>
+  sections.find((s) => keys.some((k) => s.key === k || s.key.startsWith(k)));
+
+/** Removes title, badges and the header block from a README preamble. */
+function cleanPreamble(md) {
+  const blocks = md.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
+  const dropped = blocks.map((b) => {
+    if (/^# /.test(b)) return true;
+    if (/^<h1/i.test(b)) return true;
+    if (/^(\[!\[[^\n]*\s*)+$/.test(b.replace(/&rarr;/g, ''))) return true;
+    if (/^<p[^>]*align=/i.test(b) && /<(img|b|h1)|&middot;/i.test(b)) return true;
+    return false;
+  });
+  return blocks
+    .filter((b, i) => {
+      if (dropped[i]) return false;
+      // "…is part of a family:" followed by a dropped badge row.
+      if (/:\s*$/.test(b) && dropped[i + 1]) return false;
+      return true;
+    })
+    .join('\n\n');
+}
+
+/**
+ * Rewrites links so content written for GitHub works on the site:
+ * - relative files -> GitHub blob/raw URLs
+ * - docs/*.md      -> sibling pages on the site
+ * - #anchors that moved to another page (e.g. #benchmarks) -> that page
+ */
+function rewriteLinks(md, ctx) {
+  const { repo, branch, movedAnchors = {}, fromDir = '' } = ctx;
+  const fix = (url, isImage) => {
+    if (!url || /^(https?:|mailto:|data:|\/\/)/i.test(url)) return url;
+    if (url.startsWith('#')) {
+      const target = movedAnchors[url.slice(1)];
+      return target ? `${target}${url}` : url;
+    }
+    const [p, hash = ''] = url.split('#');
+    const resolved = path.posix.normalize(path.posix.join(fromDir, p)).replace(/^\.\//, '');
+    if (/^docs\/.+\.mdx?$/i.test(resolved)) {
+      const slug = resolved.replace(/^docs\//, '').replace(/\.mdx?$/i, '').toLowerCase();
+      return `../${slug}/${hash ? `#${hash}` : ''}`;
+    }
+    if (isImage) return `https://raw.githubusercontent.com/${repo}/${branch}/${resolved}`;
+    return `https://github.com/${repo}/blob/${branch}/${resolved}${hash ? `#${hash}` : ''}`;
+  };
+  return md
+    .replace(/(!?)\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(\s+"[^"]*")?\s*\)/g, (m, bang, text, url, title = '') =>
+      `${bang}[${text}](${fix(url, !!bang)}${title})`,
+    )
+    .replace(/^(\s*\[[^\]]+\]:\s*)(\S+)/gm, (m, pre, url) => `${pre}${fix(url, false)}`)
+    .replace(/\b(href|src)=(["'])([^"']+)\2/g, (m, attr, q, url) => `${attr}=${q}${fix(url, attr === 'src')}${q}`);
+}
+
+const yamlString = (s) => JSON.stringify(String(s));
+
+function frontmatter(fields) {
+  const lines = ['---'];
+  for (const [k, v] of Object.entries(fields)) {
+    if (v === undefined || v === null) continue;
+    if (typeof v === 'object') {
+      lines.push(`${k}:`);
+      for (const [k2, v2] of Object.entries(v)) lines.push(`  ${k2}: ${typeof v2 === 'string' ? yamlString(v2) : v2}`);
+    } else lines.push(`${k}: ${typeof v === 'string' ? yamlString(v) : v}`);
+  }
+  lines.push('---', '');
+  return lines.join('\n');
+}
+
+const renderHtml = (md) => (md ? marked.parse(md, { gfm: true }) : '');
+
+// --------------------------------------------------------------- features --
+
+/** Highlights as cards, from either a bullet list or a feature table. */
+function parseHighlights(body) {
+  if (!body) return [];
+  const items = [];
+  // "- **Title**: text" (may wrap over several indented lines)
+  const bullets = body.split(/\n(?=- )/).filter((b) => b.startsWith('- '));
+  for (const b of bullets) {
+    const m = /^- \*\*(.+?)\*\*\s*[:—–-]?\s*([\s\S]*)$/.exec(b.replace(/\n\s+/g, ' ').trim());
+    if (m) items.push({ title: m[1].replace(/[:.]$/, ''), body: m[2].trim() });
+  }
+  if (items.length) return items.map(cardHtml);
+  // | icon | **Title** | text |
+  for (const row of body.split('\n')) {
+    const cells = row.split('|').slice(1, -1).map((c) => c.trim());
+    if (cells.length < 2 || /^:?-+:?$/.test(cells[0]) || /^-+/.test(cells[1])) continue;
+    const titleIdx = cells.findIndex((c) => /^\*\*.+\*\*$/.test(c));
+    if (titleIdx < 0) continue;
+    items.push({
+      icon: titleIdx > 0 ? cells[0] : undefined,
+      title: cells[titleIdx].replace(/\*\*/g, ''),
+      body: cells.slice(titleIdx + 1).join(' '),
+    });
+  }
+  return items.map(cardHtml);
+}
+
+const capitalize = (s) => s.replace(/^[a-z]/, (c) => c.toUpperCase());
+const cardHtml = (h) => ({ ...h, body: marked.parseInline(capitalize(h.body)) });
+
+function firstCodeBlock(body, lang) {
+  if (!body) return null;
+  const re = new RegExp('```' + lang + '\\s*\\n([\\s\\S]*?)\\n```');
+  const m = re.exec(body);
+  return m ? m[1] : null;
+}
+
+// ------------------------------------------------------------- changelog --
+
+function parseChangelog(md) {
+  if (!md) return [];
+  const entries = [];
+  let cur = null;
+  for (const line of md.split('\n')) {
+    const m = /^#{1,2}\s+\[?v?([^\]\s]+)\]?.*$/.exec(line);
+    if (m && /^(\d|_?next_?$|unreleased)/i.test(m[1])) {
+      cur = { version: m[1].replace(/_/g, '') || 'next', body: [] };
+      entries.push(cur);
+    } else if (cur) cur.body.push(line);
+  }
+  return entries.map((e) => ({ version: e.version, body: e.body.join('\n').trim() }));
+}
+
+function changelogPage(md) {
+  // Library changelogs use H1 per version; demote everything one level so the
+  // page title stays the only H1.
+  let fence = false;
+  return md
+    .split('\n')
+    .map((line) => {
+      if (/^\s*(```|~~~)/.test(line)) fence = !fence;
+      if (fence) return line;
+      if (/^#\s+_?next_?\s*$/i.test(line)) return '## Unreleased';
+      return /^#{1,5}\s/.test(line) ? `#${line}` : line;
+    })
+    .join('\n');
+}
+
+// ------------------------------------------------------------ benchmarks --
+
+const strip = (s) => s.replace(/<[^>]+>/g, ' ').replace(/&[#\w]+;/g, ' ').replace(/\s+/g, ' ').trim();
+const UNIT = { '': 1, K: 1e3, k: 1e3, M: 1e6, G: 1e9, T: 1e12 };
+
+function parseValue(cell) {
+  const text = strip(cell);
+  let m = /([\d.]+)\s*([kKMGT]?)bps/.exec(text);
+  if (m) return { text: `${m[1]} ${m[2]}bps`, score: parseFloat(m[1]) * UNIT[m[2]], higherIsBetter: true };
+  m = /([\d.]+)\s*(ms|µs|us|s)\b/.exec(text);
+  if (m) return { text: `${m[1]} ${m[2]}`, score: parseFloat(m[1]), higherIsBetter: false };
+  return null;
+}
+
+function parseBenchmarks(md, pkg) {
+  if (!md) return null;
+  const chunks = md.split(/^### /m).slice(1);
+  const groups = [];
+  let headToHead = 0;
+  let wins = 0;
+  for (const chunk of chunks) {
+    const title = chunk.split('\n')[0].trim();
+    const table = /<table>([\s\S]*?)<\/table>/.exec(chunk);
+    if (!table) continue;
+    const headers = [...table[1].matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map((m) => strip(m[1]));
+    const libIdx = headers.findIndex((h) => /^library$/i.test(h));
+    if (libIdx !== 1) continue; // only comparison tables
+    const columns = headers.slice(2);
+    const rows = new Map();
+    let name = '';
+    for (const tr of table[1].matchAll(/<tr>([\s\S]*?)<\/tr>/g)) {
+      const tds = [...tr[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => m[1]);
+      if (!tds.length) continue;
+      let lib;
+      let vals;
+      if (tds.length === headers.length) {
+        name = strip(tds[0]);
+        lib = strip(tds[1]);
+        vals = tds.slice(2);
+      } else {
+        lib = strip(tds[0]);
+        vals = tds.slice(1);
+      }
+      if (!rows.has(name)) rows.set(name, { name, section: title, entries: [] });
+      rows.get(name).entries.push({ library: lib, values: vals.map(parseValue) });
+    }
+    for (const row of rows.values()) {
+      const ours = row.entries.find((e) => e.library.toLowerCase() === pkg.toLowerCase());
+      if (!ours || row.entries.length < 2) continue;
+      columns.forEach((_, ci) => {
+        const scores = row.entries.map((e) => e.values[ci]).filter(Boolean);
+        if (scores.length < 2 || !ours.values[ci]) return;
+        headToHead++;
+        const best = scores[0].higherIsBetter
+          ? Math.max(...scores.map((s) => s.score))
+          : Math.min(...scores.map((s) => s.score));
+        if (ours.values[ci].score === best) wins++;
+      });
+    }
+    groups.push({ title, columns, rows: [...rows.values()] });
+  }
+  const note = (md.match(/^> All benchmarks.*$/m) || [''])[0].replace(/^>\s*/, '').replace(/_/g, '');
+  const sdk = (md.match(/^> Dart SDK version: ([^\s]+)/m) || [])[1];
+  const competitors = [...md.matchAll(/^- \*\*(.+?)\*\* : (\S+)/gm)]
+    .map((m) => ({ name: m[1], url: m[2] }))
+    .filter((c) => c.name.toLowerCase() !== pkg.toLowerCase());
+  return { groups, headToHead, wins, note, sdk, competitors };
+}
+
+function featuredBenchmarks(bench, project, pkg) {
+  if (!bench) return [];
+  const all = bench.groups.flatMap((g) =>
+    g.rows.map((r) => {
+      // Prefer the mid-size message column; it reflects typical usage best.
+      let ci = g.columns.findIndex((c) => /\b1KB\b/i.test(c));
+      if (ci < 0) ci = Math.floor((g.columns.length - 1) / 2);
+      return { ...r, column: g.columns[ci], ci };
+    }),
+  );
+  const comparable = all.filter(
+    (r) =>
+      r.entries.length > 1 &&
+      r.entries.some((e) => e.library.toLowerCase() === pkg.toLowerCase()) &&
+      r.entries.every((e) => e.values[r.ci]),
+  );
+  let picked;
+  if (project.featuredBenchmarks?.length) {
+    picked = project.featuredBenchmarks
+      .map((n) => comparable.find((r) => r.name === n))
+      .filter(Boolean);
+  } else {
+    // Round-robin across sections so every group is represented.
+    const bySection = new Map();
+    for (const r of comparable) {
+      if (!bySection.has(r.section)) bySection.set(r.section, []);
+      bySection.get(r.section).push(r);
+    }
+    picked = [];
+    const lists = [...bySection.values()];
+    for (let i = 0; picked.length < 6 && lists.some((l) => l[i]); i++)
+      for (const l of lists) if (l[i] && picked.length < 6) picked.push(l[i]);
+  }
+  return picked.map((r) => {
+    const entries = r.entries.map((e) => ({ library: e.library, ...e.values[r.ci], ours: e.library.toLowerCase() === pkg.toLowerCase() }));
+    const max = Math.max(...entries.map((e) => (e.higherIsBetter ? e.score : 1 / e.score)));
+    const ours = entries.find((e) => e.ours);
+    const others = entries.filter((e) => !e.ours);
+    const bestOther = Math.max(...others.map((e) => (e.higherIsBetter ? e.score : 1 / e.score)));
+    const oursScore = ours.higherIsBetter ? ours.score : 1 / ours.score;
+    return {
+      name: r.name,
+      section: r.section,
+      column: r.column,
+      speedup: oursScore / bestOther,
+      entries: entries.map((e) => ({ ...e, ratio: (e.higherIsBetter ? e.score : 1 / e.score) / max })),
+    };
+  });
+}
+
+// ------------------------------------------------------------------- main --
+
+async function syncProject(project) {
+  const pkg = project.pubPackage || project.name;
+  const { dir, branch, sha } = checkout(project);
+  const readme = readIf(path.join(dir, 'README.md'));
+  if (!readme) throw new Error(`${project.repo} has no README.md`);
+  const changelog = readIf(path.join(dir, 'CHANGELOG.md'));
+  const benchmark = readIf(path.join(dir, 'BENCHMARK.md'));
+
+  const [pub, score, gh] = await Promise.all([
+    fetchJson(`https://pub.dev/api/packages/${pkg}`),
+    fetchJson(`https://pub.dev/api/packages/${pkg}/score`),
+    fetchJson(`https://api.github.com/repos/${project.repo}`, {
+      optional: true,
+      headers: githubToken ? { authorization: `Bearer ${githubToken}` } : {},
+    }),
+  ]);
+
+  const latest = pub.latest;
+  const tags = score.tags || [];
+  const platforms = tags.filter((t) => t.startsWith('platform:')).map((t) => t.slice(9));
+  const outDir = path.join(docsOut, project.slug);
+  fs.rmSync(outDir, { recursive: true, force: true });
+  fs.mkdirSync(outDir, { recursive: true });
+
+  const { preamble, sections } = splitSections(readme);
+  const bench = parseBenchmarks(benchmark, pkg);
+  const benchAnchors = {};
+  if (benchmark) {
+    benchAnchors.benchmarks = '../benchmarks/';
+    for (const m of benchmark.matchAll(/^#{2,4} (.+)$/gm)) benchAnchors[slugify(m[1])] = '../benchmarks/';
+  }
+  const ctx = { repo: project.repo, branch, movedAnchors: benchAnchors };
+  const editBase = `https://github.com/${project.repo}/edit/${branch}`;
+
+  // Guide = README without the header, benchmarks and license.
+  const intro = cleanPreamble(preamble);
+  const guideSections = sections.filter((s) => !/^(benchmarks?|license)\b/.test(s.key));
+  const guideMd = [intro, ...guideSections.map((s) => `## ${s.title}\n\n${s.body}`)].join('\n\n');
+  fs.writeFileSync(
+    path.join(outDir, 'guide.md'),
+    frontmatter({
+      title: `${project.name} guide`,
+      description: `Install, use and understand ${project.name}: ${latest.pubspec.description}`,
+      editUrl: `${editBase}/README.md`,
+      sidebar: { label: 'Guide', order: 1 },
+    }) + rewriteLinks(guideMd, ctx),
+  );
+
+  if (benchmark) {
+    const body = benchmark.replace(/^## Benchmarks\s*\n/m, '');
+    fs.writeFileSync(
+      path.join(outDir, 'benchmarks.md'),
+      frontmatter({
+        title: `${project.name} benchmarks`,
+        description: `Throughput of ${project.name} compared with other Dart packages.`,
+        editUrl: false,
+        tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 3 },
+        sidebar: { label: 'Benchmarks', order: 90 },
+      }) +
+        '<div class="bench-page">\n\n' +
+        rewriteLinks(body, { ...ctx, movedAnchors: {} }) +
+        '\n\n</div>\n',
+    );
+  }
+
+  if (changelog) {
+    fs.writeFileSync(
+      path.join(outDir, 'changelog.md'),
+      frontmatter({
+        title: `${project.name} changelog`,
+        description: `Release history of ${project.name}.`,
+        editUrl: `${editBase}/CHANGELOG.md`,
+        sidebar: { label: 'Changelog', order: 95 },
+      }) + rewriteLinks(changelogPage(changelog), ctx),
+    );
+  }
+
+  // Extra guides from the library's docs/ folder.
+  const docsDir = path.join(dir, 'docs');
+  const guides = [];
+  if (fs.existsSync(docsDir)) {
+    const walk = (d) =>
+      fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)],
+      );
+    let order = 10;
+    for (const file of walk(docsDir).sort()) {
+      const rel = path.relative(docsDir, file).split(path.sep).join('/');
+      if (!/\.mdx?$/i.test(rel)) continue;
+      let src = fs.readFileSync(file, 'utf8');
+      let fm = {};
+      const fmMatch = /^---\n([\s\S]*?)\n---\n?/.exec(src);
+      if (fmMatch) {
+        for (const line of fmMatch[1].split('\n')) {
+          const m = /^(\w+):\s*(.*)$/.exec(line);
+          if (m) fm[m[1]] = m[2].replace(/^["']|["']$/g, '');
+        }
+        src = src.slice(fmMatch[0].length);
+      }
+      const h1 = /^# (.+)$/m.exec(src);
+      const title = fm.title || (h1 ? h1[1] : rel.replace(/\.mdx?$/i, '').replace(/[-_]/g, ' '));
+      if (h1 && !fm.title) src = src.replace(h1[0], '');
+      const outRel = rel.toLowerCase().replace(/\.mdx$/i, '.md');
+      const outFile = path.join(outDir, outRel);
+      fs.mkdirSync(path.dirname(outFile), { recursive: true });
+      fs.writeFileSync(
+        outFile,
+        frontmatter({
+          title,
+          description: fm.description,
+          editUrl: `${editBase}/docs/${rel}`,
+          sidebar: { order: Number(fm.order || fm.sidebar_position) || order++ },
+        }) + rewriteLinks(src, { ...ctx, fromDir: path.posix.dirname(`docs/${rel}`) }),
+      );
+      guides.push({ title, href: outRel.replace(/\.md$/, '/') });
+    }
+  }
+
+  // The overview lives at /<slug>/, one level above the docs pages, so anchors
+  // into the README point at guide/ and benchmark anchors at benchmarks/.
+  const overviewAnchors = {};
+  for (const m of readme.matchAll(/^#{2,4} (.+)$/gm)) overviewAnchors[slugify(m[1])] = 'guide/';
+  for (const k of Object.keys(benchAnchors)) overviewAnchors[k] = 'benchmarks/';
+  const overviewCtx = { ...ctx, movedAnchors: overviewAnchors };
+
+  const changes = parseChangelog(changelog);
+  const highlights = parseHighlights(findSection(sections, 'highlights', 'features')?.body);
+  const quickstart = firstCodeBlock(findSection(sections, 'quickstart', 'quick start', 'usage', 'getting started')?.body, 'dart');
+  const supported = findSection(sections, 'supported', 'features', 'algorithms');
+
+  return {
+    ...project,
+    pubPackage: pkg,
+    description: latest.pubspec.description,
+    version: latest.version,
+    published: latest.published,
+    sdk: latest.pubspec.environment?.sdk,
+    topics: latest.pubspec.topics || [],
+    dependencies: Object.keys(latest.pubspec.dependencies || {}),
+    pub: {
+      url: `https://pub.dev/packages/${pkg}`,
+      docs: `https://pub.dev/documentation/${pkg}/latest/`,
+      likes: score.likeCount,
+      points: score.grantedPoints,
+      maxPoints: score.maxPoints,
+      downloads30d: score.downloadCount30Days,
+      platforms,
+      wasm: tags.includes('is:wasm-ready'),
+      flutter: tags.includes('sdk:flutter'),
+      license: (tags.find((t) => t.startsWith('license:') && !/fsf|osi/.test(t)) || '').slice(8),
+    },
+    github: {
+      url: `https://github.com/${project.repo}`,
+      branch,
+      sha,
+      stars: gh?.stargazers_count ?? null,
+      forks: gh?.forks_count ?? null,
+      openIssues: gh?.open_issues_count ?? null,
+    },
+    introHtml: renderHtml(rewriteLinks(intro.split(/\n\s*\n/)[0] || '', overviewCtx)),
+    highlights,
+    quickstart,
+    capabilitiesHtml: supported ? renderHtml(rewriteLinks(supported.body, overviewCtx)) : '',
+    capabilitiesTitle: supported?.title.replace(/^[^\p{L}]+/u, '') || 'Capabilities',
+    latestChanges: changes[0] ? { version: changes[0].version, html: renderHtml(rewriteLinks(changes[0].body, ctx)) } : null,
+    recentVersions: changes.slice(0, 6).map((c) => c.version),
+    benchmarks: bench
+      ? {
+          headToHead: bench.headToHead,
+          wins: bench.wins,
+          note: bench.note,
+          sdk: bench.sdk,
+          competitors: bench.competitors,
+          featured: featuredBenchmarks(bench, project, pkg),
+        }
+      : null,
+    guides,
+    hasBenchmarks: !!benchmark,
+    hasChangelog: !!changelog,
+  };
+}
+
+const results = [];
+for (const project of projects) {
+  results.push(await syncProject(project));
+}
+fs.mkdirSync(dataOut, { recursive: true });
+fs.writeFileSync(
+  path.join(dataOut, 'projects.json'),
+  JSON.stringify({ generatedAt: new Date().toISOString(), site, projects: results }, null, 2),
+);
+log(`wrote ${results.length} projects`);

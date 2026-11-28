@@ -1,0 +1,34 @@
+---
+interface Props {
+  command: string;
+  prompt?: string;
+}
+const { command, prompt = '$' } = Astro.props;
+---
+
+<div class="copy-cmd group flex items-center gap-3 rounded-xl border border-white/10 bg-ink-900/80 py-2.5 pr-2 pl-4 font-mono text-sm shadow-lg shadow-black/30">
+  <span class="text-zinc-600 select-none">{prompt}</span>
+  <code class="min-w-0 flex-1 truncate text-zinc-100">{command}</code>
+  <button type="button" data-copy={command} class="rounded-lg p-1.5 text-zinc-500 transition hover:bg-white/10 hover:text-white" aria-label="Copy command">
+    <svg class="copy-icon size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>
+    <svg class="done-icon hidden size-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>
+  </button>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('button[data-copy]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy ?? '');
+      } catch {
+        return;
+      }
+      btn.querySelector('.copy-icon')?.classList.add('hidden');
+      btn.querySelector('.done-icon')?.classList.remove('hidden');
+      setTimeout(() => {
+        btn.querySelector('.copy-icon')?.classList.remove('hidden');
+        btn.querySelector('.done-icon')?.classList.add('hidden');
+      }, 1500);
+    });
+  });
+</script>

@@ -1,0 +1,42 @@
+---
+import type { Project } from '../lib/data';
+
+interface Props {
+  project: Project;
+}
+const { project } = Astro.props;
+const featured = project.benchmarks?.featured ?? [];
+const fmt = (x: number) => (x >= 10 ? Math.round(x).toString() : x.toFixed(1));
+---
+
+<div class="grid gap-4 md:grid-cols-2">
+  {
+    featured.map((row) => (
+      <figure class="card p-5">
+        <figcaption class="flex items-baseline justify-between gap-3">
+          <span class="font-medium text-white">{row.name}</span>
+          <span class="text-xs text-zinc-500">{row.column}</span>
+        </figcaption>
+        <ul class="mt-4 space-y-2.5">
+          {row.entries.map((e) => (
+            <li class="grid grid-cols-[6.5rem_1fr_auto] items-center gap-3 text-xs">
+              <span class:list={['truncate', e.ours ? 'font-medium text-white' : 'text-zinc-500']}>{e.library}</span>
+              <span class="h-2 overflow-hidden rounded-full bg-white/[0.04]">
+                <span
+                  class="bar-grow block h-full rounded-full"
+                  style={`width:${Math.max(e.ratio * 100, 1.5)}%;background:${e.ours ? `linear-gradient(90deg, color-mix(in oklab, ${project.accent} 60%, transparent), ${project.accent})` : 'rgb(255 255 255 / 0.18)'}`}
+                />
+              </span>
+              <span class:list={['w-20 text-right font-mono tabular-nums', e.ours ? 'text-white' : 'text-zinc-500']}>{e.text}</span>
+            </li>
+          ))}
+        </ul>
+        {row.speedup > 1.005 && (
+          <p class="mt-4 text-xs text-zinc-500">
+            <span class="font-semibold" style={`color:${project.accent}`}>{fmt(row.speedup)}×</span> the next-fastest package
+          </p>
+        )}
+      </figure>
+    ))
+  }
+</div>

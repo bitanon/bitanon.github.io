@@ -1,0 +1,271 @@
+---
+import { Code } from 'astro:components';
+import Site from '../layouts/Site.astro';
+import ProjectMark from '../components/ProjectMark.astro';
+import CopyCommand from '../components/CopyCommand.astro';
+import { compact, dependsOn, projects, site, timeAgo, url } from '../lib/data';
+
+const totalDownloads = projects.reduce((n, p) => n + (p.pub.downloads30d || 0), 0);
+const totalLikes = projects.reduce((n, p) => n + (p.pub.likes || 0), 0);
+const allMaxPoints = projects.every((p) => p.pub.points === p.pub.maxPoints);
+const wins = projects.reduce((n, p) => n + (p.benchmarks?.wins || 0), 0);
+const headToHead = projects.reduce((n, p) => n + (p.benchmarks?.headToHead || 0), 0);
+const platforms = new Set(projects.flatMap((p) => p.pub.platforms));
+
+const withQuickstart = projects.filter((p) => p.quickstart);
+
+// Order the stack diagram so foundations come first.
+const layered = [...projects].sort((a, b) => dependsOn(a).length - dependsOn(b).length);
+
+const principles = [
+  {
+    title: 'Pure Dart, everywhere',
+    body: 'No FFI and no native code. The same package runs on the Dart VM, Flutter for mobile and desktop, and the web through dart2js and dart2wasm.',
+    icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-8 9h16M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z',
+  },
+  {
+    title: 'Proven by official vectors',
+    body: 'Every algorithm is checked against known-answer vectors from the RFCs, NIST and reference implementations, and cross-checked against other packages.',
+    icon: 'M9 12.75 11.25 15 15 9.75M21 12c0 1.27-.63 2.39-1.6 3.07.2 1.17-.15 2.42-1.05 3.32-.9.9-2.15 1.25-3.32 1.05A3.74 3.74 0 0 1 12 21c-1.27 0-2.39-.63-3.07-1.6-1.17.2-2.42-.15-3.32-1.05-.9-.9-1.25-2.15-1.05-3.32A3.74 3.74 0 0 1 3 12c0-1.27.63-2.39 1.6-3.07-.2-1.17.15-2.42 1.05-3.32.9-.9 2.15-1.25 3.32-1.05A3.74 3.74 0 0 1 12 3c1.27 0 2.39.63 3.07 1.6 1.17-.2 2.42.15 3.32 1.05.9.9 1.25 2.15 1.05 3.32A3.74 3.74 0 0 1 21 12Z',
+  },
+  {
+    title: 'Built for speed',
+    body: 'Hand-tuned hot loops and typed-data state, benchmarked head to head against the most popular alternatives on pub.dev.',
+    icon: 'M3.75 13.5 14.25 2.25 12 10.5h8.25L9.75 21.75 12 13.5H3.75Z',
+  },
+  {
+    title: 'Minimal dependencies',
+    body: 'convertlib has none. Each package above it depends only on the layer below, so you never pull in a dependency tree you did not ask for.',
+    icon: 'M6.43 9.75 2.25 12l4.18 2.25m0-4.5 5.57 3 5.57-3m-11.14 0L2.25 7.5 12 2.25l9.75 5.25-4.18 2.25m0 0L21.75 12l-4.18 2.25m0 0 4.18 2.25L12 21.75 2.25 16.5l4.18-2.25m11.14 0-5.57 3-5.57-3',
+  },
+  {
+    title: 'One-shot or streaming',
+    body: 'Call a function on a string or a byte list, or bind a stream transformer and process gigabytes in constant memory.',
+    icon: 'M3 7.5h12m0 0-3-3m3 3-3 3M21 16.5H9m0 0 3-3m-3 3 3 3',
+  },
+  {
+    title: 'Permissively licensed',
+    body: 'BSD-3-Clause, perfect pub points, null-safe and Dart 3 compatible, while still supporting projects on Dart 2.19.',
+    icon: 'M12 3v17.25m0 0c-1.47 0-2.87.26-4.17.74M12 20.25c1.47 0 2.87.26 4.17.74M18.75 4.97A48.4 48.4 0 0 0 12 4.5c-2.29 0-4.55.16-6.75.47m13.5 0c1.01.14 2.01.32 3 .52m-3-.52 2.62 10.73c.12.49-.11 1.01-.6 1.17a5.99 5.99 0 0 1-4.04 0c-.49-.16-.72-.68-.6-1.17L18.75 4.97Zm-16.5.52c.99-.2 1.99-.38 3-.52m0 0 2.62 10.73c.12.49-.11 1.01-.6 1.17a5.99 5.99 0 0 1-4.04 0c-.49-.16-.72-.68-.6-1.17L5.25 4.97Z',
+  },
+];
+---
+
+<Site>
+  <!-- Hero -->
+  <section class="relative overflow-hidden">
+    <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]"></div>
+    <div class="pointer-events-none absolute -top-40 left-1/2 h-[36rem] w-[60rem] -translate-x-1/2 rounded-full opacity-40 blur-3xl" style="background: radial-gradient(closest-side, rgba(124,108,255,.55), rgba(34,211,238,.25) 55%, transparent)"></div>
+
+    <div class="relative mx-auto grid max-w-6xl items-center gap-14 px-4 pt-20 pb-24 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pt-28">
+      <div class="rise">
+        <a href="#projects" class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] py-1 pr-3 pl-1 text-xs text-zinc-400 transition hover:border-white/20 hover:text-white">
+          <span class="rounded-full bg-white/10 px-2 py-0.5 font-medium text-white">{projects.length} packages</span>
+          Open source on pub.dev
+          <span aria-hidden="true">→</span>
+        </a>
+        <h1 class="mt-6 text-4xl font-semibold tracking-tight text-balance text-white sm:text-5xl lg:text-6xl">
+          Cryptography and encoding for Dart, <span class="text-gradient">done right.</span>
+        </h1>
+        <p class="mt-6 max-w-xl text-lg leading-relaxed text-pretty text-zinc-400">
+          Pure-Dart packages for codecs, hashing and encryption. Verified against official test vectors, faster than the alternatives, and running everywhere Dart runs.
+        </p>
+        <div class="mt-9 flex flex-wrap items-center gap-3">
+          <a href="#projects" class="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-ink-950 shadow-lg shadow-white/10 transition hover:bg-zinc-200">Explore the packages</a>
+          <a href={url(`${projects[0].slug}/guide/`)} class="rounded-xl border border-white/10 bg-white/[0.03] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-white/25 hover:bg-white/[0.06]">Read the docs</a>
+        </div>
+        <div class="mt-8 max-w-md">
+          <CopyCommand command={`dart pub add ${projects.map((p) => p.pubPackage).join(' ')}`} />
+        </div>
+      </div>
+
+      <!-- Live quickstarts pulled from each README -->
+      <div class="rise relative [animation-delay:120ms]">
+        <div class="absolute -inset-px rounded-2xl bg-gradient-to-br from-brand-violet/40 via-brand-cyan/20 to-brand-green/30 opacity-60 blur-sm"></div>
+        <div class="relative overflow-hidden rounded-2xl border border-white/10 bg-ink-900 shadow-2xl shadow-black/50">
+          <div class="flex items-center gap-2 border-b border-white/[0.06] px-4 py-3" role="tablist" aria-label="Quickstart examples">
+            <span class="mr-2 flex gap-1.5" aria-hidden="true">
+              <span class="size-2.5 rounded-full bg-white/10"></span><span class="size-2.5 rounded-full bg-white/10"></span><span class="size-2.5 rounded-full bg-white/10"></span>
+            </span>
+            {
+              withQuickstart.map((p, i) => (
+                <button
+                  type="button"
+                  role="tab"
+                  data-tab={p.slug}
+                  aria-selected={i === 0 ? 'true' : 'false'}
+                  class="qs-tab rounded-md px-2.5 py-1 font-mono text-xs text-zinc-500 transition hover:text-zinc-200 aria-selected:bg-white/[0.07] aria-selected:text-white"
+                >
+                  {p.slug}.dart
+                </button>
+              ))
+            }
+          </div>
+          {
+            withQuickstart.map((p, i) => (
+              <div data-panel={p.slug} role="tabpanel" class:list={['qs-panel max-h-[22rem] overflow-auto text-[0.8rem]', i !== 0 && 'hidden']}>
+                <Code code={p.quickstart!} lang="dart" theme="github-dark-default" class="!m-0 !bg-transparent p-5 leading-relaxed" />
+              </div>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Numbers -->
+  <section class="border-y border-white/[0.06] bg-white/[0.015]">
+    <dl class="mx-auto grid max-w-6xl grid-cols-2 divide-white/[0.06] px-4 sm:px-6 md:grid-cols-4 md:divide-x">
+      <div class="px-2 py-7 md:px-6">
+        <dt class="text-xs tracking-wide text-zinc-500 uppercase">Downloads / 30 days</dt>
+        <dd class="mt-2 text-3xl font-semibold tracking-tight text-white tabular-nums">{compact(totalDownloads)}</dd>
+      </div>
+      <div class="px-2 py-7 md:px-6">
+        <dt class="text-xs tracking-wide text-zinc-500 uppercase">pub points</dt>
+        <dd class="mt-2 text-3xl font-semibold tracking-tight text-white tabular-nums">{allMaxPoints ? `${projects[0].pub.maxPoints}/${projects[0].pub.maxPoints}` : '—'}<span class="ml-2 text-sm font-normal text-zinc-500">{allMaxPoints ? 'every package' : ''}</span></dd>
+      </div>
+      <div class="px-2 py-7 md:px-6">
+        <dt class="text-xs tracking-wide text-zinc-500 uppercase">Benchmarks won</dt>
+        <dd class="mt-2 text-3xl font-semibold tracking-tight text-white tabular-nums">{wins}<span class="text-zinc-500">/{headToHead}</span></dd>
+      </div>
+      <div class="px-2 py-7 md:px-6">
+        <dt class="text-xs tracking-wide text-zinc-500 uppercase">Platforms · likes</dt>
+        <dd class="mt-2 text-3xl font-semibold tracking-tight text-white tabular-nums">{platforms.size}<span class="mx-2 text-zinc-600">·</span>{compact(totalLikes)}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <!-- Projects -->
+  <section id="projects" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-24 sm:px-6">
+    <div class="max-w-2xl">
+      <p class="text-sm font-medium text-brand-cyan">The packages</p>
+      <h2 class="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Small, focused libraries that compose.</h2>
+      <p class="mt-4 text-zinc-400">Each package does one job well and builds on the one below it. Pick the layer you need; the rest comes along only when you ask for it.</p>
+    </div>
+
+    <div class="mt-12 grid gap-5 lg:grid-cols-3">
+      {
+        projects.map((p) => (
+          <article class="group card relative flex flex-col overflow-hidden p-6 transition duration-300 hover:-translate-y-0.5 hover:border-white/15" style={`--accent:${p.accent}`}>
+            <div class="pointer-events-none absolute -top-24 -right-24 size-56 rounded-full opacity-20 blur-3xl transition group-hover:opacity-35" style={`background:${p.accent}`} />
+            <div class="flex items-start justify-between gap-4">
+              <ProjectMark glyph={p.glyph} accent={p.accent} />
+              <span class="rounded-full border border-white/10 px-2.5 py-1 font-mono text-xs text-zinc-300">v{p.version}</span>
+            </div>
+            <p class="mt-6 text-xs font-medium tracking-wider uppercase" style={`color:${p.accent}`}>{p.category}</p>
+            <h3 class="mt-1.5 text-2xl font-semibold tracking-tight text-white">
+              <a href={url(`${p.slug}/`)} class="after:absolute after:inset-0">{p.name}</a>
+            </h3>
+            <p class="mt-3 flex-1 text-sm leading-relaxed text-zinc-400">{p.tagline || p.description}</p>
+
+            <dl class="mt-6 grid grid-cols-3 gap-2 border-t border-white/[0.06] pt-5 text-center">
+              <div>
+                <dt class="text-[0.7rem] text-zinc-500">Likes</dt>
+                <dd class="mt-0.5 font-semibold text-white tabular-nums">{compact(p.pub.likes)}</dd>
+              </div>
+              <div>
+                <dt class="text-[0.7rem] text-zinc-500">Points</dt>
+                <dd class="mt-0.5 font-semibold text-white tabular-nums">{p.pub.points}</dd>
+              </div>
+              <div>
+                <dt class="text-[0.7rem] text-zinc-500">Downloads</dt>
+                <dd class="mt-0.5 font-semibold text-white tabular-nums">{compact(p.pub.downloads30d)}</dd>
+              </div>
+            </dl>
+            {p.benchmarks && p.benchmarks.headToHead > 0 && (
+              <p class="mt-5 flex items-center gap-2 text-xs text-zinc-500">
+                <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke={p.accent} stroke-width="2.2" aria-hidden="true"><path d="M3.75 13.5 14.25 2.25 12 10.5h8.25L9.75 21.75 12 13.5H3.75Z" /></svg>
+                Fastest in {p.benchmarks.wins} of {p.benchmarks.headToHead} benchmarks
+              </p>
+            )}
+            <p class="mt-2 text-xs text-zinc-600">Released {timeAgo(p.published)}</p>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- Stack -->
+  <section class="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
+    <div class="card relative overflow-hidden p-8 sm:p-12">
+      <div class="bg-grid pointer-events-none absolute inset-0 opacity-60 [mask-image:linear-gradient(to_left,black,transparent_70%)]"></div>
+      <div class="relative grid items-center gap-12 lg:grid-cols-2">
+        <div>
+          <p class="text-sm font-medium text-brand-violet">One family</p>
+          <h2 class="mt-3 text-3xl font-semibold tracking-tight text-white">Layered, not tangled.</h2>
+          <p class="mt-4 leading-relaxed text-zinc-400">
+            The codecs in <strong class="text-zinc-200">{layered[0]?.name}</strong> render digests and keys as text. Hashing builds on the codecs, and encryption builds on hashing for its MACs and randomness. Each layer is published on its own and versioned independently.
+          </p>
+        </div>
+        <ol class="relative flex flex-col-reverse gap-3">
+          {
+            layered.map((p, i) => (
+              <li>
+                <a
+                  href={url(`${p.slug}/`)}
+                  class="group flex items-center gap-4 rounded-xl border border-white/[0.08] bg-ink-900/90 p-4 transition hover:border-white/20"
+                  style={`margin-left:${i * 1.5}rem`}
+                >
+                  <ProjectMark glyph={p.glyph} accent={p.accent} size="sm" />
+                  <div class="min-w-0">
+                    <p class="font-medium text-white">{p.name}</p>
+                    <p class="truncate text-xs text-zinc-500">
+                      {dependsOn(p).length ? `depends on ${dependsOn(p).map((d) => d.name).join(', ')}` : 'zero dependencies'}
+                    </p>
+                  </div>
+                  <span class="ml-auto text-zinc-600 transition group-hover:translate-x-0.5 group-hover:text-white" aria-hidden="true">→</span>
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- Principles -->
+  <section class="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
+    <div class="max-w-2xl">
+      <p class="text-sm font-medium text-brand-green">Why bitanon</p>
+      <h2 class="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Correctness first. Then speed. Never a compromise.</h2>
+    </div>
+    <div class="mt-12 grid gap-px overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.07] sm:grid-cols-2 lg:grid-cols-3">
+      {
+        principles.map((f) => (
+          <div class="bg-ink-950 p-7">
+            <svg viewBox="0 0 24 24" class="size-6 text-zinc-200" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d={f.icon} />
+            </svg>
+            <h3 class="mt-5 font-semibold text-white">{f.title}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-zinc-400">{f.body}</p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
+    <div class="relative overflow-hidden rounded-3xl border border-white/10 px-8 py-16 text-center">
+      <div class="pointer-events-none absolute inset-0 opacity-50" style="background: radial-gradient(60% 120% at 50% 0%, rgba(124,108,255,.35), transparent 60%), radial-gradient(50% 100% at 50% 100%, rgba(23,201,100,.18), transparent 60%)"></div>
+      <h2 class="relative text-3xl font-semibold tracking-tight text-white sm:text-4xl">Ship it in your next Dart app.</h2>
+      <p class="relative mx-auto mt-4 max-w-xl text-zinc-400">Free and open source. Issues, ideas and pull requests are welcome on GitHub.</p>
+      <div class="relative mt-8 flex flex-wrap justify-center gap-3">
+        <a href={site.github} class="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-ink-950 transition hover:bg-zinc-200">Star on GitHub</a>
+        <a href={site.pubPublisher} class="rounded-xl border border-white/15 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/[0.06]">View on pub.dev</a>
+      </div>
+    </div>
+  </section>
+</Site>
+
+<script>
+  const tabs = document.querySelectorAll<HTMLButtonElement>('.qs-tab');
+  tabs.forEach((tab) =>
+    tab.addEventListener('click', () => {
+      tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+      document.querySelectorAll<HTMLElement>('.qs-panel').forEach((panel) => {
+        panel.classList.toggle('hidden', panel.dataset.panel !== tab.dataset.tab);
+      });
+    }),
+  );
+</script>

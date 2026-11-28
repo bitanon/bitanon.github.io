@@ -1,0 +1,61 @@
+/* Starlight (docs) theme. Tailwind is wired in so docs and custom pages share tokens. */
+@layer base, starlight, theme, components, utilities;
+
+@import '@astrojs/starlight-tailwind';
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, monospace;
+  --color-accent-200: #c9c3ff;
+  --color-accent-600: #6553f0;
+  --color-accent-900: #241d5c;
+  --color-accent-950: #171236;
+}
+
+:root {
+  --sl-font: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --sl-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+}
+
+:root[data-theme='dark'] {
+  --sl-color-bg: #07080c;
+  --sl-color-bg-nav: rgb(7 8 12 / 0.85);
+  --sl-color-bg-sidebar: #07080c;
+  --sl-color-hairline-light: rgb(255 255 255 / 0.08);
+  --sl-color-hairline: rgb(255 255 255 / 0.06);
+  --sl-color-accent: #8f82ff;
+  --sl-color-accent-high: #d6d1ff;
+}
+
+header.header {
+  backdrop-filter: blur(12px);
+}
+
+.site-title {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Tables pulled from the library READMEs. */
+.sl-markdown-content table {
+  font-size: var(--sl-text-sm);
+}
+
+/* BENCHMARK.md renders bars as block characters in <code>; tint them. */
+.bench-page table code {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 0.7rem;
+  letter-spacing: -0.06em;
+  color: var(--sl-color-accent);
+}
+.bench-page table td {
+  vertical-align: top;
+  white-space: nowrap;
+}
+.bench-page table small b {
+  color: var(--sl-color-white);
+}
