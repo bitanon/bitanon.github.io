@@ -33,7 +33,7 @@ const fmt = (x: number) => (x >= 10 ? Math.round(x).toString() : x.toFixed(x >= 
         </ul>
         {row.speedup > 1.005 && (
           <p class="mt-4 text-xs text-zinc-500">
-            <span class="font-semibold" style={`color:${project.accent}`}>{fmt(row.speedup)}×</span> the next-fastest package
+            <span class="font-semibold" style={`color:${project.accent}`}>{fmt(row.speedup)}×</span> the fastest alternative
           </p>
         )}
       </figure>

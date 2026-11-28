@@ -284,8 +284,10 @@ function parseValue(cell) {
   const text = strip(cell);
   let m = /([\d.]+)\s*([kKMGT]?)bps/.exec(text);
   if (m) return { text: `${m[1]} ${m[2]}bps`, score: parseFloat(m[1]) * UNIT[m[2]], higherIsBetter: true };
-  m = /([\d.]+)\s*(ms|µs|us|s)\b/.exec(text);
-  if (m) return { text: `${m[1]} ${m[2]}`, score: parseFloat(m[1]), higherIsBetter: false };
+  m = /([\d.]+)\s*(ms|µs|us|s)(?![\w])/.exec(text);
+  // Normalise every duration to milliseconds so mixed units compare correctly.
+  const MS = { s: 1e3, ms: 1, 'µs': 1e-3, us: 1e-3 };
+  if (m) return { text: `${m[1]} ${m[2]}`, score: parseFloat(m[1]) * MS[m[2]], higherIsBetter: false };
   return null;
 }
 
@@ -392,6 +394,9 @@ function featuredBenchmarks(bench, project, pkg) {
     for (let i = 0; picked.length < 6 && lists.some((l) => l[i]); i++)
       for (const l of lists) if (l[i] && picked.length < 6) picked.push(l[i]);
   }
+  // The same algorithm can appear in several sections (e.g. Base-64 under
+  // both Encoding and Decoding); name the section so the cards differ.
+  const dupes = new Set(picked.map((r) => r.name).filter((n, i, a) => a.indexOf(n) !== i));
   return picked.map((r) => {
     const entries = r.entries.map((e) => ({ library: e.label, ...e.values[r.ci], ours: e.ours }));
     const max = Math.max(...entries.map((e) => (e.higherIsBetter ? e.score : 1 / e.score)));
@@ -400,7 +405,7 @@ function featuredBenchmarks(bench, project, pkg) {
     const bestOther = Math.max(...others.map((e) => (e.higherIsBetter ? e.score : 1 / e.score)));
     const oursScore = ours.higherIsBetter ? ours.score : 1 / ours.score;
     return {
-      name: r.name,
+      name: dupes.has(r.name) ? `${r.name} ${r.section.toLowerCase()}` : r.name,
       section: r.section,
       column: r.column,
       speedup: oursScore / bestOther,
