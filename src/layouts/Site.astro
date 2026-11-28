@@ -58,18 +58,43 @@ const current = Astro.url.pathname;
           }
         </ul>
         <div class="ml-auto flex items-center gap-1.5 text-sm">
-          <a href={url('benchmarks/')} class:list={['hidden rounded-lg px-3 py-1.5 transition hover:bg-white/5 hover:text-white sm:block', current.includes('/benchmarks/') ? 'text-white' : 'text-zinc-400']}>Benchmarks</a>
-          <a href={url(`${projects[0].slug}/guide/`)} class="hidden rounded-lg px-3 py-1.5 text-zinc-400 transition hover:bg-white/5 hover:text-white sm:block">Docs</a>
-          <a href={site.pubPublisher} class="hidden rounded-lg px-3 py-1.5 text-zinc-400 transition hover:bg-white/5 hover:text-white sm:block">pub.dev</a>
+          <a href={url('benchmarks/')} class:list={['hidden rounded-lg px-3 py-1.5 transition hover:bg-white/5 hover:text-white md:block', current.includes('/benchmarks/') ? 'text-white' : 'text-zinc-400']}>Benchmarks</a>
+          <a href={url(`${projects[0].slug}/guide/`)} class="hidden rounded-lg px-3 py-1.5 text-zinc-400 transition hover:bg-white/5 hover:text-white md:block">Docs</a>
+          <a href={site.pubPublisher} class="hidden rounded-lg px-3 py-1.5 text-zinc-400 transition hover:bg-white/5 hover:text-white md:block">pub.dev</a>
           <a href={site.github} aria-label="bitanon on GitHub" class="rounded-lg p-2 text-zinc-400 transition hover:bg-white/5 hover:text-white">
             <svg viewBox="0 0 24 24" class="size-5" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z" /></svg>
           </a>
+          <button id="menu-toggle" type="button" aria-controls="mobile-menu" aria-expanded="false" aria-label="Open menu" class="-mr-1 rounded-lg p-2 text-zinc-300 transition hover:bg-white/5 hover:text-white md:hidden">
+            <svg class="menu-open size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+            <svg class="menu-close hidden size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+          </button>
         </div>
       </nav>
-      <div class="flex gap-1 overflow-x-auto border-t border-white/[0.04] px-4 py-2 text-sm md:hidden">
-        {projects.map((p) => <a href={url(`${p.slug}/`)} class="rounded-lg px-3 py-1 text-zinc-400 hover:text-white">{p.name}</a>)}
-        <a href={url('benchmarks/')} class="rounded-lg px-3 py-1 text-zinc-400 hover:text-white">Benchmarks</a>
-        <a href={url(`${projects[0].slug}/guide/`)} class="rounded-lg px-3 py-1 text-zinc-400 hover:text-white">Docs</a>
+      <!-- Mobile menu -->
+      <div id="mobile-menu" class="hidden max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-white/[0.06] bg-ink-950/95 px-4 pt-2 pb-5 backdrop-blur-xl md:hidden">
+        <p class="px-3 pt-3 pb-1 text-xs font-medium tracking-wider text-zinc-500 uppercase">Projects</p>
+        <ul>
+          {
+            projects.map((p) => (
+              <li>
+                <a href={url(`${p.slug}/`)} class:list={['flex items-center justify-between rounded-xl px-3 py-3 text-base transition hover:bg-white/5 hover:text-white', current.includes(`/${p.slug}/`) ? 'text-white' : 'text-zinc-300']}>
+                  <span class="flex items-center gap-3">
+                    <span class="size-2 rounded-full" style={`background:${p.accent}`} />
+                    {p.name}
+                  </span>
+                  <span class="text-xs text-zinc-500">{p.category}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <div class="my-2 border-t border-white/[0.06]"></div>
+        <ul>
+          <li><a href={url('benchmarks/')} class="flex items-center justify-between rounded-xl px-3 py-3 text-base transition hover:bg-white/5 hover:text-white text-zinc-300">Benchmarks</a></li>
+          <li><a href={url(`${projects[0].slug}/guide/`)} class="flex items-center justify-between rounded-xl px-3 py-3 text-base transition hover:bg-white/5 hover:text-white text-zinc-300">Docs</a></li>
+          <li><a href={site.pubPublisher} class="flex items-center justify-between rounded-xl px-3 py-3 text-base transition hover:bg-white/5 hover:text-white text-zinc-300">pub.dev <span aria-hidden="true" class="text-zinc-500">↗</span></a></li>
+          <li><a href={site.github} class="flex items-center justify-between rounded-xl px-3 py-3 text-base transition hover:bg-white/5 hover:text-white text-zinc-300">GitHub <span aria-hidden="true" class="text-zinc-500">↗</span></a></li>
+        </ul>
       </div>
     </header>
 
@@ -114,5 +139,24 @@ const current = Astro.url.pathname;
         </div>
       </div>
     </footer>
+    <script>
+      const toggle = document.getElementById('menu-toggle')!;
+      const menu = document.getElementById('mobile-menu')!;
+      const setOpen = (open: boolean) => {
+        menu.classList.toggle('hidden', !open);
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        toggle.querySelector('.menu-open')!.classList.toggle('hidden', open);
+        toggle.querySelector('.menu-close')!.classList.toggle('hidden', !open);
+      };
+      toggle.addEventListener('click', () => setOpen(menu.classList.contains('hidden')));
+      menu.addEventListener('click', (e) => {
+        if ((e.target as HTMLElement).closest('a')) setOpen(false);
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') setOpen(false);
+      });
+      matchMedia('(min-width: 48rem)').addEventListener('change', (e) => e.matches && setOpen(false));
+    </script>
   </body>
 </html>
