@@ -170,7 +170,7 @@ function rewriteLinks(md, ctx) {
     if (!url || /^(https?:|mailto:|data:|\/\/)/i.test(url)) return url;
     if (url.startsWith('#')) {
       const target = movedAnchors[url.slice(1)];
-      return target ? `${target}${url}` : url;
+      return target ? (target.includes('?') ? target : `${target}${url}`) : url;
     }
     const [p, hash = ''] = url.split('#');
     const resolved = path.posix.normalize(path.posix.join(fromDir, p)).replace(/^\.\//, '');
@@ -337,11 +337,36 @@ function parseBenchmarks(md, pkg) {
     groups.push({ title, columns, rows: [...rows.values()] });
   }
   const note = (md.match(/^> All benchmarks.*$/m) || [''])[0].replace(/^>\s*/, '').replace(/_/g, '');
-  const sdk = (md.match(/^> Dart SDK version: ([^\s]+)/m) || [])[1];
-  const competitors = [...md.matchAll(/^- \*\*(.+?)\*\* : (\S+)/gm)]
-    .map((m) => ({ name: m[1], url: m[2] }))
-    .filter((c) => c.name.toLowerCase() !== pkg.toLowerCase());
-  return { groups, headToHead, wins, note, sdk, competitors };
+  const machine = (/done on (.+?) using/.exec(note) || [])[1];
+  const runtime = (/using (.+)$/.exec(note) || [])[1];
+  const sdkLine = (md.match(/^> Dart SDK version: (.+)$/m) || [])[1];
+  const sdk = sdkLine?.split(' ')[0];
+  const notes = [...md.matchAll(/^> (?!All benchmarks|Dart SDK)(.+)$/gm)].map((m) => m[1].trim()).filter(Boolean);
+
+  // Competing packages are never named on the site: label them by first
+  // appearance ("Alternative A", "B", ...). The Dart SDK itself is not a
+  // package, so it is shown as such.
+  const labels = new Map();
+  const competitorNames = new Set(
+    [...md.matchAll(/^- \*\*(.+?)\*\* : \S+/gm)].map((m) => m[1].toLowerCase()).filter((n) => n !== pkg.toLowerCase()),
+  );
+  let next = 0;
+  const labelOf = (lib) => {
+    const key = lib.toLowerCase();
+    if (key === pkg.toLowerCase()) return pkg;
+    if (/^dart[: ]convert$/.test(key)) return 'Dart SDK';
+    if (!labels.has(key)) labels.set(key, `Alternative ${String.fromCharCode(65 + next++)}`);
+    return labels.get(key);
+  };
+  for (const g of groups)
+    for (const r of g.rows)
+      for (const e of r.entries) {
+        e.ours = e.library.toLowerCase() === pkg.toLowerCase();
+        e.label = labelOf(e.library);
+        if (!e.ours) competitorNames.add(e.library.toLowerCase());
+        delete e.library;
+      }
+  return { groups, headToHead, wins, note, machine, runtime, sdk, sdkLine, notes, alternatives: labels.size, competitorNames: [...competitorNames] };
 }
 
 function featuredBenchmarks(bench, project, pkg) {
@@ -357,7 +382,7 @@ function featuredBenchmarks(bench, project, pkg) {
   const comparable = all.filter(
     (r) =>
       r.entries.length > 1 &&
-      r.entries.some((e) => e.library.toLowerCase() === pkg.toLowerCase()) &&
+      r.entries.some((e) => e.ours) &&
       r.entries.every((e) => e.values[r.ci]),
   );
   let picked;
@@ -378,7 +403,7 @@ function featuredBenchmarks(bench, project, pkg) {
       for (const l of lists) if (l[i] && picked.length < 6) picked.push(l[i]);
   }
   return picked.map((r) => {
-    const entries = r.entries.map((e) => ({ library: e.library, ...e.values[r.ci], ours: e.library.toLowerCase() === pkg.toLowerCase() }));
+    const entries = r.entries.map((e) => ({ library: e.label, ...e.values[r.ci], ours: e.ours }));
     const max = Math.max(...entries.map((e) => (e.higherIsBetter ? e.score : 1 / e.score)));
     const ours = entries.find((e) => e.ours);
     const others = entries.filter((e) => !e.ours);
@@ -422,10 +447,26 @@ async function syncProject(project) {
 
   const { preamble, sections } = splitSections(readme);
   const bench = parseBenchmarks(benchmark, pkg);
+  let benchUpdated = null;
+  if (benchmark) {
+    const commits = await fetchJson(
+      `https://api.github.com/repos/${project.repo}/commits?path=BENCHMARK.md&per_page=1`,
+      { optional: true, headers: githubToken ? { authorization: `Bearer ${githubToken}` } : {} },
+    );
+    benchUpdated = commits?.[0]?.commit?.committer?.date ?? null;
+    if (!benchUpdated && localReposDir) {
+      try {
+        benchUpdated = git(['log', '-1', '--format=%cI', '--', 'BENCHMARK.md'], dir) || null;
+      } catch {
+        // unknown
+      }
+    }
+  }
   const benchAnchors = {};
   if (benchmark) {
-    benchAnchors.benchmarks = '../benchmarks/';
-    for (const m of benchmark.matchAll(/^#{2,4} (.+)$/gm)) benchAnchors[slugify(m[1])] = '../benchmarks/';
+    const target = `../../benchmarks/?project=${project.slug}`;
+    benchAnchors.benchmarks = target;
+    for (const m of benchmark.matchAll(/^#{2,4} (.+)$/gm)) benchAnchors[slugify(m[1])] = target;
   }
   const ctx = { repo: project.repo, branch, movedAnchors: benchAnchors };
   const editBase = `https://github.com/${project.repo}/edit/${branch}`;
@@ -443,23 +484,6 @@ async function syncProject(project) {
       sidebar: { label: 'Guide', order: 1 },
     }) + rewriteLinks(guideMd, ctx),
   );
-
-  if (benchmark) {
-    const body = benchmark.replace(/^## Benchmarks\s*\n/m, '');
-    fs.writeFileSync(
-      path.join(outDir, 'benchmarks.md'),
-      frontmatter({
-        title: `${project.name} benchmarks`,
-        description: `Throughput of ${project.name} compared with other Dart packages.`,
-        editUrl: false,
-        tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 3 },
-        sidebar: { label: 'Benchmarks', order: 90 },
-      }) +
-        '<div class="bench-page">\n\n' +
-        rewriteLinks(body, { ...ctx, movedAnchors: {} }) +
-        '\n\n</div>\n',
-    );
-  }
 
   if (changelog) {
     fs.writeFileSync(
@@ -518,11 +542,23 @@ async function syncProject(project) {
   // into the README point at guide/ and benchmark anchors at benchmarks/.
   const overviewAnchors = {};
   for (const m of readme.matchAll(/^#{2,4} (.+)$/gm)) overviewAnchors[slugify(m[1])] = 'guide/';
-  for (const k of Object.keys(benchAnchors)) overviewAnchors[k] = 'benchmarks/';
+  for (const k of Object.keys(benchAnchors)) overviewAnchors[k] = `../benchmarks/?project=${project.slug}`;
   const overviewCtx = { ...ctx, movedAnchors: overviewAnchors };
 
   const changes = parseChangelog(changelog);
-  const highlights = parseHighlights(findSection(sections, 'highlights', 'features')?.body);
+  // Competing packages are never named on the overview: a highlight that
+  // names one is replaced with a generic line pointing at the benchmarks page.
+  const names = (bench?.competitorNames || []).filter((n) => !/^dart/.test(n));
+  // Package names appear as inline code (`hash`, `PointyCastle`); matching only
+  // code spans avoids false hits on ordinary words like "hash".
+  const namesRe = names.length
+    ? new RegExp(`<code>(${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})</code>`, 'i')
+    : null;
+  const highlights = parseHighlights(findSection(sections, 'highlights', 'features')?.body).map((h) =>
+    namesRe && namesRe.test(h.body)
+      ? { ...h, body: `Consistently outruns the most popular alternatives on pub.dev. <a href="../benchmarks/?project=${project.slug}">See the benchmarks</a>.` }
+      : h,
+  );
   const quickstart = firstCodeBlock(findSection(sections, 'quickstart', 'quick start', 'usage', 'getting started')?.body, 'dart');
   const supported = findSection(sections, 'supported', 'features', 'algorithms');
 
@@ -567,9 +603,24 @@ async function syncProject(project) {
           headToHead: bench.headToHead,
           wins: bench.wins,
           note: bench.note,
+          machine: bench.machine,
+          runtime: bench.runtime,
           sdk: bench.sdk,
-          competitors: bench.competitors,
+          sdkLine: bench.sdkLine,
+          notes: bench.notes,
+          alternatives: bench.alternatives,
+          updated: benchUpdated,
+          source: `https://github.com/${project.repo}/blob/${branch}/BENCHMARK.md`,
           featured: featuredBenchmarks(bench, project, pkg),
+          groups: bench.groups.map((g) => ({
+            title: g.title,
+            columns: g.columns,
+            unit: g.rows[0]?.entries[0]?.values.find(Boolean)?.higherIsBetter === false ? 'time' : 'throughput',
+            rows: g.rows.map((r) => ({
+              name: r.name,
+              entries: r.entries.map((e) => ({ label: e.label, ours: e.ours, values: e.values.map((v) => (v ? v.score : null)) })),
+            })),
+          })),
         }
       : null,
     guides,

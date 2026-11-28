@@ -26,7 +26,7 @@ const dependents = usedBy(p);
 const docs = [
   { title: 'Guide', body: 'Install, quickstart, every algorithm and recipe.', href: url(`${p.slug}/guide/`) },
   ...p.guides.map((g) => ({ title: g.title, body: 'Guide from the repository docs.', href: url(`${p.slug}/${g.href}`) })),
-  ...(p.hasBenchmarks ? [{ title: 'Benchmarks', body: 'Full throughput tables against other packages.', href: url(`${p.slug}/benchmarks/`) }] : []),
+  ...(p.hasBenchmarks ? [{ title: 'Benchmarks', body: 'Interactive comparison with popular alternatives.', href: url(`benchmarks/?project=${p.slug}`) }] : []),
   ...(p.hasChangelog ? [{ title: 'Changelog', body: 'Every release and what changed.', href: url(`${p.slug}/changelog/`) }] : []),
   { title: 'API reference', body: 'Generated dartdoc for every public symbol.', href: p.pub.docs, external: true },
 ];
@@ -46,7 +46,7 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
         <span class="text-zinc-300">{p.name}</span>
       </nav>
 
-      <div class="rise mt-8 grid gap-12 lg:grid-cols-[1.3fr_1fr]">
+      <div class="rise mt-8 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div>
           <div class="flex items-center gap-4">
             <ProjectMark glyph={p.glyph} accent={p.accent} size="lg" />
@@ -125,7 +125,7 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
     <!-- Quickstart -->
     {
       p.quickstart && (
-        <section class="grid gap-10 pt-24 lg:grid-cols-[1fr_1.4fr]">
+        <section class="grid grid-cols-1 gap-10 pt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
           <div>
             <h2 class="text-2xl font-semibold tracking-tight text-white">Quickstart</h2>
             <p class="mt-4 leading-relaxed text-zinc-400">Add the package, import it, and you are ready. This example comes straight from the README, so it always matches the latest release.</p>
@@ -147,11 +147,11 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
             <div class="max-w-2xl">
               <h2 class="text-2xl font-semibold tracking-tight text-white">Performance</h2>
               <p class="mt-4 leading-relaxed text-zinc-400">
-                Throughput against {p.benchmarks.competitors.map((c) => c.name).join(', ')}. Higher is better.
+                Throughput against {p.benchmarks.alternatives === 1 ? 'the most popular alternative' : `${p.benchmarks.alternatives} popular alternatives`} on pub.dev, 1 KB messages. Higher is better.
               </p>
             </div>
             {winRate !== null && (
-              <div class="text-right">
+              <div class="sm:text-right">
                 <p class="text-4xl font-semibold tracking-tight text-white tabular-nums">
                   {p.benchmarks.wins}
                   <span class="text-zinc-600">/{p.benchmarks.headToHead}</span>
@@ -165,7 +165,7 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
           </div>
           <p class="mt-5 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-500">
             <span>{p.benchmarks.note}{p.benchmarks.sdk ? `, Dart ${p.benchmarks.sdk}` : ''}.</span>
-            <a href={url(`${p.slug}/benchmarks/`)} class="font-medium text-white hover:underline">All benchmark tables →</a>
+            <a href={url(`benchmarks/?project=${p.slug}`)} class="font-medium text-white hover:underline">Explore all benchmarks →</a>
           </p>
         </section>
       )
@@ -182,7 +182,7 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
     }
 
     <!-- What's new + docs -->
-    <section class="grid gap-6 pt-24 lg:grid-cols-2">
+    <section class="grid grid-cols-1 gap-6 pt-24 lg:grid-cols-2">
       {
         p.latestChanges && (
           <div class="card flex flex-col p-7">
