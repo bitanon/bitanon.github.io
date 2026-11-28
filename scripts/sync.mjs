@@ -343,30 +343,20 @@ function parseBenchmarks(md, pkg) {
   const sdk = sdkLine?.split(' ')[0];
   const notes = [...md.matchAll(/^> (?!All benchmarks|Dart SDK)(.+)$/gm)].map((m) => m[1].trim()).filter(Boolean);
 
-  // Competing packages are never named on the site: label them by first
-  // appearance ("Alternative A", "B", ...). The Dart SDK itself is not a
-  // package, so it is shown as such.
-  const labels = new Map();
-  const competitorNames = new Set(
-    [...md.matchAll(/^- \*\*(.+?)\*\* : \S+/gm)].map((m) => m[1].toLowerCase()).filter((n) => n !== pkg.toLowerCase()),
-  );
-  let next = 0;
-  const labelOf = (lib) => {
-    const key = lib.toLowerCase();
-    if (key === pkg.toLowerCase()) return pkg;
-    if (/^dart[: ]convert$/.test(key)) return 'Dart SDK';
-    if (!labels.has(key)) labels.set(key, `Alternative ${String.fromCharCode(65 + next++)}`);
-    return labels.get(key);
-  };
+  // Compared packages, with their pub.dev / docs links from the "Libraries" list.
+  const key = (n) => n.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const listed = new Map([...md.matchAll(/^- \*\*(.+?)\*\* : (\S+)/gm)].map((m) => [key(m[1]), m[2]]));
+  const competitors = new Map();
   for (const g of groups)
     for (const r of g.rows)
       for (const e of r.entries) {
         e.ours = e.library.toLowerCase() === pkg.toLowerCase();
-        e.label = labelOf(e.library);
-        if (!e.ours) competitorNames.add(e.library.toLowerCase());
+        e.label = e.ours ? pkg : e.library;
+        if (!e.ours && !competitors.has(e.library))
+          competitors.set(e.library, { name: e.library, url: listed.get(key(e.library)) || `https://pub.dev/packages/${e.library}` });
         delete e.library;
       }
-  return { groups, headToHead, wins, note, machine, runtime, sdk, sdkLine, notes, alternatives: labels.size, competitorNames: [...competitorNames] };
+  return { groups, headToHead, wins, note, machine, runtime, sdk, sdkLine, notes, competitors: [...competitors.values()] };
 }
 
 function featuredBenchmarks(bench, project, pkg) {
@@ -546,19 +536,8 @@ async function syncProject(project) {
   const overviewCtx = { ...ctx, movedAnchors: overviewAnchors };
 
   const changes = parseChangelog(changelog);
-  // Competing packages are never named on the overview: a highlight that
-  // names one is replaced with a generic line pointing at the benchmarks page.
-  const names = (bench?.competitorNames || []).filter((n) => !/^dart/.test(n));
-  // Package names appear as inline code (`hash`, `PointyCastle`); matching only
-  // code spans avoids false hits on ordinary words like "hash".
-  const namesRe = names.length
-    ? new RegExp(`<code>(${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})</code>`, 'i')
-    : null;
-  const highlights = parseHighlights(findSection(sections, 'highlights', 'features')?.body).map((h) =>
-    namesRe && namesRe.test(h.body)
-      ? { ...h, body: `Consistently outruns the most popular alternatives on pub.dev. <a href="../benchmarks/?project=${project.slug}">See the benchmarks</a>.` }
-      : h,
-  );
+  const hlBody = findSection(sections, 'highlights', 'features')?.body;
+  const highlights = parseHighlights(hlBody && rewriteLinks(hlBody, overviewCtx));
   const quickstart = firstCodeBlock(findSection(sections, 'quickstart', 'quick start', 'usage', 'getting started')?.body, 'dart');
   const supported = findSection(sections, 'supported', 'features', 'algorithms');
 
@@ -608,7 +587,7 @@ async function syncProject(project) {
           sdk: bench.sdk,
           sdkLine: bench.sdkLine,
           notes: bench.notes,
-          alternatives: bench.alternatives,
+          competitors: bench.competitors,
           updated: benchUpdated,
           source: `https://github.com/${project.repo}/blob/${branch}/BENCHMARK.md`,
           featured: featuredBenchmarks(bench, project, pkg),

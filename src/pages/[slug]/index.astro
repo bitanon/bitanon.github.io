@@ -26,10 +26,11 @@ const dependents = usedBy(p);
 const docs = [
   { title: 'Guide', body: 'Install, quickstart, every algorithm and recipe.', href: url(`${p.slug}/guide/`) },
   ...p.guides.map((g) => ({ title: g.title, body: 'Guide from the repository docs.', href: url(`${p.slug}/${g.href}`) })),
-  ...(p.hasBenchmarks ? [{ title: 'Benchmarks', body: 'Interactive comparison with popular alternatives.', href: url(`benchmarks/?project=${p.slug}`) }] : []),
+  ...(p.hasBenchmarks ? [{ title: 'Benchmarks', body: 'Interactive comparison with other Dart packages.', href: url(`benchmarks/?project=${p.slug}`) }] : []),
   ...(p.hasChangelog ? [{ title: 'Changelog', body: 'Every release and what changed.', href: url(`${p.slug}/changelog/`) }] : []),
   { title: 'API reference', body: 'Generated dartdoc for every public symbol.', href: p.pub.docs, external: true },
 ];
+const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction' }).format(xs);
 const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmarks.wins / p.benchmarks.headToHead) * 100) : null;
 ---
 
@@ -147,7 +148,7 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
             <div class="max-w-2xl">
               <h2 class="text-2xl font-semibold tracking-tight text-white">Performance</h2>
               <p class="mt-4 leading-relaxed text-zinc-400">
-                Throughput against {p.benchmarks.alternatives === 1 ? 'the most popular alternative' : `${p.benchmarks.alternatives} popular alternatives`} on pub.dev, 1 KB messages. Higher is better.
+                Throughput against {listFmt(p.benchmarks.competitors.map((c) => c.name))}, 1 KB messages. Higher is better.
               </p>
             </div>
             {winRate !== null && (

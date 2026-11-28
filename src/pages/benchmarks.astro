@@ -130,7 +130,7 @@ const fmtX = (x: number) => `${x >= 10 ? Math.round(x) : x.toFixed(x >= 2 ? 1 : 
             Throughput is the amount of input processed per second, so higher is better. A <span class="font-medium text-emerald-400">win</span> means the bitanon package was the fastest of all packages measured for that algorithm and input size; the speedup compares it with the fastest alternative.
           </p>
           <p>
-            Alternatives are other pure-Dart packages on pub.dev that implement the same algorithm. They are labelled <em>Alternative A</em>, <em>B</em> and so on. Letters are assigned separately for each library, so "Alternative A" on the hashlib results is not necessarily the same package as on the cipherlib results.
+            Alternatives are other Dart packages that implement the same algorithms, plus the Dart SDK's own <code class="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[0.85em] text-zinc-200">dart:convert</code> where it has an equivalent. The packages compared for each library are listed alongside.
           </p>
           <p>
             Results depend on the machine, the Dart SDK and the compile target. Treat them as a relative comparison measured under identical conditions, not as an absolute promise for your hardware.
@@ -154,6 +154,15 @@ const fmtX = (x: number) => `${x >= 10 ? Math.round(x) : x.toFixed(x >= 2 ? 1 : 
                   <dd class="text-zinc-300">{p.benchmarks!.sdkLine ?? p.benchmarks!.sdk ?? '—'}</dd>
                   <dt class="text-zinc-500">Measured</dt>
                   <dd class="text-zinc-300">{p.benchmarks!.updated ? formatDate(p.benchmarks!.updated) : 'see raw data'}</dd>
+                  <dt class="text-zinc-500">Compared</dt>
+                  <dd class="text-zinc-300">
+                    {p.benchmarks!.competitors.map((c, i) => (
+                      <>
+                        {i > 0 && ', '}
+                        <a href={c.url} class="underline decoration-white/25 underline-offset-2 hover:decoration-white">{c.name}</a>
+                      </>
+                    ))}
+                  </dd>
                   <dt class="text-zinc-500">Version</dt>
                   <dd class="text-zinc-300">{p.name} {p.version} (latest release)</dd>
                   {p.benchmarks!.notes.map((n) => (
