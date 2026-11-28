@@ -129,7 +129,7 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
         <section class="grid grid-cols-1 gap-10 pt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
           <div>
             <h2 class="text-2xl font-semibold tracking-tight text-white">Quickstart</h2>
-            <p class="mt-4 leading-relaxed text-zinc-400">Add the package, import it, and you are ready. This example comes straight from the README, so it always matches the latest release.</p>
+            <p class="mt-4 leading-relaxed text-zinc-400">Add the package, import it, and you are ready. This example comes straight from the README on the repository’s default branch, so it never drifts from the docs.</p>
             <a href={url(`${p.slug}/guide/`)} class="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-white hover:underline">More recipes in the guide <span aria-hidden="true">→</span></a>
           </div>
           <div class="overflow-hidden rounded-2xl border border-white/10 bg-ink-900 text-[0.82rem] shadow-xl shadow-black/40">
@@ -148,7 +148,7 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
             <div class="max-w-2xl">
               <h2 class="text-2xl font-semibold tracking-tight text-white">Performance</h2>
               <p class="mt-4 leading-relaxed text-zinc-400">
-                Throughput against {listFmt(p.benchmarks.competitors.map((c) => c.name))}, 1 KB messages. Higher is better.
+                Throughput against {listFmt(p.benchmarks.competitors.map((c) => c.name))} at a typical input size (shown on each card). Higher is better.
               </p>
             </div>
             {winRate !== null && (
