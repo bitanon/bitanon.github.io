@@ -58,6 +58,7 @@ const current = Astro.url.pathname;
           }
         </ul>
         <div class="ml-auto flex items-center gap-1.5 text-sm">
+          <a href={url('benchmarks/')} class:list={['hidden rounded-lg px-3 py-1.5 transition hover:bg-white/5 hover:text-white sm:block', current.includes('/benchmarks/') ? 'text-white' : 'text-zinc-400']}>Benchmarks</a>
           <a href={url(`${projects[0].slug}/guide/`)} class="hidden rounded-lg px-3 py-1.5 text-zinc-400 transition hover:bg-white/5 hover:text-white sm:block">Docs</a>
           <a href={site.pubPublisher} class="hidden rounded-lg px-3 py-1.5 text-zinc-400 transition hover:bg-white/5 hover:text-white sm:block">pub.dev</a>
           <a href={site.github} aria-label="bitanon on GitHub" class="rounded-lg p-2 text-zinc-400 transition hover:bg-white/5 hover:text-white">
@@ -67,6 +68,7 @@ const current = Astro.url.pathname;
       </nav>
       <div class="flex gap-1 overflow-x-auto border-t border-white/[0.04] px-4 py-2 text-sm md:hidden">
         {projects.map((p) => <a href={url(`${p.slug}/`)} class="rounded-lg px-3 py-1 text-zinc-400 hover:text-white">{p.name}</a>)}
+        <a href={url('benchmarks/')} class="rounded-lg px-3 py-1 text-zinc-400 hover:text-white">Benchmarks</a>
         <a href={url(`${projects[0].slug}/guide/`)} class="rounded-lg px-3 py-1 text-zinc-400 hover:text-white">Docs</a>
       </div>
     </header>
@@ -76,8 +78,8 @@ const current = Astro.url.pathname;
     </main>
 
     <footer class="mt-24 border-t border-white/[0.06]">
-      <div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
-        <div>
+      <div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 grid-cols-2 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
+        <div class="col-span-2 md:col-span-1">
           <a href={url()} class="flex items-center gap-2.5 font-semibold text-white">
             <span class="size-7" set:html={logo} />
             {site.title}
@@ -99,6 +101,7 @@ const current = Astro.url.pathname;
         <div>
           <h2 class="text-xs font-medium tracking-wider text-zinc-500 uppercase">Elsewhere</h2>
           <ul class="mt-4 space-y-2.5 text-sm">
+            <li><a class="text-zinc-400 hover:text-white" href={url('benchmarks/')}>Benchmarks</a></li>
             <li><a class="text-zinc-400 hover:text-white" href={site.github}>GitHub</a></li>
             <li><a class="text-zinc-400 hover:text-white" href={site.pubPublisher}>pub.dev publisher</a></li>
           </ul>

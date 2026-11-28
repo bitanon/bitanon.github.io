@@ -42,20 +42,3 @@ header.header {
 .sl-markdown-content table {
   font-size: var(--sl-text-sm);
 }
-
-/* BENCHMARK.md renders bars as block characters in <code>; tint them. */
-.bench-page table code {
-  background: none;
-  border: 0;
-  padding: 0;
-  font-size: 0.7rem;
-  letter-spacing: -0.06em;
-  color: var(--sl-color-accent);
-}
-.bench-page table td {
-  vertical-align: top;
-  white-space: nowrap;
-}
-.bench-page table small b {
-  color: var(--sl-color-white);
-}
