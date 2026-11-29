@@ -29,6 +29,10 @@ export default defineConfig({
         '@fontsource-variable/jetbrains-mono',
         './src/styles/global.css',
       ],
+      components: {
+        // Site-wide dark/light toggle instead of Starlight's Auto/Dark/Light select.
+        ThemeSelect: './src/components/starlight/ThemeSelect.astro',
+      },
       lastUpdated: false,
       pagination: true,
       // One collapsible group per project; the current project's group opens.

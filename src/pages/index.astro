@@ -80,28 +80,28 @@ const principles = [
   <!-- Hero -->
   <section class="relative overflow-hidden">
     <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]"></div>
-    <div class="pointer-events-none absolute -top-40 left-1/2 h-[36rem] w-[60rem] -translate-x-1/2 rounded-full opacity-35 blur-3xl" style="background: radial-gradient(closest-side, rgba(124,108,255,.55), rgba(34,211,238,.25) 55%, transparent)"></div>
+    <div class="pointer-events-none absolute -top-40 left-1/2 h-[36rem] w-[60rem] -translate-x-1/2 rounded-full glow [--o:0.35] blur-3xl" style="background: radial-gradient(closest-side, rgba(124,108,255,.55), rgba(34,211,238,.25) 55%, transparent)"></div>
 
     <div class="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 pt-14 pb-16 sm:px-6 sm:pt-20 sm:pb-24 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:pt-24">
       <div class="rise min-w-0">
         {
           newest && (
-            <a href={url(`${newest.slug}/changelog/`)} class="inline-flex max-w-full items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] py-1 pr-3 pl-1 text-xs text-zinc-400 transition hover:border-white/20 hover:text-white">
-              <span class="rounded-full bg-white/10 px-2 py-0.5 font-medium text-white">New</span>
+            <a href={url(`${newest.slug}/changelog/`)} class="inline-flex max-w-full items-center gap-2 rounded-full border border-fg/10 bg-fg/[0.03] py-1 pr-3 pl-1 text-xs text-muted transition hover:border-fg/20 hover:text-fg">
+              <span class="rounded-full bg-fg/10 px-2 py-0.5 font-medium text-fg">New</span>
               <span class="truncate">{newest.name} {newest.version} shipped {timeAgo(newest.published)}</span>
               <span aria-hidden="true">→</span>
             </a>
           )
         }
-        <h1 class="mt-6 text-4xl font-semibold tracking-tight text-balance text-white sm:text-5xl lg:text-[3.6rem] lg:leading-[1.05]">
+        <h1 class="mt-6 text-4xl font-semibold tracking-tight text-balance text-fg sm:text-5xl lg:text-[3.6rem] lg:leading-[1.05]">
           Software that’s correct, fast, <span class="text-gradient">and built to last.</span>
         </h1>
-        <p class="mt-6 max-w-xl text-lg leading-relaxed text-pretty text-zinc-400">
+        <p class="mt-6 max-w-xl text-lg leading-relaxed text-pretty text-muted">
           bitanon builds focused, open-source libraries, tools and apps. Everything we ship is checked against the specs, benchmarked in the open, and maintained for the long run.
         </p>
         <div class="mt-9 flex flex-wrap items-center gap-3">
-          <a href="#projects" class="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-ink-950 shadow-lg shadow-white/10 transition hover:bg-zinc-200">Explore projects</a>
-          <a href={site.github} class="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-white/25 hover:bg-white/[0.06]">
+          <a href="#projects" class="rounded-xl bg-fg px-5 py-2.5 text-sm font-semibold text-canvas shadow-lg shadow-fg/10 transition hover:bg-fg/85">Explore projects</a>
+          <a href={site.github} class="inline-flex items-center gap-2 rounded-xl border border-fg/10 bg-fg/[0.03] px-5 py-2.5 text-sm font-semibold text-fg transition hover:border-fg/25 hover:bg-fg/[0.06]">
             <svg viewBox="0 0 24 24" class="size-4" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z" /></svg>
             GitHub
           </a>
@@ -115,23 +115,23 @@ const principles = [
   </section>
 
   <!-- Numbers -->
-  <section class="border-y border-white/[0.06] bg-white/[0.015]">
-    <dl class="mx-auto grid max-w-6xl grid-cols-2 divide-white/[0.06] px-4 sm:px-6 md:grid-cols-4 md:divide-x">
+  <section class="border-y border-fg/[0.06] bg-fg/[0.015]">
+    <dl class="mx-auto grid max-w-6xl grid-cols-2 divide-fg/[0.06] px-4 sm:px-6 md:grid-cols-4 md:divide-x">
       <div class="px-2 py-7 md:px-6">
-        <dt class="text-xs tracking-wide text-zinc-500 uppercase">Open-source projects</dt>
-        <dd class="mt-2 text-3xl font-semibold tracking-tight text-white tabular-nums">{projects.length}</dd>
+        <dt class="text-xs tracking-wide text-subtle uppercase">Open-source projects</dt>
+        <dd class="mt-2 text-3xl font-semibold tracking-tight text-fg tabular-nums">{projects.length}</dd>
       </div>
       <div class="px-2 py-7 md:px-6">
-        <dt class="text-xs tracking-wide text-zinc-500 uppercase">Releases shipped</dt>
-        <dd class="mt-2 text-3xl font-semibold tracking-tight text-white tabular-nums">{totalReleases || '—'}</dd>
+        <dt class="text-xs tracking-wide text-subtle uppercase">Releases shipped</dt>
+        <dd class="mt-2 text-3xl font-semibold tracking-tight text-fg tabular-nums">{totalReleases || '—'}</dd>
       </div>
       <div class="px-2 py-7 md:px-6">
-        <dt class="text-xs tracking-wide text-zinc-500 uppercase">Downloads / 30 days</dt>
-        <dd class="mt-2 text-3xl font-semibold tracking-tight text-white tabular-nums">{compact(totalDownloads)}</dd>
+        <dt class="text-xs tracking-wide text-subtle uppercase">Downloads / 30 days</dt>
+        <dd class="mt-2 text-3xl font-semibold tracking-tight text-fg tabular-nums">{compact(totalDownloads)}</dd>
       </div>
       <div class="px-2 py-7 md:px-6">
-        <dt class="text-xs tracking-wide text-zinc-500 uppercase">Last release</dt>
-        <dd class="mt-2 text-3xl font-semibold tracking-tight text-white">{newest ? timeAgo(newest.published) : '—'}</dd>
+        <dt class="text-xs tracking-wide text-subtle uppercase">Last release</dt>
+        <dd class="mt-2 text-3xl font-semibold tracking-tight text-fg">{newest ? timeAgo(newest.published) : '—'}</dd>
       </div>
     </dl>
   </section>
@@ -141,23 +141,23 @@ const principles = [
     <div class="flex flex-wrap items-end justify-between gap-6">
       <div class="max-w-2xl">
         <p class="text-sm font-medium text-brand-cyan">Projects</p>
-        <h2 class="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Small, sharp, and made to compose.</h2>
-        <p class="mt-4 text-zinc-400">Each project does one job well. Pick what you need; nothing else comes along unless you ask for it.</p>
+        <h2 class="mt-3 text-3xl font-semibold tracking-tight text-fg sm:text-4xl">Small, sharp, and made to compose.</h2>
+        <p class="mt-4 text-muted">Each project does one job well. Pick what you need; nothing else comes along unless you ask for it.</p>
       </div>
     </div>
 
     {
       facets.length > 0 && (
         <div id="project-filters" class="mt-10 flex flex-wrap items-center gap-x-5 gap-y-3" role="group" aria-label="Filter projects">
-          <button type="button" data-facet="" aria-pressed="true" class="facet rounded-full border border-white/10 px-3 py-1.5 text-sm text-zinc-400 transition hover:text-white aria-pressed:border-white/30 aria-pressed:bg-white/10 aria-pressed:text-white">
-            All <span class="ml-1 text-zinc-500 tabular-nums">{projects.length}</span>
+          <button type="button" data-facet="" aria-pressed="true" class="facet rounded-full border border-fg/10 px-3 py-1.5 text-sm text-muted transition hover:text-fg aria-pressed:border-fg/30 aria-pressed:bg-fg/10 aria-pressed:text-fg">
+            All <span class="ml-1 text-subtle tabular-nums">{projects.length}</span>
           </button>
           {facets.map((g) => (
             <div class="flex flex-wrap items-center gap-2">
-              <span class="text-xs tracking-wider text-zinc-600 uppercase">{g.label}</span>
+              <span class="text-xs tracking-wider text-subtle uppercase">{g.label}</span>
               {g.options.map((o) => (
-                <button type="button" data-facet={o.id} aria-pressed="false" class="facet rounded-full border border-white/10 px-3 py-1.5 text-sm text-zinc-400 transition hover:text-white aria-pressed:border-white/30 aria-pressed:bg-white/10 aria-pressed:text-white">
-                  {o.label} <span class="ml-1 text-zinc-500 tabular-nums">{o.count}</span>
+                <button type="button" data-facet={o.id} aria-pressed="false" class="facet rounded-full border border-fg/10 px-3 py-1.5 text-sm text-muted transition hover:text-fg aria-pressed:border-fg/30 aria-pressed:bg-fg/10 aria-pressed:text-fg">
+                  {o.label} <span class="ml-1 text-subtle tabular-nums">{o.count}</span>
                 </button>
               ))}
             </div>
@@ -183,24 +183,24 @@ const principles = [
             <div class="relative grid items-center gap-12 lg:grid-cols-2">
               <div>
                 <p class="text-sm font-medium text-brand-violet">{c.eyebrow}</p>
-                <h2 class="mt-3 text-3xl font-semibold tracking-tight text-white">{c.title}</h2>
-                <p class="mt-4 leading-relaxed text-zinc-400">{c.description}</p>
-                <a href={url('benchmarks/')} class="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-white hover:underline">
+                <h2 class="mt-3 text-3xl font-semibold tracking-tight text-fg">{c.title}</h2>
+                <p class="mt-4 leading-relaxed text-muted">{c.description}</p>
+                <a href={url('benchmarks/')} class="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-fg hover:underline">
                   See how they benchmark <span aria-hidden="true">→</span>
                 </a>
               </div>
               <ol class="relative flex flex-col-reverse gap-3">
                 {layered.map((p, i) => (
                   <li>
-                    <a href={url(`${p.slug}/`)} class="group flex items-center gap-4 rounded-xl border border-white/[0.08] bg-ink-900/90 p-4 transition hover:border-white/20 sm:ml-[var(--indent)]" style={`--indent:${i * 1.5}rem`}>
+                    <a href={url(`${p.slug}/`)} class="group flex items-center gap-4 rounded-xl border border-fg/[0.08] bg-surface/90 p-4 transition hover:border-fg/20 sm:ml-[var(--indent)]" style={`--indent:${i * 1.5}rem`}>
                       <ProjectMark glyph={p.glyph} accent={p.accent} size="sm" />
                       <div class="min-w-0">
-                        <p class="font-medium text-white">{p.name}</p>
-                        <p class="truncate text-xs text-zinc-500">
+                        <p class="font-medium text-fg">{p.name}</p>
+                        <p class="truncate text-xs text-subtle">
                           {p.category} · {dependsOn(p).length ? `built on ${dependsOn(p).map((d) => d.name).join(', ')}` : 'zero dependencies'}
                         </p>
                       </div>
-                      <span class="ml-auto text-zinc-600 transition group-hover:translate-x-0.5 group-hover:text-white" aria-hidden="true">→</span>
+                      <span class="ml-auto text-faint transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true">→</span>
                     </a>
                   </li>
                 ))}
@@ -216,18 +216,18 @@ const principles = [
   <section class="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
     <div class="max-w-2xl">
       <p class="text-sm font-medium text-brand-green">How we build</p>
-      <h2 class="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Correct first. Fast always. Here for years.</h2>
-      <p class="mt-4 text-zinc-400">The same standards apply to every bitanon project, whatever the language or platform.</p>
+      <h2 class="mt-3 text-3xl font-semibold tracking-tight text-fg sm:text-4xl">Correct first. Fast always. Here for years.</h2>
+      <p class="mt-4 text-muted">The same standards apply to every bitanon project, whatever the language or platform.</p>
     </div>
-    <div class="mt-12 grid gap-px overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.07] sm:grid-cols-2 lg:grid-cols-3">
+    <div class="mt-12 grid gap-px overflow-hidden rounded-2xl border border-fg/[0.07] bg-fg/[0.07] sm:grid-cols-2 lg:grid-cols-3">
       {
         principles.map((f) => (
-          <div class="bg-ink-950 p-7">
-            <svg viewBox="0 0 24 24" class="size-6 text-zinc-200" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <div class="bg-canvas p-7">
+            <svg viewBox="0 0 24 24" class="size-6 text-fg-soft" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d={f.icon} />
             </svg>
-            <h3 class="mt-5 font-semibold text-white">{f.title}</h3>
-            <p class="mt-2 text-sm leading-relaxed text-zinc-400">{f.body}</p>
+            <h3 class="mt-5 font-semibold text-fg">{f.title}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-muted">{f.body}</p>
           </div>
         ))
       }
@@ -241,22 +241,22 @@ const principles = [
         <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
           <div>
             <p class="text-sm font-medium text-brand-cyan">Recently shipped</p>
-            <h2 class="mt-3 text-3xl font-semibold tracking-tight text-white">Latest releases.</h2>
-            <p class="mt-4 text-zinc-400">This page rebuilds itself whenever a project publishes a release, so what you see here is always current.</p>
+            <h2 class="mt-3 text-3xl font-semibold tracking-tight text-fg">Latest releases.</h2>
+            <p class="mt-4 text-muted">This page rebuilds itself whenever a project publishes a release, so what you see here is always current.</p>
           </div>
-          <ol class="card divide-y divide-white/[0.06]">
+          <ol class="card divide-y divide-fg/[0.06]">
             {byRecency.slice(0, 6).map((p) => (
               <li>
-                <a href={url(p.hasChangelog ? `${p.slug}/changelog/` : `${p.slug}/`)} class="group flex items-center gap-4 px-5 py-4 transition hover:bg-white/[0.02]">
+                <a href={url(p.hasChangelog ? `${p.slug}/changelog/` : `${p.slug}/`)} class="group flex items-center gap-4 px-5 py-4 transition hover:bg-fg/[0.02]">
                   <ProjectMark glyph={p.glyph} accent={p.accent} size="sm" />
                   <div class="min-w-0 flex-1">
-                    <p class="font-medium text-white">
-                      {p.name} <span class="ml-1 font-mono text-sm text-zinc-400">{p.version}</span>
+                    <p class="font-medium text-fg">
+                      {p.name} <span class="ml-1 font-mono text-sm text-muted">{p.version}</span>
                     </p>
-                    <p class="truncate text-xs text-zinc-500">{p.category ?? KIND_LABELS[p.kind]}</p>
+                    <p class="truncate text-xs text-subtle">{p.category ?? KIND_LABELS[p.kind]}</p>
                   </div>
-                  <span class="shrink-0 text-xs text-zinc-500">{timeAgo(p.published)}</span>
-                  <span class="text-zinc-600 transition group-hover:translate-x-0.5 group-hover:text-white" aria-hidden="true">→</span>
+                  <span class="shrink-0 text-xs text-subtle">{timeAgo(p.published)}</span>
+                  <span class="text-faint transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true">→</span>
                 </a>
               </li>
             ))}
@@ -268,13 +268,13 @@ const principles = [
 
   <!-- CTA -->
   <section class="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
-    <div class="relative overflow-hidden rounded-3xl border border-white/10 px-8 py-16 text-center">
-      <div class="pointer-events-none absolute inset-0 opacity-50" style="background: radial-gradient(60% 120% at 50% 0%, rgba(124,108,255,.35), transparent 60%), radial-gradient(50% 100% at 50% 100%, rgba(23,201,100,.18), transparent 60%)"></div>
-      <h2 class="relative text-3xl font-semibold tracking-tight text-white sm:text-4xl">Built in the open.</h2>
-      <p class="relative mx-auto mt-4 max-w-xl text-zinc-400">Every bitanon project is free and open source. Issues, ideas and pull requests are welcome.</p>
+    <div class="relative overflow-hidden rounded-3xl border border-fg/10 px-8 py-16 text-center">
+      <div class="pointer-events-none absolute inset-0 glow [--o:0.5]" style="background: radial-gradient(60% 120% at 50% 0%, rgba(124,108,255,.35), transparent 60%), radial-gradient(50% 100% at 50% 100%, rgba(23,201,100,.18), transparent 60%)"></div>
+      <h2 class="relative text-3xl font-semibold tracking-tight text-fg sm:text-4xl">Built in the open.</h2>
+      <p class="relative mx-auto mt-4 max-w-xl text-muted">Every bitanon project is free and open source. Issues, ideas and pull requests are welcome.</p>
       <div class="relative mt-8 flex flex-wrap justify-center gap-3">
-        <a href={site.github} class="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-ink-950 transition hover:bg-zinc-200">Follow on GitHub</a>
-        <a href="#projects" class="rounded-xl border border-white/15 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/[0.06]">Browse projects</a>
+        <a href={site.github} class="rounded-xl bg-fg px-5 py-2.5 text-sm font-semibold text-canvas transition hover:bg-fg/85">Follow on GitHub</a>
+        <a href="#projects" class="rounded-xl border border-fg/15 px-5 py-2.5 text-sm font-semibold text-fg transition hover:bg-fg/[0.06]">Browse projects</a>
       </div>
     </div>
   </section>
