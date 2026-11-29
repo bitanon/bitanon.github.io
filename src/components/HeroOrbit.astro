@@ -1,5 +1,5 @@
 ---
-// Brand visual: the bitanon mark with every project orbiting it. Empty slots
+// Brand visual: the Bitanon mark with every project orbiting it. Empty slots
 // (dashed) fill the ring up to six, so it reads as "more to come" today and
 // simply fills up as projects are added.
 import { Image } from 'astro:assets';
@@ -17,7 +17,7 @@ const nodes = Array.from({ length: SLOTS }, (_, i) => {
 });
 ---
 
-<div class="orbit relative mx-auto aspect-square w-full max-w-[19rem] sm:max-w-[26rem] select-none" role="group" aria-label="bitanon projects">
+<div class="orbit relative mx-auto aspect-square w-full max-w-[19rem] sm:max-w-[26rem] select-none" role="group" aria-label="Bitanon projects">
   <!-- rings -->
   <div class="absolute inset-[8%] rounded-full border border-fg/[0.07]"></div>
   <div class="absolute inset-[27%] rounded-full border border-dashed border-fg/[0.06]"></div>
@@ -25,7 +25,7 @@ const nodes = Array.from({ length: SLOTS }, (_, i) => {
 
   <!-- center mark -->
   <div class="absolute top-1/2 left-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center">
-    <Image src={logo} alt="bitanon" width={256} height={256} loading="eager" class="block size-24 rounded-full shadow-[0_10px_60px_-10px_rgba(245,190,90,.55)] ring-1 ring-fg/15 sm:size-32" />
+    <Image src={logo} alt="Bitanon" width={256} height={256} loading="eager" class="block size-24 rounded-full shadow-[0_10px_60px_-10px_rgba(245,190,90,.55)] ring-1 ring-fg/15 sm:size-32" />
   </div>
 
   <!-- orbiting nodes -->
