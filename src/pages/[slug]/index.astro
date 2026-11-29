@@ -4,11 +4,13 @@ import Site from '../../layouts/Site.astro';
 import ProjectMark from '../../components/ProjectMark.astro';
 import CopyCommand from '../../components/CopyCommand.astro';
 import BenchChart from '../../components/BenchChart.astro';
+import ProjectTabs from '../../components/ProjectTabs.astro';
 import {
   PLATFORM_LABELS,
   compact,
   dependsOn,
   formatDate,
+  hasBenchmarks,
   projects,
   timeAgo,
   url,
@@ -26,7 +28,7 @@ const dependents = usedBy(p);
 const docs = [
   { title: 'Guide', body: 'Install, quickstart, usage and recipes.', href: url(`${p.slug}/guide/`) },
   ...p.guides.map((g) => ({ title: g.title, body: 'Guide from the repository docs.', href: url(`${p.slug}/${g.href}`) })),
-  ...(p.hasBenchmarks ? [{ title: 'Benchmarks', body: 'Interactive comparison with other Dart packages.', href: url(`benchmarks/?project=${p.slug}`) }] : []),
+  ...(hasBenchmarks(p) ? [{ title: 'Benchmarks', body: 'Interactive head-to-head comparison with the alternatives.', href: url(`${p.slug}/benchmarks/`) }] : []),
   ...(p.hasChangelog ? [{ title: 'Changelog', body: 'Every release and what changed.', href: url(`${p.slug}/changelog/`) }] : []),
   ...(p.links.docs ? [{ title: 'API reference', body: 'Generated reference for every public symbol.', href: p.links.docs, external: true }] : []),
 ];
@@ -40,14 +42,14 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
     <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top_left,black_20%,transparent_70%)]"></div>
     <div class="pointer-events-none absolute -top-48 -left-32 h-[32rem] w-[44rem] rounded-full glow [--o:0.25] blur-3xl" style={`background: radial-gradient(closest-side, ${p.accent}, transparent)`}></div>
 
-    <div class="relative mx-auto max-w-6xl px-4 pt-14 pb-16 sm:px-6 lg:pt-20">
+    <div class="relative mx-auto max-w-6xl px-4 pt-14 sm:px-6 lg:pt-20">
       <nav aria-label="Breadcrumb" class="text-sm text-subtle">
         <a href={url()} class="hover:text-fg">Projects</a>
         <span class="mx-2 text-faint">/</span>
         <span class="text-body">{p.name}</span>
       </nav>
 
-      <div class="rise mt-8 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <div class="rise mt-8 grid grid-cols-1 gap-12 pb-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div>
           <div class="flex items-center gap-4">
             <ProjectMark glyph={p.glyph} accent={p.accent} size="lg" />
@@ -101,6 +103,7 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
           </div>)}
         </aside>
       </div>
+      <ProjectTabs project={p} current="overview" />
     </div>
   </section>
 
@@ -168,7 +171,7 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
           </div>
           <p class="mt-5 flex flex-wrap items-center justify-between gap-3 text-xs text-subtle">
             <span>{p.benchmarks.note}{p.benchmarks.sdk ? `, Dart ${p.benchmarks.sdk}` : ''}.</span>
-            <a href={url(`benchmarks/?project=${p.slug}`)} class="font-medium text-fg hover:underline">Explore all benchmarks →</a>
+            <a href={url(`${p.slug}/benchmarks/`)} class="font-medium text-fg hover:underline">Explore all benchmarks →</a>
           </p>
         </section>
       )

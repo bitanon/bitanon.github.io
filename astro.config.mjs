@@ -2,7 +2,17 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import tailwindcss from '@tailwindcss/vite';
+import fs from 'node:fs';
 import { projects, site } from './projects.config.mjs';
+
+// Projects with benchmark data get a Benchmarks entry. scripts/sync.mjs writes
+// this file before every build; without it, no entries are added.
+const generated = new URL('./src/data/generated/projects.json', import.meta.url);
+const benchmarked = new Set(
+  fs.existsSync(generated)
+    ? JSON.parse(fs.readFileSync(generated, 'utf8')).projects.filter((p) => p.benchmarks?.groups?.length).map((p) => p.slug)
+    : [],
+);
 
 // Served from GitHub Pages on the custom domain https://bitanon.dev/ (see
 // public/CNAME). SITE_URL and BASE_PATH can still be overridden for previews.
@@ -42,7 +52,7 @@ export default defineConfig({
         items: [
           { label: 'Overview', link: `/${p.slug}/` },
           { autogenerate: { directory: p.slug } },
-          { label: 'Benchmarks', link: `/benchmarks/?project=${p.slug}` },
+          ...(benchmarked.has(p.slug) ? [{ label: 'Benchmarks', link: `/${p.slug}/benchmarks/` }] : []),
           ...((p.registry ?? 'pub') === 'pub'
             ? [
                 {

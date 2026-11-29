@@ -82,9 +82,6 @@ const current = Astro.url.pathname;
               </div>
             </details>
           </li>
-          <li>
-            <a href={url('benchmarks/')} class:list={['rounded-lg px-3 py-1.5 transition hover:bg-fg/5 hover:text-fg', current.includes('/benchmarks/') ? 'text-fg' : 'text-muted']}>Benchmarks</a>
-          </li>
         </ul>
         <div class="ml-auto flex items-center gap-1.5 text-sm">
           <a href={site.pubPublisher} class="hidden rounded-lg px-3 py-1.5 text-muted transition hover:bg-fg/5 hover:text-fg md:block">pub.dev</a>
@@ -118,7 +115,6 @@ const current = Astro.url.pathname;
         </ul>
         <div class="my-2 border-t border-fg/[0.06]"></div>
         <ul>
-          <li><a href={url('benchmarks/')} class="flex items-center justify-between rounded-xl px-3 py-3 text-base transition hover:bg-fg/5 hover:text-fg text-body">Benchmarks</a></li>
           <li><a href={site.pubPublisher} class="flex items-center justify-between rounded-xl px-3 py-3 text-base transition hover:bg-fg/5 hover:text-fg text-body">pub.dev <span aria-hidden="true" class="text-subtle">↗</span></a></li>
           <li><a href={site.github} class="flex items-center justify-between rounded-xl px-3 py-3 text-base transition hover:bg-fg/5 hover:text-fg text-body">GitHub <span aria-hidden="true" class="text-subtle">↗</span></a></li>
         </ul>

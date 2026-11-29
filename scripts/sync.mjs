@@ -461,7 +461,7 @@ async function syncProject(project) {
   }
   const benchAnchors = {};
   if (benchmark) {
-    const target = `../../benchmarks/?project=${project.slug}`;
+    const target = '../benchmarks/';
     benchAnchors.benchmarks = target;
     for (const m of benchmark.matchAll(/^#{2,4} (.+)$/gm)) benchAnchors[slugify(m[1])] = target;
   }
@@ -539,7 +539,7 @@ async function syncProject(project) {
   // into the README point at guide/ and benchmark anchors at benchmarks/.
   const overviewAnchors = {};
   for (const m of readme.matchAll(/^#{2,4} (.+)$/gm)) overviewAnchors[slugify(m[1])] = 'guide/';
-  for (const k of Object.keys(benchAnchors)) overviewAnchors[k] = `../benchmarks/?project=${project.slug}`;
+  for (const k of Object.keys(benchAnchors)) overviewAnchors[k] = 'benchmarks/';
   const overviewCtx = { ...ctx, movedAnchors: overviewAnchors };
 
   const changes = parseChangelog(changelog);
