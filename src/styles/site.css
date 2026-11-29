@@ -3,78 +3,159 @@
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/jetbrains-mono';
 
+/* Dark is the default palette; [data-theme='light'] swaps it. The theme is
+   set on <html> before first paint by the inline script in Site.astro. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+@custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));
+
 @theme {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, monospace;
-  --color-ink-950: #07080c;
-  --color-ink-900: #0b0d14;
-  --color-ink-850: #10131c;
-  --color-ink-800: #161a26;
-  --color-brand-violet: #7c6cff;
+
+  /* Surfaces */
+  --color-canvas: #07080c;
+  --color-surface: #0b0d14;
+  --color-surface-2: #10131c;
+  --color-card: rgb(255 255 255 / 0.02);
+  /* Text, strongest to weakest. fg also drives every hairline and tint
+     (border-fg/10, bg-fg/5 ...) so they flip with the theme. */
+  --color-fg: #ffffff;
+  --color-fg-soft: #e4e4e7;
+  --color-body: #d4d4d8;
+  --color-muted: #a1a1aa;
+  --color-subtle: #8a8a94;
+  --color-faint: #52525b;
+  --color-shade: #000000;
+
+  --color-brand-violet: #8f82ff;
   --color-brand-cyan: #22d3ee;
   --color-brand-green: #17c964;
 }
 
+:root {
+  color-scheme: dark;
+  /* How much of a project's accent survives when used as text. Light mode
+     darkens accents toward fg so they keep AA contrast on white. */
+  --accent-mix: 100%;
+  --glow: 1;
+  --card-shadow: none;
+  --gradient-text: linear-gradient(100deg, #b3a9ff 0%, #22d3ee 50%, #5ef59f 100%);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-canvas: #fafafb;
+  --color-surface: #ffffff;
+  --color-surface-2: #f4f4f6;
+  --color-card: #ffffff;
+  --color-fg: #0b0d14;
+  --color-fg-soft: #27272a;
+  --color-body: #3f3f46;
+  --color-muted: #52525b;
+  --color-subtle: #62626c;
+  --color-faint: #a1a1aa;
+  --color-shade: #a3acbb;
+  --color-brand-violet: #5b48e8;
+  --color-brand-cyan: #0e7490;
+  --color-brand-green: #15803d;
+  --accent-mix: 62%;
+  --glow: 0.55;
+  --card-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px -6px rgb(15 23 42 / 0.08);
+  --gradient-text: linear-gradient(100deg, #5b48e8 0%, #0891b2 50%, #16a34a 100%);
+}
+
 @layer base {
   html {
-    color-scheme: dark;
-    background: var(--color-ink-950);
+    background: var(--color-canvas);
     scroll-behavior: smooth;
   }
   body {
-    @apply bg-ink-950 font-sans text-zinc-300 antialiased;
+    @apply bg-canvas font-sans text-body antialiased;
   }
   ::selection {
-    background: rgb(124 108 255 / 0.35);
-    color: white;
+    background: rgb(124 108 255 / 0.3);
+    color: var(--color-fg);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand-violet);
+    outline-offset: 2px;
   }
 }
 
+/* Suppress transitions for one frame while the theme flips. */
+.theme-switching,
+.theme-switching * {
+  transition: none !important;
+}
+
 @utility text-gradient {
-  background: linear-gradient(100deg, #b3a9ff 0%, #22d3ee 50%, #5ef59f 100%);
+  background: var(--gradient-text);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
+/* A project's accent colour as text; set --accent on the element or a parent. */
+@utility text-accent {
+  color: color-mix(in oklab, var(--accent) var(--accent-mix), var(--color-fg));
+}
+
+/* Decorative colour blobs: toned down on light backgrounds. */
+@utility glow {
+  filter: saturate(calc(0.6 + 0.4 * var(--glow)));
+  opacity: calc(var(--o, 0.3) * var(--glow));
+}
+
 @utility bg-grid {
   background-image:
-    linear-gradient(to right, rgb(255 255 255 / 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 255 255 / 0.04) 1px, transparent 1px);
+    linear-gradient(to right, color-mix(in oklab, var(--color-fg) 4%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--color-fg) 4%, transparent) 1px, transparent 1px);
   background-size: 48px 48px;
 }
 
 @utility card {
-  @apply rounded-2xl border border-white/[0.07] bg-white/[0.02];
+  @apply rounded-2xl border border-fg/[0.07] bg-card;
+  box-shadow: var(--card-shadow);
+}
+
+/* Shiki dual-theme code blocks (Code component with themes={{ light, dark }}). */
+.astro-code,
+.astro-code span {
+  color: var(--shiki-dark);
+  background-color: transparent !important;
+}
+[data-theme='light'] .astro-code,
+[data-theme='light'] .astro-code span {
+  color: var(--shiki-light);
 }
 
 /* Rendered markdown (capabilities tables, changelog entries). */
 .prose-site {
-  @apply text-[0.95rem] leading-relaxed text-zinc-300;
+  @apply text-[0.95rem] leading-relaxed text-body;
 }
 .prose-site h3 {
-  @apply mt-10 mb-3 text-lg font-semibold text-white;
+  @apply mt-10 mb-3 text-lg font-semibold text-fg;
 }
 .prose-site h4 {
-  @apply mt-6 mb-2 font-semibold text-white;
+  @apply mt-6 mb-2 font-semibold text-fg;
 }
 .prose-site p {
   @apply my-3;
 }
 .prose-site a {
-  @apply text-white underline decoration-white/30 underline-offset-2 hover:decoration-white;
+  @apply text-fg underline decoration-fg/30 underline-offset-2 hover:decoration-fg;
 }
 .prose-site ul {
-  @apply my-3 list-disc space-y-1.5 pl-5 marker:text-zinc-600;
+  @apply my-3 list-disc space-y-1.5 pl-5 marker:text-faint;
 }
 .prose-site ol {
   @apply my-3 list-decimal space-y-1.5 pl-5;
 }
 .prose-site code {
-  @apply rounded-md bg-white/[0.06] px-1.5 py-0.5 font-mono text-[0.82em] text-zinc-100;
+  @apply rounded-md bg-fg/[0.06] px-1.5 py-0.5 font-mono text-[0.82em] text-fg-soft;
 }
 .prose-site pre {
-  @apply my-4 overflow-x-auto rounded-xl border border-white/[0.07] bg-ink-900 p-4 text-sm;
+  @apply my-4 overflow-x-auto rounded-xl border border-fg/[0.07] bg-surface p-4 text-sm;
 }
 .prose-site pre code {
   @apply bg-transparent p-0;
@@ -84,16 +165,16 @@
   border-collapse: collapse;
 }
 .prose-site thead th {
-  @apply border-b border-white/10 px-3 py-2.5 text-left text-xs font-medium tracking-wide whitespace-nowrap text-zinc-400 uppercase;
+  @apply border-b border-fg/10 px-3 py-2.5 text-left text-xs font-medium tracking-wide whitespace-nowrap text-muted uppercase;
 }
 .prose-site tbody td {
-  @apply border-b border-white/[0.05] px-3 py-2.5 align-top;
+  @apply border-b border-fg/[0.05] px-3 py-2.5 align-top;
 }
 .prose-site tbody tr:hover td {
-  @apply bg-white/[0.02];
+  @apply bg-fg/[0.02];
 }
 .prose-site blockquote {
-  @apply my-4 border-l-2 border-white/15 pl-4 text-zinc-400;
+  @apply my-4 border-l-2 border-fg/15 pl-4 text-muted;
 }
 
 /* Gentle entrance animation; respects reduced motion. */
@@ -127,4 +208,12 @@
   html {
     scroll-behavior: auto;
   }
+}
+
+/* Header theme toggle (component styles live in ThemeToggle.astro). */
+.theme-toggle {
+  --theme-toggle-fg: var(--color-muted);
+}
+.theme-toggle:hover {
+  color: var(--color-fg);
 }

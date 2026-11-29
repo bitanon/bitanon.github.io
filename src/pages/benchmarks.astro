@@ -36,41 +36,41 @@ const fmtX = (x: number) => `${x >= 10 ? Math.round(x) : x.toFixed(x >= 2 ? 1 : 
 ---
 
 <Site title="Benchmarks" description="Interactive performance comparison of the bitanon Dart packages against popular alternatives on pub.dev.">
-  <section class="relative overflow-hidden border-b border-white/[0.06]">
+  <section class="relative overflow-hidden border-b border-fg/[0.06]">
     <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black_25%,transparent_70%)]"></div>
-    <div class="pointer-events-none absolute -top-48 left-1/2 h-[30rem] w-[56rem] -translate-x-1/2 rounded-full opacity-30 blur-3xl" style="background: radial-gradient(closest-side, rgba(34,211,238,.5), rgba(124,108,255,.25) 60%, transparent)"></div>
+    <div class="pointer-events-none absolute -top-48 left-1/2 h-[30rem] w-[56rem] -translate-x-1/2 rounded-full glow [--o:0.3] blur-3xl" style="background: radial-gradient(closest-side, rgba(34,211,238,.5), rgba(124,108,255,.25) 60%, transparent)"></div>
     <div class="rise relative mx-auto max-w-6xl px-4 pt-16 pb-14 sm:px-6 lg:pt-20">
       <p class="text-sm font-medium text-brand-cyan">Benchmarks</p>
-      <h1 class="mt-3 max-w-3xl text-4xl font-semibold tracking-tight text-balance text-white sm:text-5xl">Measured, not claimed.</h1>
-      <p class="mt-5 max-w-2xl text-lg leading-relaxed text-zinc-400">
+      <h1 class="mt-3 max-w-3xl text-4xl font-semibold tracking-tight text-balance text-fg sm:text-5xl">Measured, not claimed.</h1>
+      <p class="mt-5 max-w-2xl text-lg leading-relaxed text-muted">
         Every algorithm that another Dart package (or the SDK) also implements, measured head to head. Filter by library, algorithm and input size, and switch to a log scale when the gaps get large.
       </p>
 
       <div class="mt-10 grid gap-4 md:grid-cols-3">
         {
           summaries.map(({ p, median: med, max, algorithms }) => (
-            <a href={`?project=${p.slug}`} data-project-link={p.slug} class="card group relative overflow-hidden p-5 transition hover:border-white/15">
+            <a href={`?project=${p.slug}`} data-project-link={p.slug} class="card group relative overflow-hidden p-5 transition hover:border-fg/15">
               <div class="pointer-events-none absolute -top-16 -right-16 size-40 rounded-full opacity-20 blur-3xl" style={`background:${p.accent}`} />
               <div class="flex items-center gap-3">
                 <ProjectMark glyph={p.glyph} accent={p.accent} size="sm" />
-                <span class="font-semibold text-white">{p.name}</span>
-                <span class="ml-auto text-xs text-zinc-500">{algorithms} compared</span>
+                <span class="font-semibold text-fg">{p.name}</span>
+                <span class="ml-auto text-xs text-subtle">{algorithms} compared</span>
               </div>
               <dl class="mt-5 grid grid-cols-3 gap-2">
                 <div>
-                  <dt class="text-[0.7rem] text-zinc-500">Won (all sizes)</dt>
-                  <dd class="mt-0.5 text-xl font-semibold text-white tabular-nums">{p.benchmarks!.wins}<span class="text-sm text-zinc-600">/{p.benchmarks!.headToHead}</span></dd>
+                  <dt class="text-[0.7rem] text-subtle">Won (all sizes)</dt>
+                  <dd class="mt-0.5 text-xl font-semibold text-fg tabular-nums">{p.benchmarks!.wins}<span class="text-sm text-subtle">/{p.benchmarks!.headToHead}</span></dd>
                 </div>
                 <div>
-                  <dt class="text-[0.7rem] text-zinc-500">Median</dt>
-                  <dd class="mt-0.5 text-xl font-semibold tabular-nums" style={`color:${p.accent}`}>{fmtX(med)}</dd>
+                  <dt class="text-[0.7rem] text-subtle">Median</dt>
+                  <dd class="mt-0.5 text-xl font-semibold tabular-nums text-accent" style={`--accent:${p.accent}`}>{fmtX(med)}</dd>
                 </div>
                 <div>
-                  <dt class="text-[0.7rem] text-zinc-500">Best</dt>
-                  <dd class="mt-0.5 text-xl font-semibold text-white tabular-nums">{fmtX(max)}</dd>
+                  <dt class="text-[0.7rem] text-subtle">Best</dt>
+                  <dd class="mt-0.5 text-xl font-semibold text-fg tabular-nums">{fmtX(max)}</dd>
                 </div>
               </dl>
-              <p class="mt-3 text-[0.7rem] text-zinc-600">Speed vs. the fastest alternative, typical input size</p>
+              <p class="mt-3 text-[0.7rem] text-subtle">Speed vs. the fastest alternative, typical input size</p>
             </a>
           ))
         }
@@ -79,7 +79,7 @@ const fmtX = (x: number) => `${x >= 10 ? Math.round(x) : x.toFixed(x >= 2 ? 1 : 
   </section>
 
   <!-- Filters -->
-  <div id="filters" class="relative z-30 md:sticky md:top-16 border-b border-white/[0.06] bg-ink-950/85 backdrop-blur-xl">
+  <div id="filters" class="relative z-30 md:sticky md:top-16 border-b border-fg/[0.06] bg-canvas/85 backdrop-blur-xl">
     <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-3 px-4 py-3 text-sm sm:px-6">
       <div class="seg max-w-full overflow-x-auto" role="group" aria-label="Library" data-filter="project">
         <button type="button" data-value="">All</button>
@@ -87,14 +87,14 @@ const fmtX = (x: number) => `${x >= 10 ? Math.round(x) : x.toFixed(x >= 2 ? 1 : 
       </div>
       <label class="flex items-center gap-2">
         <span class="sr-only">Category</span>
-        <select id="f-group" class="w-full rounded-lg sm:w-40 border border-white/10 bg-ink-900 px-2.5 py-1.5 text-zinc-200 outline-none focus:border-white/30">
+        <select id="f-group" class="w-full rounded-lg sm:w-40 border border-fg/10 bg-surface px-2.5 py-1.5 text-fg-soft outline-none focus:border-fg/30">
           <option value="">All categories</option>
         </select>
       </label>
-      <label class="relative flex w-full items-center sm:w-36">
+      <label class="relative flex w-full items-center sm:w-44">
         <span class="sr-only">Algorithm</span>
-        <svg class="pointer-events-none absolute left-2.5 size-4 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
-        <input id="f-q" type="search" placeholder="Filter algorithms" class="w-full rounded-lg border border-white/10 bg-ink-900 py-1.5 pr-2.5 pl-8 text-zinc-200 placeholder:text-zinc-600 outline-none focus:border-white/30" />
+        <svg class="pointer-events-none absolute left-2.5 size-4 text-subtle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+        <input id="f-q" type="search" placeholder="Filter algorithms" class="w-full rounded-lg border border-fg/10 bg-surface py-1.5 pr-2.5 pl-8 text-fg-soft placeholder:text-subtle outline-none focus:border-fg/30" />
       </label>
       <div class="seg" role="group" aria-label="Input size" data-filter="size">
         <button type="button" data-value="0" title="Largest input">Large</button>
@@ -114,61 +114,61 @@ const fmtX = (x: number) => `${x >= 10 ? Math.round(x) : x.toFixed(x >= 2 ? 1 : 
   </div>
 
   <div class="mx-auto max-w-6xl px-4 sm:px-6">
-    <p id="b-count" class="pt-8 text-sm text-zinc-500" aria-live="polite"></p>
+    <p id="b-count" class="pt-8 text-sm text-subtle" aria-live="polite"></p>
     <div id="b-results" class="space-y-14 pt-4"></div>
-    <p id="b-empty" class="hidden py-24 text-center text-zinc-500">No benchmarks match these filters.</p>
+    <p id="b-empty" class="hidden py-24 text-center text-subtle">No benchmarks match these filters.</p>
 
     <!-- Methodology -->
     <section id="methodology" class="scroll-mt-32 pt-28">
-      <h2 class="text-2xl font-semibold tracking-tight text-white">Methodology</h2>
+      <h2 class="text-2xl font-semibold tracking-tight text-fg">Methodology</h2>
       <div class="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        <div class="space-y-4 leading-relaxed text-zinc-400">
+        <div class="space-y-4 leading-relaxed text-muted">
           <p>
-            The numbers come straight from each library's <code class="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[0.85em] text-zinc-200">BENCHMARK.md</code>, generated by the benchmark harness in its repository and rebuilt into this page whenever the site is deployed. Nothing is typed in by hand.
+            The numbers come straight from each library's <code class="rounded bg-fg/[0.06] px-1.5 py-0.5 font-mono text-[0.85em] text-fg-soft">BENCHMARK.md</code>, generated by the benchmark harness in its repository and rebuilt into this page whenever the site is deployed. Nothing is typed in by hand.
           </p>
           <p>
-            Throughput is the amount of input processed per second, so higher is better. For key encapsulation it is the seed or ciphertext bytes handled per second, which scales with operations per second. A <span class="font-medium text-emerald-400">win</span> means the bitanon package was the fastest of all packages measured for that algorithm and input size; the speedup compares it with the fastest alternative.
+            Throughput is the amount of input processed per second, so higher is better. For key encapsulation it is the seed or ciphertext bytes handled per second, which scales with operations per second. A <span class="font-medium text-emerald-700 dark:text-emerald-400">win</span> means the bitanon package was the fastest of all packages measured for that algorithm and input size; the speedup compares it with the fastest alternative.
           </p>
           <p>
-            Alternatives are other Dart packages that implement the same algorithms, plus the Dart SDK's own <code class="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[0.85em] text-zinc-200">dart:convert</code> where it has an equivalent. The packages compared for each library are listed alongside.
+            Alternatives are other Dart packages that implement the same algorithms, plus the Dart SDK's own <code class="rounded bg-fg/[0.06] px-1.5 py-0.5 font-mono text-[0.85em] text-fg-soft">dart:convert</code> where it has an equivalent. The packages compared for each library are listed alongside.
           </p>
           <p>
             Results depend on the machine, the Dart SDK and the compile target. Treat them as a relative comparison measured under identical conditions, not as an absolute promise for your hardware.
           </p>
         </div>
-        <div class="card divide-y divide-white/[0.06]">
+        <div class="card divide-y divide-fg/[0.06]">
           {
             benched.map((p) => (
               <div class="p-5">
                 <div class="flex items-center gap-2.5">
                   <ProjectMark glyph={p.glyph} accent={p.accent} size="sm" />
-                  <span class="font-medium text-white">{p.name}</span>
-                  <a href={p.benchmarks!.source} class="ml-auto text-xs text-zinc-400 hover:text-white">Raw data ↗</a>
+                  <span class="font-medium text-fg">{p.name}</span>
+                  <a href={p.benchmarks!.source} class="ml-auto text-xs text-muted hover:text-fg">Raw data ↗</a>
                 </div>
                 <dl class="mt-4 grid grid-cols-[6rem_1fr] gap-x-3 gap-y-1.5 text-sm">
-                  <dt class="text-zinc-500">Machine</dt>
-                  <dd class="text-zinc-300">{p.benchmarks!.machine ?? '—'}</dd>
-                  <dt class="text-zinc-500">Runtime</dt>
-                  <dd class="text-zinc-300">{p.benchmarks!.runtime ?? '—'}</dd>
-                  <dt class="text-zinc-500">Dart SDK</dt>
-                  <dd class="text-zinc-300">{p.benchmarks!.sdkLine ?? p.benchmarks!.sdk ?? '—'}</dd>
-                  <dt class="text-zinc-500">Measured</dt>
-                  <dd class="text-zinc-300">{p.benchmarks!.updated ? formatDate(p.benchmarks!.updated) : 'see raw data'}</dd>
-                  <dt class="text-zinc-500">Compared</dt>
-                  <dd class="text-zinc-300">
+                  <dt class="text-subtle">Machine</dt>
+                  <dd class="text-body">{p.benchmarks!.machine ?? '—'}</dd>
+                  <dt class="text-subtle">Runtime</dt>
+                  <dd class="text-body">{p.benchmarks!.runtime ?? '—'}</dd>
+                  <dt class="text-subtle">Dart SDK</dt>
+                  <dd class="text-body">{p.benchmarks!.sdkLine ?? p.benchmarks!.sdk ?? '—'}</dd>
+                  <dt class="text-subtle">Measured</dt>
+                  <dd class="text-body">{p.benchmarks!.updated ? formatDate(p.benchmarks!.updated) : 'see raw data'}</dd>
+                  <dt class="text-subtle">Compared</dt>
+                  <dd class="text-body">
                     {p.benchmarks!.competitors.map((c, i) => (
                       <>
                         {i > 0 && ', '}
-                        <a href={c.url} class="underline decoration-white/25 underline-offset-2 hover:decoration-white">{c.name}</a>
+                        <a href={c.url} class="underline decoration-fg/25 underline-offset-2 hover:decoration-fg">{c.name}</a>
                       </>
                     ))}
                   </dd>
-                  <dt class="text-zinc-500">Latest release</dt>
-                  <dd class="text-zinc-300">{p.version} (benchmarks may predate it; see Measured)</dd>
+                  <dt class="text-subtle">Latest release</dt>
+                  <dd class="text-body">{p.version} (benchmarks may predate it; see Measured)</dd>
                   {p.benchmarks!.notes.map((n) => (
                     <>
-                      <dt class="text-zinc-500">Note</dt>
-                      <dd class="text-zinc-300">{n}</dd>
+                      <dt class="text-subtle">Note</dt>
+                      <dd class="text-body">{n}</dd>
                     </>
                   ))}
                 </dl>
@@ -180,7 +180,7 @@ const fmtX = (x: number) => `${x >= 10 ? Math.round(x) : x.toFixed(x >= 2 ? 1 : 
     </section>
   </div>
 
-  <div id="b-tip" role="tooltip" class="pointer-events-none fixed z-50 hidden max-w-xs rounded-lg border border-white/10 bg-ink-850/95 px-3 py-2 text-xs text-zinc-300 shadow-xl shadow-black/50 backdrop-blur"></div>
+  <div id="b-tip" role="tooltip" class="pointer-events-none fixed z-50 hidden max-w-xs rounded-lg border border-fg/10 bg-surface-2/95 px-3 py-2 text-xs text-body shadow-xl shadow-shade/50 backdrop-blur"></div>
 
   <script type="application/json" id="bench-data" set:html={JSON.stringify(data)} />
 </Site>
@@ -190,22 +190,22 @@ const fmtX = (x: number) => `${x >= 10 ? Math.round(x) : x.toFixed(x >= 2 ? 1 : 
     display: inline-flex;
     padding: 3px;
     border-radius: 0.6rem;
-    border: 1px solid rgb(255 255 255 / 0.08);
-    background: rgb(255 255 255 / 0.02);
+    border: 1px solid color-mix(in oklab, var(--color-fg) 8%, transparent);
+    background: var(--color-card);
   }
   .seg button {
     padding: 0.3rem 0.55rem;
     border-radius: 0.45rem;
-    color: var(--color-zinc-400);
+    color: var(--color-muted);
     white-space: nowrap;
     transition: background 0.15s, color 0.15s;
   }
   .seg button:hover {
-    color: white;
+    color: var(--color-fg);
   }
   .seg button[aria-pressed='true'] {
-    background: rgb(255 255 255 / 0.1);
-    color: white;
+    background: color-mix(in oklab, var(--color-fg) 10%, transparent);
+    color: var(--color-fg);
   }
   .b-bar {
     transition: width 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -264,7 +264,7 @@ const fmtX = (x: number) => `${x >= 10 ? Math.round(x) : x.toFixed(x >= 2 ? 1 : 
     groupSel.innerHTML = `<option value="">All categories</option>` + groups.map((g) => `<option${g === state.group ? ' selected' : ''}>${esc(g)}</option>`).join('');
     q.value = state.q;
     document.querySelectorAll<HTMLElement>('[data-project-link]').forEach((a) => {
-      a.classList.toggle('!border-white/25', a.dataset.projectLink === state.project);
+      a.classList.toggle('!border-fg/25', a.dataset.projectLink === state.project);
     });
   }
 
@@ -345,20 +345,20 @@ const fmtX = (x: number) => `${x >= 10 ? Math.round(x) : x.toFixed(x >= 2 ? 1 : 
         wins += rows.filter((x) => x.win).length;
         projHtml += `
           <section class="card overflow-hidden">
-            <header class="flex flex-wrap items-baseline justify-between gap-2 border-b border-white/[0.06] px-5 py-4">
-              <h3 class="font-semibold text-white">${esc(g.title)}</h3>
-              <span class="text-xs text-zinc-500">${esc(g.columns[rows[0].ci])} · ${g.unit === 'time' ? 'lower is better' : 'higher is better'}</span>
+            <header class="flex flex-wrap items-baseline justify-between gap-2 border-b border-fg/[0.06] px-5 py-4">
+              <h3 class="font-semibold text-fg">${esc(g.title)}</h3>
+              <span class="text-xs text-subtle">${esc(g.columns[rows[0].ci])} · ${g.unit === 'time' ? 'lower is better' : 'higher is better'}</span>
             </header>
-            <div class="hidden grid-cols-[11rem_1fr_7.5rem] gap-4 px-5 pt-3 text-[0.65rem] text-zinc-600 md:grid">
+            <div class="hidden grid-cols-[11rem_1fr_7.5rem] gap-4 px-5 pt-3 text-[0.65rem] text-subtle md:grid">
               <span></span><span class="grid grid-cols-[6.5rem_1fr_5.5rem] gap-3"><span></span><span class="relative h-4">${axis}</span><span></span></span><span></span>
             </div>
-            <ul class="divide-y divide-white/[0.04]">
+            <ul class="divide-y divide-fg/[0.04]">
               ${rows
                 .map(
                   (x) => `
                 <li class="grid gap-x-4 gap-y-2 px-5 py-4 md:grid-cols-[11rem_1fr_7.5rem] md:items-center">
                   <div class="flex items-center justify-between gap-3 md:block">
-                    <p class="font-medium text-zinc-100">${esc(x.r.name)}</p>
+                    <p class="font-medium text-fg-soft">${esc(x.r.name)}</p>
                     <p class="md:hidden">${badge(x)}</p>
                   </div>
                   <ul class="space-y-1.5">
@@ -370,15 +370,15 @@ const fmtX = (x: number) => `${x >= 10 ? Math.round(x) : x.toFixed(x >= 2 ? 1 : 
                         const ours = x.r.entries.find((o) => o.ours)!.values[x.ci]!;
                         const rel = better(g, ours) / better(g, v);
                         const tipText = e.ours
-                          ? `<b class="text-white">${esc(p.name)}</b> · ${esc(x.r.name)}<br>${fmt(v)}`
-                          : `<b class="text-white">${esc(e.label)}</b> · ${esc(x.r.name)}<br>${fmt(v)} · ${esc(p.name)} is ${fmtX(rel)} ${rel >= 1 ? 'as fast' : 'the speed'}`;
+                          ? `<b class="text-fg">${esc(p.name)}</b> · ${esc(x.r.name)}<br>${fmt(v)}`
+                          : `<b class="text-fg">${esc(e.label)}</b> · ${esc(x.r.name)}<br>${fmt(v)} · ${esc(p.name)} is ${fmtX(rel)} ${rel >= 1 ? 'as fast' : 'the speed'}`;
                         return `
                         <li class="b-row grid grid-cols-[6.5rem_1fr_5.5rem] items-center gap-3 text-xs" data-tip="${esc(tipText)}">
-                          <span class="truncate ${e.ours ? 'font-medium text-white' : 'text-zinc-500'}">${esc(e.ours ? p.name : e.label)}</span>
-                          <span class="h-2.5 overflow-hidden rounded-full bg-white/[0.04]">
-                            <span class="b-bar block h-full rounded-full" style="width:${(pos(v) * 100).toFixed(2)}%;background:${e.ours ? `linear-gradient(90deg, color-mix(in oklab, ${p.accent} 55%, transparent), ${p.accent})` : 'rgb(255 255 255 / 0.2)'}"></span>
+                          <span class="truncate ${e.ours ? 'font-medium text-fg' : 'text-subtle'}">${esc(e.ours ? p.name : e.label)}</span>
+                          <span class="h-2.5 overflow-hidden rounded-full bg-fg/[0.04]">
+                            <span class="b-bar block h-full rounded-full" style="width:${(pos(v) * 100).toFixed(2)}%;background:${e.ours ? `linear-gradient(90deg, color-mix(in oklab, ${p.accent} 55%, transparent), ${p.accent})` : 'color-mix(in oklab, var(--color-fg) 20%, transparent)'}"></span>
                           </span>
-                          <span class="text-right font-mono tabular-nums ${e.ours ? 'text-white' : 'text-zinc-500'}">${fmt(v)}</span>
+                          <span class="text-right font-mono tabular-nums ${e.ours ? 'text-fg' : 'text-subtle'}">${fmt(v)}</span>
                         </li>`;
                       })
                       .join('')}
@@ -392,14 +392,14 @@ const fmtX = (x: number) => `${x >= 10 ? Math.round(x) : x.toFixed(x >= 2 ? 1 : 
 
         function badge(x: { speed: number; win: boolean }) {
           return x.win
-            ? `<span class="inline-flex items-center gap-1.5"><span class="rounded-md bg-emerald-400/10 px-1.5 py-0.5 text-[0.65rem] font-semibold tracking-wide text-emerald-400 uppercase ring-1 ring-emerald-400/20">Win</span><span class="font-semibold text-white tabular-nums">${fmtX(x.speed)}</span></span>`
-            : `<span class="inline-flex items-center gap-1.5"><span class="rounded-md bg-rose-400/10 px-1.5 py-0.5 text-[0.65rem] font-semibold tracking-wide text-rose-400 uppercase ring-1 ring-rose-400/20">Loss</span><span class="font-semibold text-zinc-400 tabular-nums">${fmtX(x.speed)}</span></span>`;
+            ? `<span class="inline-flex items-center gap-1.5"><span class="rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[0.65rem] font-semibold tracking-wide text-emerald-700 uppercase ring-1 ring-emerald-500/25 dark:text-emerald-400">Win</span><span class="font-semibold text-fg tabular-nums">${fmtX(x.speed)}</span></span>`
+            : `<span class="inline-flex items-center gap-1.5"><span class="rounded-md bg-rose-500/10 px-1.5 py-0.5 text-[0.65rem] font-semibold tracking-wide text-rose-700 uppercase ring-1 ring-rose-500/25 dark:text-rose-400">Loss</span><span class="font-semibold text-muted tabular-nums">${fmtX(x.speed)}</span></span>`;
         }
       }
       if (projHtml)
         html += `
           <div>
-            <h2 class="flex items-center gap-3 text-2xl font-semibold tracking-tight text-white">
+            <h2 class="flex items-center gap-3 text-2xl font-semibold tracking-tight text-fg">
               <span class="size-2.5 rounded-full" style="background:${p.accent};box-shadow:0 0 14px ${p.accent}"></span>${esc(p.name)}
             </h2>
             <div class="mt-6 space-y-6">${projHtml}</div>

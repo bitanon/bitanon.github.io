@@ -36,15 +36,15 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
 
 <Site title={p.name} description={p.description} accent={p.accent}>
   <!-- Hero -->
-  <section class="relative overflow-hidden border-b border-white/[0.06]">
+  <section class="relative overflow-hidden border-b border-fg/[0.06]">
     <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top_left,black_20%,transparent_70%)]"></div>
-    <div class="pointer-events-none absolute -top-48 -left-32 h-[32rem] w-[44rem] rounded-full opacity-25 blur-3xl" style={`background: radial-gradient(closest-side, ${p.accent}, transparent)`}></div>
+    <div class="pointer-events-none absolute -top-48 -left-32 h-[32rem] w-[44rem] rounded-full glow [--o:0.25] blur-3xl" style={`background: radial-gradient(closest-side, ${p.accent}, transparent)`}></div>
 
     <div class="relative mx-auto max-w-6xl px-4 pt-14 pb-16 sm:px-6 lg:pt-20">
-      <nav aria-label="Breadcrumb" class="text-sm text-zinc-500">
-        <a href={url()} class="hover:text-white">Projects</a>
-        <span class="mx-2 text-zinc-700">/</span>
-        <span class="text-zinc-300">{p.name}</span>
+      <nav aria-label="Breadcrumb" class="text-sm text-subtle">
+        <a href={url()} class="hover:text-fg">Projects</a>
+        <span class="mx-2 text-faint">/</span>
+        <span class="text-body">{p.name}</span>
       </nav>
 
       <div class="rise mt-8 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
@@ -52,51 +52,51 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
           <div class="flex items-center gap-4">
             <ProjectMark glyph={p.glyph} accent={p.accent} size="lg" />
             <div>
-              <p class="text-xs font-medium tracking-wider uppercase" style={`color:${p.accent}`}>{p.category}</p>
-              <h1 class="mt-1 text-4xl font-semibold tracking-tight text-white sm:text-5xl">{p.name}</h1>
+              <p class="text-xs font-medium tracking-wider uppercase text-accent" style={`--accent:${p.accent}`}>{p.category}</p>
+              <h1 class="mt-1 text-4xl font-semibold tracking-tight text-fg sm:text-5xl">{p.name}</h1>
             </div>
           </div>
-          <p class="mt-7 max-w-2xl text-xl leading-relaxed text-pretty text-zinc-200">{p.tagline || p.description}</p>
-          <div class="prose-site mt-4 max-w-2xl text-zinc-400" set:html={p.introHtml} />
+          <p class="mt-7 max-w-2xl text-xl leading-relaxed text-pretty text-fg-soft">{p.tagline || p.description}</p>
+          <div class="prose-site mt-4 max-w-2xl text-muted" set:html={p.introHtml} />
           <div class="mt-8 flex flex-wrap gap-3">
-            <a href={url(`${p.slug}/guide/`)} class="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-ink-950 transition hover:bg-zinc-200">Read the guide</a>
-            {p.links.homepage && <a href={p.links.homepage} class="rounded-xl border border-white/10 bg-white/[0.03] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-white/25">Website</a>}
-            {p.links.docs && <a href={p.links.docs} class="rounded-xl border border-white/10 bg-white/[0.03] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-white/25">API reference</a>}
-            <a href={p.github.url} class="rounded-xl border border-white/10 bg-white/[0.03] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-white/25">GitHub</a>
+            <a href={url(`${p.slug}/guide/`)} class="rounded-xl bg-fg px-5 py-2.5 text-sm font-semibold text-canvas transition hover:bg-fg/85">Read the guide</a>
+            {p.links.homepage && <a href={p.links.homepage} class="rounded-xl border border-fg/10 bg-fg/[0.03] px-5 py-2.5 text-sm font-semibold text-fg transition hover:border-fg/25">Website</a>}
+            {p.links.docs && <a href={p.links.docs} class="rounded-xl border border-fg/10 bg-fg/[0.03] px-5 py-2.5 text-sm font-semibold text-fg transition hover:border-fg/25">API reference</a>}
+            <a href={p.github.url} class="rounded-xl border border-fg/10 bg-fg/[0.03] px-5 py-2.5 text-sm font-semibold text-fg transition hover:border-fg/25">GitHub</a>
           </div>
         </div>
 
         <aside class="card self-start p-6">
           <div class="flex items-center justify-between">
-            <span class="text-sm text-zinc-400">Latest release</span>
-            {!p.version && <span class="text-xs text-zinc-500">No release yet</span>}
-            {p.version && <a href={p.links.registry ?? p.links.repo} class="rounded-full px-2.5 py-1 font-mono text-xs text-white" style={`background:color-mix(in oklab, ${p.accent} 25%, transparent)`}>v{p.version}</a>}
+            <span class="text-sm text-muted">Latest release</span>
+            {!p.version && <span class="text-xs text-subtle">No release yet</span>}
+            {p.version && <a href={p.links.registry ?? p.links.repo} class="rounded-full px-2.5 py-1 font-mono text-xs text-fg" style={`background:color-mix(in oklab, ${p.accent} 22%, transparent)`}>v{p.version}</a>}
           </div>
-          {p.published && <p class="mt-1 text-xs text-zinc-500">Published {formatDate(p.published)} · {timeAgo(p.published)}</p>}
+          {p.published && <p class="mt-1 text-xs text-subtle">Published {formatDate(p.published)} · {timeAgo(p.published)}</p>}
           {p.install && <div class="mt-5"><CopyCommand command={p.install} /></div>}
-          {p.pub && (<dl class="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 border-t border-white/[0.06] pt-6">
+          {p.pub && (<dl class="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 border-t border-fg/[0.06] pt-6">
             <div>
-              <dt class="text-xs text-zinc-500">pub points</dt>
-              <dd class="mt-1 text-xl font-semibold text-white tabular-nums">{p.pub.points}<span class="text-sm font-normal text-zinc-500">/{p.pub.maxPoints}</span></dd>
+              <dt class="text-xs text-subtle">pub points</dt>
+              <dd class="mt-1 text-xl font-semibold text-fg tabular-nums">{p.pub.points}<span class="text-sm font-normal text-subtle">/{p.pub.maxPoints}</span></dd>
             </div>
             <div>
-              <dt class="text-xs text-zinc-500">Likes</dt>
-              <dd class="mt-1 text-xl font-semibold text-white tabular-nums">{compact(p.pub.likes)}</dd>
+              <dt class="text-xs text-subtle">Likes</dt>
+              <dd class="mt-1 text-xl font-semibold text-fg tabular-nums">{compact(p.pub.likes)}</dd>
             </div>
             <div>
-              <dt class="text-xs text-zinc-500">Downloads (30 days)</dt>
-              <dd class="mt-1 text-xl font-semibold text-white tabular-nums">{compact(p.pub.downloads30d)}</dd>
+              <dt class="text-xs text-subtle">Downloads (30 days)</dt>
+              <dd class="mt-1 text-xl font-semibold text-fg tabular-nums">{compact(p.pub.downloads30d)}</dd>
             </div>
             <div>
-              <dt class="text-xs text-zinc-500">{p.github.stars != null ? 'GitHub stars' : 'Dart SDK'}</dt>
-              <dd class="mt-1 text-xl font-semibold text-white tabular-nums">{p.github.stars != null ? compact(p.github.stars) : p.sdk?.split(' ')[0]}</dd>
+              <dt class="text-xs text-subtle">{p.github.stars != null ? 'GitHub stars' : 'Dart SDK'}</dt>
+              <dd class="mt-1 text-xl font-semibold text-fg tabular-nums">{p.github.stars != null ? compact(p.github.stars) : p.sdk?.split(' ')[0]}</dd>
             </div>
           </dl>)}
-          {p.platforms.length > 0 && (<div class="mt-6 border-t border-white/[0.06] pt-5">
-            <p class="text-xs text-zinc-500">Runs on</p>
+          {p.platforms.length > 0 && (<div class="mt-6 border-t border-fg/[0.06] pt-5">
+            <p class="text-xs text-subtle">Runs on</p>
             <ul class="mt-2.5 flex flex-wrap gap-1.5">
-              {p.platforms.map((pl) => <li class="rounded-md border border-white/[0.08] px-2 py-0.5 text-xs text-zinc-300">{PLATFORM_LABELS[pl] ?? pl}</li>)}
-              {p.pub?.wasm && <li class="rounded-md border border-white/[0.08] px-2 py-0.5 text-xs text-zinc-300">Wasm</li>}
+              {p.platforms.map((pl) => <li class="rounded-md border border-fg/[0.08] px-2 py-0.5 text-xs text-body">{PLATFORM_LABELS[pl] ?? pl}</li>)}
+              {p.pub?.wasm && <li class="rounded-md border border-fg/[0.08] px-2 py-0.5 text-xs text-body">Wasm</li>}
             </ul>
           </div>)}
         </aside>
@@ -109,15 +109,15 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
     {
       p.highlights.length > 0 && (
         <section class="pt-20">
-          <h2 class="text-2xl font-semibold tracking-tight text-white">Highlights</h2>
+          <h2 class="text-2xl font-semibold tracking-tight text-fg">Highlights</h2>
           <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {p.highlights.map((h) => (
               <div class="card p-6">
                 <div class="flex items-center gap-3">
                   {h.icon ? <span class="text-xl">{h.icon}</span> : <span class="size-1.5 rounded-full" style={`background:${p.accent};box-shadow:0 0 12px ${p.accent}`} />}
-                  <h3 class="font-semibold text-white">{h.title}</h3>
+                  <h3 class="font-semibold text-fg">{h.title}</h3>
                 </div>
-                <p class="prose-site mt-3 !text-sm text-zinc-400" set:html={h.body} />
+                <p class="prose-site mt-3 !text-sm text-muted" set:html={h.body} />
               </div>
             ))}
           </div>
@@ -130,13 +130,13 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
       p.quickstart && (
         <section class="grid grid-cols-1 gap-10 pt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
           <div>
-            <h2 class="text-2xl font-semibold tracking-tight text-white">Quickstart</h2>
-            <p class="mt-4 leading-relaxed text-zinc-400">Install it, import it, and you are ready. This example comes straight from the README on the repository’s default branch, so it never drifts from the docs.</p>
-            <a href={url(`${p.slug}/guide/`)} class="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-white hover:underline">More recipes in the guide <span aria-hidden="true">→</span></a>
+            <h2 class="text-2xl font-semibold tracking-tight text-fg">Quickstart</h2>
+            <p class="mt-4 leading-relaxed text-muted">Install it, import it, and you are ready. This example comes straight from the README on the repository’s default branch, so it never drifts from the docs.</p>
+            <a href={url(`${p.slug}/guide/`)} class="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-fg hover:underline">More recipes in the guide <span aria-hidden="true">→</span></a>
           </div>
-          <div class="overflow-hidden rounded-2xl border border-white/10 bg-ink-900 text-[0.82rem] shadow-xl shadow-black/40">
-            <div class="border-b border-white/[0.06] px-4 py-2.5 font-mono text-xs text-zinc-500">{p.quickstartLang === 'dart' ? 'main.dart' : 'example'}</div>
-            <Code code={p.quickstart} lang={p.quickstartLang as any} theme="github-dark-default" class="!m-0 !bg-transparent p-5 leading-relaxed" />
+          <div class="overflow-hidden rounded-2xl border border-fg/10 bg-surface text-[0.82rem] shadow-xl shadow-shade/40">
+            <div class="border-b border-fg/[0.06] px-4 py-2.5 font-mono text-xs text-subtle">{p.quickstartLang === 'dart' ? 'main.dart' : 'example'}</div>
+            <Code code={p.quickstart} lang={p.quickstartLang as any} themes={{ light: 'github-light-default', dark: 'github-dark-default' }} defaultColor={false} class="!m-0 !bg-transparent p-5 leading-relaxed" />
           </div>
         </section>
       )
@@ -148,27 +148,27 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
         <section class="pt-24">
           <div class="flex flex-wrap items-end justify-between gap-6">
             <div class="max-w-2xl">
-              <h2 class="text-2xl font-semibold tracking-tight text-white">Performance</h2>
-              <p class="mt-4 leading-relaxed text-zinc-400">
+              <h2 class="text-2xl font-semibold tracking-tight text-fg">Performance</h2>
+              <p class="mt-4 leading-relaxed text-muted">
                 Throughput against {listFmt(p.benchmarks.competitors.map((c) => c.name))} at a typical input size (shown on each card). Higher is better.
               </p>
             </div>
             {winRate !== null && (
               <div class="sm:text-right">
-                <p class="text-4xl font-semibold tracking-tight text-white tabular-nums">
+                <p class="text-4xl font-semibold tracking-tight text-fg tabular-nums">
                   {p.benchmarks.wins}
-                  <span class="text-zinc-600">/{p.benchmarks.headToHead}</span>
+                  <span class="text-subtle">/{p.benchmarks.headToHead}</span>
                 </p>
-                <p class="text-xs text-zinc-500">head-to-head benchmarks won ({winRate}%)</p>
+                <p class="text-xs text-subtle">head-to-head benchmarks won ({winRate}%)</p>
               </div>
             )}
           </div>
           <div class="mt-8">
             <BenchChart project={p} />
           </div>
-          <p class="mt-5 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-500">
+          <p class="mt-5 flex flex-wrap items-center justify-between gap-3 text-xs text-subtle">
             <span>{p.benchmarks.note}{p.benchmarks.sdk ? `, Dart ${p.benchmarks.sdk}` : ''}.</span>
-            <a href={url(`benchmarks/?project=${p.slug}`)} class="font-medium text-white hover:underline">Explore all benchmarks →</a>
+            <a href={url(`benchmarks/?project=${p.slug}`)} class="font-medium text-fg hover:underline">Explore all benchmarks →</a>
           </p>
         </section>
       )
@@ -178,7 +178,7 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
     {
       p.capabilitiesHtml && (
         <section class="pt-24">
-          <h2 class="text-2xl font-semibold tracking-tight text-white">{p.capabilitiesTitle}</h2>
+          <h2 class="text-2xl font-semibold tracking-tight text-fg">{p.capabilitiesTitle}</h2>
           <div class="prose-site card mt-6 px-6 py-2 sm:px-8" set:html={p.capabilitiesHtml} />
         </section>
       )
@@ -190,28 +190,28 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
         p.latestChanges && (
           <div class="card flex flex-col p-7">
             <div class="flex items-center justify-between">
-              <h2 class="text-xl font-semibold tracking-tight text-white">What's new in {p.latestChanges.version}</h2>
-              <a href={url(`${p.slug}/changelog/`)} class="text-sm text-zinc-400 hover:text-white">Changelog →</a>
+              <h2 class="text-xl font-semibold tracking-tight text-fg">What's new in {p.latestChanges.version}</h2>
+              <a href={url(`${p.slug}/changelog/`)} class="text-sm text-muted hover:text-fg">Changelog →</a>
             </div>
             <div class="prose-site relative mt-4 max-h-80 flex-1 overflow-hidden !text-sm [mask-image:linear-gradient(to_bottom,black_75%,transparent)]" set:html={p.latestChanges.html} />
             <p class="mt-4 flex flex-wrap gap-1.5">
-              {p.recentVersions.map((v) => <span class="rounded-md bg-white/[0.04] px-2 py-0.5 font-mono text-xs text-zinc-500">{v}</span>)}
+              {p.recentVersions.map((v) => <span class="rounded-md bg-fg/[0.04] px-2 py-0.5 font-mono text-xs text-subtle">{v}</span>)}
             </p>
           </div>
         )
       }
       <div class="card p-7">
-        <h2 class="text-xl font-semibold tracking-tight text-white">Documentation</h2>
-        <ul class="mt-5 divide-y divide-white/[0.06]">
+        <h2 class="text-xl font-semibold tracking-tight text-fg">Documentation</h2>
+        <ul class="mt-5 divide-y divide-fg/[0.06]">
           {
             docs.map((d) => (
               <li>
                 <a href={d.href} class="group flex items-center gap-4 py-3.5">
                   <div class="min-w-0 flex-1">
-                    <p class="font-medium text-white">{d.title}</p>
-                    <p class="text-sm text-zinc-500">{d.body}</p>
+                    <p class="font-medium text-fg">{d.title}</p>
+                    <p class="text-sm text-subtle">{d.body}</p>
                   </div>
-                  <span class="text-zinc-600 transition group-hover:translate-x-0.5 group-hover:text-white" aria-hidden="true">{d.external ? '↗' : '→'}</span>
+                  <span class="text-faint transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true">{d.external ? '↗' : '→'}</span>
                 </a>
               </li>
             ))
@@ -224,16 +224,16 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
     {
       (deps.length > 0 || dependents.length > 0) && (
         <section class="pt-24">
-          <h2 class="text-2xl font-semibold tracking-tight text-white">Part of the family</h2>
+          <h2 class="text-2xl font-semibold tracking-tight text-fg">Part of the family</h2>
           <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[...deps.map((d) => ({ d, rel: 'Built on' })), ...dependents.map((d) => ({ d, rel: 'Used by' }))].map(({ d, rel }) => (
-              <a href={url(`${d.slug}/`)} class="card group flex items-center gap-4 p-5 transition hover:border-white/15">
+              <a href={url(`${d.slug}/`)} class="card group flex items-center gap-4 p-5 transition hover:border-fg/15">
                 <ProjectMark glyph={d.glyph} accent={d.accent} size="sm" />
                 <div class="min-w-0">
-                  <p class="text-xs text-zinc-500">{rel}</p>
-                  <p class="font-medium text-white">{d.name}</p>
+                  <p class="text-xs text-subtle">{rel}</p>
+                  <p class="font-medium text-fg">{d.name}</p>
                 </div>
-                <span class="ml-auto text-zinc-600 transition group-hover:translate-x-0.5 group-hover:text-white" aria-hidden="true">→</span>
+                <span class="ml-auto text-faint transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true">→</span>
               </a>
             ))}
           </div>

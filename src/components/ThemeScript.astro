@@ -1,0 +1,17 @@
+---
+// Inlined in <head> so the theme is set before first paint (no flash).
+// Shares Starlight's storage key, so a choice made on any page applies to
+// both the custom pages and the docs. Order: saved choice, then the device
+// setting, then dark when the device setting can't be read.
+---
+
+<script is:inline>
+  (() => {
+    let saved = null;
+    try {
+      saved = localStorage.getItem('starlight-theme');
+    } catch {}
+    const light = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches;
+    document.documentElement.dataset.theme = saved === 'light' || saved === 'dark' ? saved : light ? 'light' : 'dark';
+  })();
+</script>

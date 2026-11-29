@@ -1,0 +1,15 @@
+---
+// Replaces Starlight's Auto/Dark/Light select with the site-wide toggle.
+import ThemeToggle from '../ThemeToggle.astro';
+---
+
+<ThemeToggle />
+
+<style is:global>
+  .theme-toggle {
+    --theme-toggle-fg: var(--sl-color-gray-2);
+  }
+  .theme-toggle:hover {
+    color: var(--sl-color-white);
+  }
+</style>

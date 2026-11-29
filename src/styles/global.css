@@ -33,7 +33,19 @@ header.header {
   backdrop-filter: blur(12px);
 }
 
+:root[data-theme='light'] {
+  --sl-color-bg: #ffffff;
+  --sl-color-bg-nav: rgb(250 250 251 / 0.85);
+  --sl-color-bg-sidebar: #fafafb;
+  --sl-color-hairline-light: rgb(11 13 20 / 0.08);
+  --sl-color-hairline: rgb(11 13 20 / 0.06);
+  --sl-color-accent: #5b48e8;
+  --sl-color-accent-high: #2e2380;
+  --sl-color-accent-low: #e4e0ff;
+}
+
 .site-title {
+  color: var(--sl-color-white);
   font-weight: 700;
   letter-spacing: -0.02em;
 }

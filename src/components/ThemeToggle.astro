@@ -1,0 +1,106 @@
+---
+// Dark/light switch used in the site header and (via a component override)
+// in the Starlight docs header. Follows the device setting until clicked;
+// a click saves an explicit choice under Starlight's own storage key.
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+
+<theme-toggle class:list={['contents', className]}>
+  <button type="button" class="theme-toggle" aria-label="Switch to light theme" title="Switch to light theme">
+    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="4"></circle>
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+    </svg>
+    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"></path>
+    </svg>
+  </button>
+</theme-toggle>
+
+<style is:global>
+  .theme-toggle {
+    display: inline-grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--theme-toggle-fg, currentColor);
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .theme-toggle:hover {
+    background: color-mix(in oklab, currentColor 10%, transparent);
+  }
+  .theme-toggle svg {
+    grid-area: 1 / 1;
+    width: 1.15rem;
+    height: 1.15rem;
+    transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.2s;
+  }
+  /* Show the theme you would switch to: sun in dark mode, moon in light. */
+  [data-theme='light'] .theme-toggle .icon-sun,
+  :root:not([data-theme='light']) .theme-toggle .icon-moon {
+    opacity: 0;
+    transform: rotate(-60deg) scale(0.6);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .theme-toggle svg {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  type Theme = 'light' | 'dark';
+  const KEY = 'starlight-theme';
+  const media = matchMedia('(prefers-color-scheme: light)');
+
+  const saved = (): Theme | null => {
+    try {
+      const v = localStorage.getItem(KEY);
+      return v === 'light' || v === 'dark' ? v : null;
+    } catch {
+      return null;
+    }
+  };
+  const system = (): Theme => (media.matches ? 'light' : 'dark');
+  const current = (): Theme => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+
+  function apply(theme: Theme) {
+    const root = document.documentElement;
+    root.classList.add('theme-switching');
+    root.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#fafafb' : '#07080c');
+    const next = theme === 'light' ? 'dark' : 'light';
+    document.querySelectorAll('.theme-toggle').forEach((b) => {
+      b.setAttribute('aria-label', `Switch to ${next} theme`);
+      b.setAttribute('title', `Switch to ${next} theme`);
+    });
+    // Re-enable transitions after the new colours have painted.
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
+  }
+
+  class ThemeToggle extends HTMLElement {
+    connectedCallback() {
+      apply(current());
+      this.querySelector('button')?.addEventListener('click', () => {
+        const next: Theme = current() === 'dark' ? 'light' : 'dark';
+        try {
+          localStorage.setItem(KEY, next);
+        } catch {}
+        apply(next);
+      });
+    }
+  }
+  if (!customElements.get('theme-toggle')) customElements.define('theme-toggle', ThemeToggle);
+
+  // Follow the device setting live until the visitor picks a theme.
+  media.addEventListener('change', () => saved() || apply(system()));
+  // Keep other open tabs in step.
+  addEventListener('storage', (e) => e.key === KEY && apply(saved() ?? system()));
+</script>

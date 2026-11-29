@@ -14,26 +14,26 @@ const fmt = (x: number) => (x >= 10 ? Math.round(x).toString() : x.toFixed(x >= 
     featured.map((row) => (
       <figure class="card p-5">
         <figcaption class="flex items-baseline justify-between gap-3">
-          <span class="font-medium text-white">{row.name}</span>
-          <span class="text-xs text-zinc-500">{row.column}</span>
+          <span class="font-medium text-fg">{row.name}</span>
+          <span class="text-xs text-subtle">{row.column}</span>
         </figcaption>
         <ul class="mt-4 space-y-2.5">
           {row.entries.map((e) => (
             <li class="grid grid-cols-[6.5rem_1fr_auto] items-center gap-3 text-xs">
-              <span class:list={['truncate', e.ours ? 'font-medium text-white' : 'text-zinc-500']}>{e.library}</span>
-              <span class="h-2 overflow-hidden rounded-full bg-white/[0.04]">
+              <span class:list={['truncate', e.ours ? 'font-medium text-fg' : 'text-subtle']}>{e.library}</span>
+              <span class="h-2 overflow-hidden rounded-full bg-fg/[0.04]">
                 <span
                   class="bar-grow block h-full rounded-full"
-                  style={`width:${Math.max(e.ratio * 100, 1.5)}%;background:${e.ours ? `linear-gradient(90deg, color-mix(in oklab, ${project.accent} 60%, transparent), ${project.accent})` : 'rgb(255 255 255 / 0.18)'}`}
+                  style={`width:${Math.max(e.ratio * 100, 1.5)}%;background:${e.ours ? `linear-gradient(90deg, color-mix(in oklab, ${project.accent} 60%, transparent), ${project.accent})` : 'color-mix(in oklab, var(--color-fg) 18%, transparent)'}`}
                 />
               </span>
-              <span class:list={['w-20 text-right font-mono tabular-nums', e.ours ? 'text-white' : 'text-zinc-500']}>{e.text}</span>
+              <span class:list={['w-20 text-right font-mono tabular-nums', e.ours ? 'text-fg' : 'text-subtle']}>{e.text}</span>
             </li>
           ))}
         </ul>
         {row.speedup > 1.005 && (
-          <p class="mt-4 text-xs text-zinc-500">
-            <span class="font-semibold" style={`color:${project.accent}`}>{fmt(row.speedup)}×</span> the fastest alternative
+          <p class="mt-4 text-xs text-subtle">
+            <span class="font-semibold text-accent" style={`--accent:${project.accent}`}>{fmt(row.speedup)}×</span> the fastest alternative
           </p>
         )}
       </figure>
