@@ -18,8 +18,9 @@ export default defineConfig({
     starlight({
       title: site.title,
       description: site.description,
-      logo: { src: './src/assets/logo.svg', alt: 'bitanon' },
-      favicon: '/favicon.svg',
+      logo: { src: './src/assets/logo.png', alt: 'bitanon' },
+      favicon: '/favicon.png',
+      head: [{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: `${(BASE_PATH || '').replace(/\/$/, '')}/apple-touch-icon.png` } }],
       social: [
         { icon: 'github', label: 'GitHub', href: site.github },
         { icon: 'external', label: 'pub.dev', href: site.pubPublisher },
