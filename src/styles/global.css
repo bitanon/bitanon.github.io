@@ -37,6 +37,9 @@ header.header {
   font-weight: 700;
   letter-spacing: -0.02em;
 }
+.site-title img {
+  border-radius: 9999px;
+}
 
 /* Tables pulled from the library READMEs. */
 .sl-markdown-content table {

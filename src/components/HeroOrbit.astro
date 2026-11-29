@@ -2,7 +2,8 @@
 // Brand visual: the bitanon mark with every project orbiting it. Empty slots
 // (dashed) fill the ring up to six, so it reads as "more to come" today and
 // simply fills up as projects are added.
-import logo from '../assets/logo.svg?raw';
+import { Image } from 'astro:assets';
+import logo from '../assets/logo.png';
 import ProjectMark from './ProjectMark.astro';
 import { projects, url } from '../lib/data';
 
@@ -24,7 +25,7 @@ const nodes = Array.from({ length: SLOTS }, (_, i) => {
 
   <!-- center mark -->
   <div class="absolute top-1/2 left-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center">
-    <span class="block size-24 drop-shadow-[0_10px_40px_rgba(124,108,255,.45)] sm:size-28" set:html={logo} />
+    <Image src={logo} alt="bitanon" width={256} height={256} loading="eager" class="block size-24 rounded-full shadow-[0_10px_60px_-10px_rgba(245,190,90,.55)] ring-1 ring-white/15 sm:size-32" />
   </div>
 
   <!-- orbiting nodes -->

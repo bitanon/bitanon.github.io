@@ -1,6 +1,7 @@
 ---
 import '../styles/site.css';
-import logo from '../assets/logo.svg?raw';
+import { Image } from 'astro:assets';
+import logo from '../assets/logo.png';
 import { KIND_LABELS, generatedAt, projects, site, url, formatDate } from '../lib/data';
 
 interface Props {
@@ -22,7 +23,8 @@ const current = Astro.url.pathname;
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
+    <link rel="icon" href={url('favicon.png')} type="image/png" />
+    <link rel="apple-touch-icon" href={url('apple-touch-icon.png')} />
     <meta name="theme-color" content="#07080c" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={fullTitle} />
@@ -37,7 +39,7 @@ const current = Astro.url.pathname;
     <header class="sticky top-0 z-40 border-b border-white/[0.06] bg-ink-950/75 backdrop-blur-xl">
       <nav class="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
         <a href={url()} class="flex items-center gap-2.5 font-semibold tracking-tight text-white">
-          <span class="size-7" set:html={logo} />
+          <Image src={logo} alt="" width={56} height={56} class="size-7 rounded-full ring-1 ring-white/10" />
           <span class="text-[1.05rem]">{site.title}</span>
         </a>
         <ul class="ml-2 hidden items-center gap-1 text-sm md:flex">
@@ -123,7 +125,7 @@ const current = Astro.url.pathname;
       <div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 grid-cols-2 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
         <div class="col-span-2 md:col-span-1">
           <a href={url()} class="flex items-center gap-2.5 font-semibold text-white">
-            <span class="size-7" set:html={logo} />
+            <Image src={logo} alt="" width={56} height={56} class="size-7 rounded-full ring-1 ring-white/10" />
             {site.title}
           </a>
           <p class="mt-4 max-w-xs text-sm leading-relaxed text-zinc-500">{site.description}</p>
