@@ -85,3 +85,42 @@ export const LANGUAGE_COLORS: Record<string, string> = {
   C: '#555555',
 };
 export const languageColor = (l: string) => LANGUAGE_COLORS[l] ?? '#8b8b9a';
+
+/** True when the project publishes comparable benchmark data. */
+export const hasBenchmarks = (p: Project) => !!p.benchmarks?.groups.length;
+export const benchmarked = projects.filter(hasBenchmarks);
+
+/** Speedup formatted as e.g. 0.85×, 2.9×, 12×. */
+export const fmtX = (x: number) => `${x >= 10 ? Math.round(x) : x.toFixed(x >= 2 ? 1 : 2)}×`;
+
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b);
+  return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : 0;
+};
+
+/**
+ * Headline numbers for a project's benchmarks at one input-size column
+ * (0 = largest, which is also the explorer's default). Speedup compares the
+ * project with the fastest alternative; above 1 means the project is faster.
+ */
+export function benchSummary(p: Project, column = 0) {
+  if (!p.benchmarks?.groups.length) return null;
+  const speedups: number[] = [];
+  for (const g of p.benchmarks.groups) {
+    const ci = Math.min(column, g.columns.length - 1);
+    for (const r of g.rows) {
+      const ours = r.entries.find((e) => e.ours)?.values[ci];
+      const alts = r.entries.filter((e) => !e.ours).map((e) => e.values[ci]).filter((v): v is number => v != null);
+      if (ours == null || !alts.length) continue;
+      speedups.push(g.unit === 'time' ? Math.min(...alts) / ours : ours / Math.max(...alts));
+    }
+  }
+  if (!speedups.length) return null;
+  return {
+    median: median(speedups),
+    max: Math.max(...speedups),
+    compared: speedups.length,
+    wins: p.benchmarks.wins,
+    headToHead: p.benchmarks.headToHead,
+  };
+}

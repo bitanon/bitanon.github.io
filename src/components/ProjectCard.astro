@@ -1,12 +1,14 @@
 ---
 import ProjectMark from './ProjectMark.astro';
-import { KIND_LABELS, STATUS_LABELS, compact, languageColor, url, type Project } from '../lib/data';
+import { KIND_LABELS, STATUS_LABELS, benchSummary, compact, fmtX, languageColor, url, type Project } from '../lib/data';
 
 interface Props {
   project: Project;
 }
 const { project: p } = Astro.props;
 const href = url(`${p.slug}/`);
+// One standout number from the project's own benchmarks, if it has any.
+const bench = benchSummary(p, 0);
 const facets = [`kind:${p.kind}`, ...p.languages.map((l) => `lang:${l}`), ...p.tags.map((t) => `tag:${t}`)].join('|');
 ---
 
@@ -44,6 +46,20 @@ const facets = [`kind:${p.kind}`, ...p.languages.map((l) => `lang:${l}`), ...p.t
     <a href={href} class="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-fg/40">{p.name}</a>
   </h3>
   <p class="mt-3 flex-1 text-sm leading-relaxed text-muted">{p.tagline || p.description}</p>
+
+  {
+    bench && bench.median > 1 && (
+      <a
+        href={url(`${p.slug}/benchmarks/`)}
+        class="relative z-10 mt-5 inline-flex items-baseline gap-2 self-start rounded-lg border border-fg/[0.08] bg-fg/[0.03] px-3 py-1.5 text-xs text-muted transition hover:border-fg/20 hover:text-fg"
+        title="Median speedup over the fastest alternative, largest input"
+      >
+        <strong class="text-base font-semibold tabular-nums text-accent">{fmtX(bench.median)}</strong>
+        <span>faster, median of {bench.compared} benchmarks</span>
+        <span aria-hidden="true">→</span>
+      </a>
+    )
+  }
 
   {
     p.tags.length > 0 && (

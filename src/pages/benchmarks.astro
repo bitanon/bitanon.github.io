@@ -1,454 +1,68 @@
 ---
 import Site from '../layouts/Site.astro';
 import ProjectMark from '../components/ProjectMark.astro';
-import { formatDate, projects, url } from '../lib/data';
+import { benchSummary, benchmarked, fmtX, url } from '../lib/data';
 
-const benched = projects.filter((p) => p.benchmarks && p.benchmarks.groups.length);
-
-// Slim payload for the client-side explorer.
-const data = benched.map((p) => ({
-  slug: p.slug,
-  name: p.name,
-  accent: p.accent,
-  groups: p.benchmarks!.groups,
-}));
-
-const median = (xs: number[]) => {
-  const s = [...xs].sort((a, b) => a - b);
-  return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : 0;
-};
-
-// Headline numbers per project, computed on the middle column (typical size).
-const summaries = benched.map((p) => {
-  const speedups: number[] = [];
-  for (const g of p.benchmarks!.groups) {
-    const ci = Math.min(1, g.columns.length - 1);
-    for (const r of g.rows) {
-      const ours = r.entries.find((e) => e.ours)?.values[ci];
-      const alts = r.entries.filter((e) => !e.ours).map((e) => e.values[ci]).filter((v): v is number => v != null);
-      if (ours == null || !alts.length) continue;
-      speedups.push(g.unit === 'time' ? Math.min(...alts) / ours : ours / Math.max(...alts));
-    }
-  }
-  return { p, median: median(speedups), max: Math.max(...speedups, 0), algorithms: speedups.length };
-});
-const fmtX = (x: number) => `${x >= 10 ? Math.round(x) : x.toFixed(x >= 2 ? 1 : 2)}×`;
+// Benchmarks live on each project (/<slug>/benchmarks/). This page lists the
+// projects that have them and keeps old /benchmarks/?project=<slug> links working.
+const cards = benchmarked.map((p) => ({ p, s: benchSummary(p, 0)! }));
+const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction' }).format(xs);
 ---
 
-<Site title="Benchmarks" description="Interactive performance comparison of the Bitanon Dart packages against popular alternatives on pub.dev.">
+<Site title="Benchmarks" description="Performance comparisons for Bitanon projects, each measured against the alternatives you would otherwise pick.">
+  <script is:inline define:vars={{ slugs: benchmarked.map((p) => p.slug), base: url() }}>
+    // Old links pointed at /benchmarks/?project=<slug>; send them to the project's page.
+    const params = new URLSearchParams(location.search);
+    const slug = params.get('project');
+    if (slug && slugs.includes(slug)) {
+      params.delete('project');
+      const rest = params.toString();
+      location.replace(`${base}${slug}/benchmarks/${rest ? `?${rest}` : ''}${location.hash}`);
+    }
+  </script>
   <section class="relative overflow-hidden border-b border-fg/[0.06]">
     <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black_25%,transparent_70%)]"></div>
     <div class="pointer-events-none absolute -top-48 left-1/2 h-[30rem] w-[56rem] -translate-x-1/2 rounded-full glow [--o:0.3] blur-3xl" style="background: radial-gradient(closest-side, rgba(34,211,238,.5), rgba(124,108,255,.25) 60%, transparent)"></div>
-    <div class="rise relative mx-auto max-w-6xl px-4 pt-16 pb-14 sm:px-6 lg:pt-20">
+    <div class="rise relative mx-auto max-w-6xl px-4 pt-16 pb-16 sm:px-6 lg:pt-20">
       <p class="text-sm font-medium text-brand-cyan">Benchmarks</p>
       <h1 class="mt-3 max-w-3xl text-4xl font-semibold tracking-tight text-balance text-fg sm:text-5xl">Measured, not claimed.</h1>
       <p class="mt-5 max-w-2xl text-lg leading-relaxed text-muted">
-        Every algorithm that another Dart package (or the SDK) also implements, measured head to head. Filter by library, algorithm and input size, and switch between log and linear scales.
+        Projects that publish benchmarks get their own interactive page, measured against the alternatives you would otherwise pick, with the raw data one click away.
       </p>
 
       <div class="mt-10 grid gap-4 md:grid-cols-3">
         {
-          summaries.map(({ p, median: med, max, algorithms }) => (
-            <a href={`?project=${p.slug}`} data-project-link={p.slug} class="card group relative overflow-hidden p-5 transition hover:border-fg/15">
+          cards.map(({ p, s }) => (
+            <a href={url(`${p.slug}/benchmarks/`)} class="card group relative flex flex-col overflow-hidden p-5 transition hover:-translate-y-0.5 hover:border-fg/15">
               <div class="pointer-events-none absolute -top-16 -right-16 size-40 rounded-full opacity-20 blur-3xl" style={`background:${p.accent}`} />
               <div class="flex items-center gap-3">
                 <ProjectMark glyph={p.glyph} accent={p.accent} size="sm" />
                 <span class="font-semibold text-fg">{p.name}</span>
-                <span class="ml-auto text-xs text-subtle">{algorithms} compared</span>
+                <span class="ml-auto text-xs text-subtle">{s.compared} compared</span>
               </div>
               <dl class="mt-5 grid grid-cols-3 gap-2">
                 <div>
                   <dt class="text-[0.7rem] text-subtle">Won (all sizes)</dt>
-                  <dd class="mt-0.5 text-xl font-semibold text-fg tabular-nums">{p.benchmarks!.wins}<span class="text-sm text-subtle">/{p.benchmarks!.headToHead}</span></dd>
+                  <dd class="mt-0.5 text-xl font-semibold text-fg tabular-nums">{s.wins}<span class="text-sm text-subtle">/{s.headToHead}</span></dd>
                 </div>
                 <div>
                   <dt class="text-[0.7rem] text-subtle">Median</dt>
-                  <dd class="mt-0.5 text-xl font-semibold tabular-nums text-accent" style={`--accent:${p.accent}`}>{fmtX(med)}</dd>
+                  <dd class="mt-0.5 text-xl font-semibold tabular-nums text-accent" style={`--accent:${p.accent}`}>{fmtX(s.median)}</dd>
                 </div>
                 <div>
                   <dt class="text-[0.7rem] text-subtle">Best</dt>
-                  <dd class="mt-0.5 text-xl font-semibold text-fg tabular-nums">{fmtX(max)}</dd>
+                  <dd class="mt-0.5 text-xl font-semibold text-fg tabular-nums">{fmtX(s.max)}</dd>
                 </div>
               </dl>
-              <p class="mt-3 text-[0.7rem] text-subtle">Speed vs. the fastest alternative, typical input size</p>
+              <p class="mt-3 flex-1 text-[0.7rem] text-subtle">Speed vs. the fastest of {listFmt(p.benchmarks!.competitors.map((c) => c.name))}, largest input</p>
+              <p class="mt-4 flex items-center justify-between border-t border-fg/[0.06] pt-3 text-sm font-medium text-fg">
+                Explore {p.name} benchmarks
+                <span class="text-faint transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true">→</span>
+              </p>
             </a>
           ))
         }
       </div>
     </div>
   </section>
-
-  <!-- Filters -->
-  <div id="filters" class="relative z-30 md:sticky md:top-16 border-b border-fg/[0.06] bg-canvas/85 backdrop-blur-xl">
-    <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-3 px-4 py-3 text-sm sm:px-6">
-      <div class="seg max-w-full overflow-x-auto" role="group" aria-label="Library" data-filter="project">
-        <button type="button" data-value="">All</button>
-        {benched.map((p) => <button type="button" data-value={p.slug}>{p.name}</button>)}
-      </div>
-      <label class="flex items-center gap-2">
-        <span class="sr-only">Category</span>
-        <select id="f-group" class="w-full rounded-lg sm:w-40 border border-fg/10 bg-surface px-2.5 py-1.5 text-fg-soft outline-none focus:border-fg/30">
-          <option value="">All categories</option>
-        </select>
-      </label>
-      <label class="relative flex w-full items-center sm:w-44">
-        <span class="sr-only">Algorithm</span>
-        <svg class="pointer-events-none absolute left-2.5 size-4 text-subtle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
-        <input id="f-q" type="search" placeholder="Filter algorithms" class="w-full rounded-lg border border-fg/10 bg-surface py-1.5 pr-2.5 pl-8 text-fg-soft placeholder:text-subtle outline-none focus:border-fg/30" />
-      </label>
-      <div class="seg" role="group" aria-label="Input size" data-filter="size">
-        <button type="button" data-value="0" title="Largest input">Large</button>
-        <button type="button" data-value="1" title="Typical input">Medium</button>
-        <button type="button" data-value="2" title="Smallest input">Small</button>
-      </div>
-      <div class="seg" role="group" aria-label="Result" data-filter="show">
-        <button type="button" data-value="">All</button>
-        <button type="button" data-value="win">Wins</button>
-        <button type="button" data-value="loss">Losses</button>
-      </div>
-      <div class="seg ml-auto" role="group" aria-label="Scale" data-filter="scale">
-        <button type="button" data-value="linear">Linear</button>
-        <button type="button" data-value="log">Log</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="mx-auto max-w-6xl px-4 sm:px-6">
-    <p id="b-count" class="pt-8 text-sm text-subtle" aria-live="polite"></p>
-    <div id="b-results" class="space-y-14 pt-4"></div>
-    <p id="b-empty" class="hidden py-24 text-center text-subtle">No benchmarks match these filters.</p>
-
-    <!-- Methodology -->
-    <section id="methodology" class="scroll-mt-32 pt-28">
-      <h2 class="text-2xl font-semibold tracking-tight text-fg">Methodology</h2>
-      <div class="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        <div class="space-y-4 leading-relaxed text-muted">
-          <p>
-            The numbers come straight from each library's <code class="rounded bg-fg/[0.06] px-1.5 py-0.5 font-mono text-[0.85em] text-fg-soft">BENCHMARK.md</code>, generated by the benchmark harness in its repository and rebuilt into this page whenever the site is deployed. Nothing is typed in by hand.
-          </p>
-          <p>
-            Throughput is the amount of input processed per second, so higher is better. For key encapsulation it is the seed or ciphertext bytes handled per second, which scales with operations per second. A <span class="font-medium text-emerald-700 dark:text-emerald-400">win</span> means the Bitanon package was the fastest of all packages measured for that algorithm and input size; the speedup compares it with the fastest alternative.
-          </p>
-          <p>
-            Alternatives are other Dart packages that implement the same algorithms, plus the Dart SDK's own <code class="rounded bg-fg/[0.06] px-1.5 py-0.5 font-mono text-[0.85em] text-fg-soft">dart:convert</code> where it has an equivalent. The packages compared for each library are listed alongside.
-          </p>
-          <p>
-            Results depend on the machine, the Dart SDK and the compile target. Treat them as a relative comparison measured under identical conditions, not as an absolute promise for your hardware.
-          </p>
-        </div>
-        <div class="card divide-y divide-fg/[0.06]">
-          {
-            benched.map((p) => (
-              <div class="p-5">
-                <div class="flex items-center gap-2.5">
-                  <ProjectMark glyph={p.glyph} accent={p.accent} size="sm" />
-                  <span class="font-medium text-fg">{p.name}</span>
-                  <a href={p.benchmarks!.source} class="ml-auto text-xs text-muted hover:text-fg">Raw data ↗</a>
-                </div>
-                <dl class="mt-4 grid grid-cols-[6rem_1fr] gap-x-3 gap-y-1.5 text-sm">
-                  <dt class="text-subtle">Machine</dt>
-                  <dd class="text-body">{p.benchmarks!.machine ?? '—'}</dd>
-                  <dt class="text-subtle">Runtime</dt>
-                  <dd class="text-body">{p.benchmarks!.runtime ?? '—'}</dd>
-                  <dt class="text-subtle">Dart SDK</dt>
-                  <dd class="text-body">{p.benchmarks!.sdkLine ?? p.benchmarks!.sdk ?? '—'}</dd>
-                  <dt class="text-subtle">Measured</dt>
-                  <dd class="text-body">{p.benchmarks!.updated ? formatDate(p.benchmarks!.updated) : 'see raw data'}</dd>
-                  <dt class="text-subtle">Compared</dt>
-                  <dd class="text-body">
-                    {p.benchmarks!.competitors.map((c, i) => (
-                      <>
-                        {i > 0 && ', '}
-                        <a href={c.url} class="underline decoration-fg/25 underline-offset-2 hover:decoration-fg">{c.name}</a>
-                      </>
-                    ))}
-                  </dd>
-                  <dt class="text-subtle">Latest release</dt>
-                  <dd class="text-body">{p.version} (benchmarks may predate it; see Measured)</dd>
-                  {p.benchmarks!.notes.map((n) => (
-                    <>
-                      <dt class="text-subtle">Note</dt>
-                      <dd class="text-body">{n}</dd>
-                    </>
-                  ))}
-                </dl>
-              </div>
-            ))
-          }
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <div id="b-tip" role="tooltip" class="pointer-events-none fixed z-50 hidden max-w-xs rounded-lg border border-fg/10 bg-surface-2/95 px-3 py-2 text-xs text-body shadow-xl shadow-shade/50 backdrop-blur"></div>
-
-  <script type="application/json" id="bench-data" set:html={JSON.stringify(data)} />
 </Site>
-
-<style is:global>
-  .seg {
-    display: inline-flex;
-    padding: 3px;
-    border-radius: 0.6rem;
-    border: 1px solid color-mix(in oklab, var(--color-fg) 8%, transparent);
-    background: var(--color-card);
-  }
-  .seg button {
-    padding: 0.3rem 0.55rem;
-    border-radius: 0.45rem;
-    color: var(--color-muted);
-    white-space: nowrap;
-    transition: background 0.15s, color 0.15s;
-  }
-  .seg button:hover {
-    color: var(--color-fg);
-  }
-  .seg button[aria-pressed='true'] {
-    background: color-mix(in oklab, var(--color-fg) 10%, transparent);
-    color: var(--color-fg);
-  }
-  .b-bar {
-    transition: width 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .b-bar {
-      transition: none;
-    }
-  }
-</style>
-
-<script>
-  type Entry = { label: string; ours: boolean; values: (number | null)[] };
-  type Row = { name: string; entries: Entry[] };
-  type Group = { title: string; columns: string[]; unit: 'throughput' | 'time'; rows: Row[] };
-  type Proj = { slug: string; name: string; accent: string; groups: Group[] };
-
-  const data: Proj[] = JSON.parse(document.getElementById('bench-data')!.textContent!);
-  const results = document.getElementById('b-results')!;
-  const empty = document.getElementById('b-empty')!;
-  const count = document.getElementById('b-count')!;
-  const groupSel = document.getElementById('f-group') as HTMLSelectElement;
-  const q = document.getElementById('f-q') as HTMLInputElement;
-  const tip = document.getElementById('b-tip')!;
-
-  // Defaults: largest input (column 0) on a log scale. Kept out of the URL.
-  const DEFAULTS = { size: '0', scale: 'log' };
-  const params = new URLSearchParams(location.search);
-  const state = {
-    project: params.get('project') ?? '',
-    group: params.get('group') ?? '',
-    q: params.get('q') ?? '',
-    size: params.get('size') ?? DEFAULTS.size,
-    show: params.get('show') ?? '',
-    scale: params.get('scale') ?? DEFAULTS.scale,
-  };
-  type Key = keyof typeof state;
-
-  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-  const fmtRate = (v: number) => {
-    const u = [['T', 1e12], ['G', 1e9], ['M', 1e6], ['K', 1e3]] as const;
-    for (const [s, f] of u) if (v >= f) return `${+(v / f).toPrecision(3)} ${s}bps`;
-    return `${+v.toPrecision(3)} bps`;
-  };
-  const fmtTime = (v: number) => `${+v.toPrecision(3)} ms`;
-  const fmtX = (x: number) => `${x >= 10 ? Math.round(x) : x.toFixed(x >= 2 ? 1 : 2)}×`;
-
-  // Score where higher is always better.
-  const better = (g: Group, v: number) => (g.unit === 'time' ? 1 / v : v);
-
-  function syncControls() {
-    document.querySelectorAll<HTMLElement>('.seg').forEach((seg) => {
-      const key = seg.dataset.filter as Key;
-      seg.querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === state[key])));
-    });
-    const groups = [...new Set(data.filter((p) => !state.project || p.slug === state.project).flatMap((p) => p.groups.map((g) => g.title)))];
-    if (state.group && !groups.includes(state.group)) state.group = '';
-    groupSel.innerHTML = `<option value="">All categories</option>` + groups.map((g) => `<option${g === state.group ? ' selected' : ''}>${esc(g)}</option>`).join('');
-    q.value = state.q;
-    document.querySelectorAll<HTMLElement>('[data-project-link]').forEach((a) => {
-      a.classList.toggle('!border-fg/25', a.dataset.projectLink === state.project);
-    });
-  }
-
-  function writeUrl() {
-    const p = new URLSearchParams();
-    if (state.project) p.set('project', state.project);
-    if (state.group) p.set('group', state.group);
-    if (state.q) p.set('q', state.q);
-    if (state.size !== DEFAULTS.size) p.set('size', state.size);
-    if (state.show) p.set('show', state.show);
-    if (state.scale !== DEFAULTS.scale) p.set('scale', state.scale);
-    const s = p.toString();
-    history.replaceState(null, '', s ? `?${s}` : location.pathname);
-  }
-
-  function ticks(lo: number, hi: number, log: boolean) {
-    if (log) {
-      const out: number[] = [];
-      for (let e = Math.ceil(Math.log10(lo)); e <= Math.floor(Math.log10(hi)); e++) out.push(10 ** e);
-      return out;
-    }
-    const step = 10 ** Math.floor(Math.log10(hi / 4));
-    const nice = [1, 2, 2.5, 5, 10].map((m) => m * step).find((s) => hi / s <= 5)!;
-    const out: number[] = [];
-    for (let t = 0; t <= hi * 1.0001; t += nice) out.push(t);
-    return out;
-  }
-
-  function render() {
-    const size = +state.size;
-    const log = state.scale === 'log';
-    const needle = state.q.trim().toLowerCase();
-    let shown = 0;
-    let wins = 0;
-    let html = '';
-
-    for (const p of data) {
-      if (state.project && p.slug !== state.project) continue;
-      let projHtml = '';
-      for (const g of p.groups) {
-        if (state.group && g.title !== state.group) continue;
-        const ci = Math.min(size, g.columns.length - 1);
-        const rows = g.rows
-          .map((r) => {
-            const ours = r.entries.find((e) => e.ours);
-            const vals = r.entries.map((e) => e.values[ci]).filter((v): v is number => v != null);
-            const alts = r.entries.filter((e) => !e.ours && e.values[ci] != null);
-            if (!ours || ours.values[ci] == null || !alts.length) return null;
-            const bestAlt = Math.max(...alts.map((e) => better(g, e.values[ci]!)));
-            const speed = better(g, ours.values[ci]!) / bestAlt;
-            return { r, ci, vals, speed, win: speed >= 1 };
-          })
-          .filter((x): x is NonNullable<typeof x> => !!x)
-          .filter((x) => !needle || x.r.name.toLowerCase().includes(needle))
-          .filter((x) => !state.show || (state.show === 'win' ? x.win : !x.win));
-        if (!rows.length) continue;
-
-        const all = rows.flatMap((x) => x.vals.map((v) => better(g, v)));
-        const hi = Math.max(...all);
-        const lo = Math.min(...all) / 1.6;
-        const pos = (v: number) => {
-          const b = better(g, v);
-          return log ? Math.max((Math.log(b) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)), 0.01) : b / hi;
-        };
-        const fmt = g.unit === 'time' ? fmtTime : fmtRate;
-        const axis =
-          g.unit === 'time'
-            ? ''
-            : ticks(log ? lo : 0, hi, log)
-                .filter((t) => t > 0 || !log)
-                .map((t) => {
-                  const x = log ? (Math.log(t) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)) : t / hi;
-                  return x >= 0 && x <= 1.0001 ? `<span class="absolute -translate-x-1/2 whitespace-nowrap" style="left:${x * 100}%">${t === 0 ? '0' : fmtRate(t)}</span>` : '';
-                })
-                .join('');
-
-        shown += rows.length;
-        wins += rows.filter((x) => x.win).length;
-        projHtml += `
-          <section class="card overflow-hidden">
-            <header class="flex flex-wrap items-baseline justify-between gap-2 border-b border-fg/[0.06] px-5 py-4">
-              <h3 class="font-semibold text-fg">${esc(g.title)}</h3>
-              <span class="text-xs text-subtle">${esc(g.columns[rows[0].ci])} · ${g.unit === 'time' ? 'lower is better' : 'higher is better'}</span>
-            </header>
-            <div class="hidden grid-cols-[11rem_1fr_7.5rem] gap-4 px-5 pt-3 text-[0.65rem] text-subtle md:grid">
-              <span></span><span class="grid grid-cols-[6.5rem_1fr_5.5rem] gap-3"><span></span><span class="relative h-4">${axis}</span><span></span></span><span></span>
-            </div>
-            <ul class="divide-y divide-fg/[0.04]">
-              ${rows
-                .map(
-                  (x) => `
-                <li class="grid gap-x-4 gap-y-2 px-5 py-4 md:grid-cols-[11rem_1fr_7.5rem] md:items-center">
-                  <div class="flex items-center justify-between gap-3 md:block">
-                    <p class="font-medium text-fg-soft">${esc(x.r.name)}</p>
-                    <p class="md:hidden">${badge(x)}</p>
-                  </div>
-                  <ul class="space-y-1.5">
-                    ${x.r.entries
-                      .filter((e) => e.values[x.ci] != null)
-                      .sort((a, b) => better(g, b.values[x.ci]!) - better(g, a.values[x.ci]!))
-                      .map((e) => {
-                        const v = e.values[x.ci]!;
-                        const ours = x.r.entries.find((o) => o.ours)!.values[x.ci]!;
-                        const rel = better(g, ours) / better(g, v);
-                        const tipText = e.ours
-                          ? `<b class="text-fg">${esc(p.name)}</b> · ${esc(x.r.name)}<br>${fmt(v)}`
-                          : `<b class="text-fg">${esc(e.label)}</b> · ${esc(x.r.name)}<br>${fmt(v)} · ${esc(p.name)} is ${fmtX(rel)} ${rel >= 1 ? 'as fast' : 'the speed'}`;
-                        return `
-                        <li class="b-row grid grid-cols-[6.5rem_1fr_5.5rem] items-center gap-3 text-xs" data-tip="${esc(tipText)}">
-                          <span class="truncate ${e.ours ? 'font-medium text-fg' : 'text-subtle'}">${esc(e.ours ? p.name : e.label)}</span>
-                          <span class="h-2.5 overflow-hidden rounded-full bg-fg/[0.04]">
-                            <span class="b-bar block h-full rounded-full" style="width:${(pos(v) * 100).toFixed(2)}%;background:${e.ours ? `linear-gradient(90deg, color-mix(in oklab, ${p.accent} 55%, transparent), ${p.accent})` : 'color-mix(in oklab, var(--color-fg) 20%, transparent)'}"></span>
-                          </span>
-                          <span class="text-right font-mono tabular-nums ${e.ours ? 'text-fg' : 'text-subtle'}">${fmt(v)}</span>
-                        </li>`;
-                      })
-                      .join('')}
-                  </ul>
-                  <div class="hidden text-right md:block">${badge(x)}</div>
-                </li>`,
-                )
-                .join('')}
-            </ul>
-          </section>`;
-
-        function badge(x: { speed: number; win: boolean }) {
-          return x.win
-            ? `<span class="inline-flex items-center gap-1.5"><span class="rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[0.65rem] font-semibold tracking-wide text-emerald-700 uppercase ring-1 ring-emerald-500/25 dark:text-emerald-400">Win</span><span class="font-semibold text-fg tabular-nums">${fmtX(x.speed)}</span></span>`
-            : `<span class="inline-flex items-center gap-1.5"><span class="rounded-md bg-rose-500/10 px-1.5 py-0.5 text-[0.65rem] font-semibold tracking-wide text-rose-700 uppercase ring-1 ring-rose-500/25 dark:text-rose-400">Loss</span><span class="font-semibold text-muted tabular-nums">${fmtX(x.speed)}</span></span>`;
-        }
-      }
-      if (projHtml)
-        html += `
-          <div>
-            <h2 class="flex items-center gap-3 text-2xl font-semibold tracking-tight text-fg">
-              <span class="size-2.5 rounded-full" style="background:${p.accent};box-shadow:0 0 14px ${p.accent}"></span>${esc(p.name)}
-            </h2>
-            <div class="mt-6 space-y-6">${projHtml}</div>
-          </div>`;
-    }
-    results.innerHTML = html;
-    empty.classList.toggle('hidden', shown > 0);
-    count.textContent = shown ? `${shown} benchmark${shown === 1 ? '' : 's'} · ${wins} won · ${shown - wins} lost` : '';
-  }
-
-  function update(key?: Key, value?: string) {
-    if (key) state[key] = value ?? '';
-    syncControls();
-    render();
-    writeUrl();
-  }
-
-  document.querySelectorAll<HTMLElement>('.seg').forEach((seg) =>
-    seg.addEventListener('click', (e) => {
-      const b = (e.target as HTMLElement).closest('button');
-      if (b) update(seg.dataset.filter as Key, b.dataset.value);
-    }),
-  );
-  document.querySelectorAll<HTMLAnchorElement>('[data-project-link]').forEach((a) =>
-    a.addEventListener('click', (e) => {
-      e.preventDefault();
-      update('project', state.project === a.dataset.projectLink ? '' : a.dataset.projectLink);
-      document.getElementById('filters')!.scrollIntoView({ behavior: 'smooth' });
-    }),
-  );
-  groupSel.addEventListener('change', () => update('group', groupSel.value));
-  let t: number | undefined;
-  q.addEventListener('input', () => {
-    clearTimeout(t);
-    t = window.setTimeout(() => update('q', q.value), 120);
-  });
-
-  results.addEventListener('mousemove', (e) => {
-    const row = (e.target as HTMLElement).closest<HTMLElement>('.b-row');
-    if (!row) return tip.classList.add('hidden');
-    tip.innerHTML = row.dataset.tip!;
-    tip.classList.remove('hidden');
-    const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8);
-    tip.style.left = `${x}px`;
-    tip.style.top = `${e.clientY + 16}px`;
-  });
-  results.addEventListener('mouseleave', () => tip.classList.add('hidden'));
-
-  update();
-</script>
