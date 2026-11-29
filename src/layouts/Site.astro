@@ -1,7 +1,7 @@
 ---
 import '../styles/site.css';
 import logo from '../assets/logo.svg?raw';
-import { generatedAt, projects, site, url, formatDate } from '../lib/data';
+import { KIND_LABELS, generatedAt, projects, site, url, formatDate } from '../lib/data';
 
 interface Props {
   title?: string;
@@ -9,7 +9,7 @@ interface Props {
   accent?: string;
 }
 const { title, description = site.description, accent = '#7c6cff' } = Astro.props;
-const fullTitle = title ? `${title} · ${site.title}` : `${site.title} — pure-Dart codecs, hashing and encryption`;
+const fullTitle = title ? `${title} · ${site.title}` : `${site.title} — ${site.tagline}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const current = Astro.url.pathname;
 ---
@@ -41,25 +41,43 @@ const current = Astro.url.pathname;
           <span class="text-[1.05rem]">{site.title}</span>
         </a>
         <ul class="ml-2 hidden items-center gap-1 text-sm md:flex">
-          {
-            projects.map((p) => (
-              <li>
-                <a
-                  href={url(`${p.slug}/`)}
-                  class:list={[
-                    'rounded-lg px-3 py-1.5 transition hover:bg-white/5 hover:text-white',
-                    current.includes(`/${p.slug}/`) ? 'text-white' : 'text-zinc-400',
-                  ]}
-                >
-                  {p.name}
-                </a>
-              </li>
-            ))
-          }
+          <li class="relative">
+            <details class="nav-menu group">
+              <summary
+                class:list={[
+                  'flex cursor-pointer list-none items-center gap-1.5 rounded-lg px-3 py-1.5 transition hover:bg-white/5 hover:text-white [&::-webkit-details-marker]:hidden',
+                  projects.some((p) => current.includes(`/${p.slug}/`)) ? 'text-white' : 'text-zinc-400',
+                ]}
+              >
+                Projects
+                <svg viewBox="0 0 20 20" class="size-3.5 transition group-open:rotate-180" fill="currentColor" aria-hidden="true"><path d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" /></svg>
+              </summary>
+              <div class="absolute top-full left-0 mt-2 w-80 rounded-2xl border border-white/10 bg-ink-900/95 p-2 shadow-2xl shadow-black/60 backdrop-blur-xl">
+                <ul class="max-h-[70vh] overflow-y-auto">
+                  {
+                    projects.map((p) => (
+                      <li>
+                        <a href={url(`${p.slug}/`)} class="flex items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-white/5">
+                          <span class="size-2 shrink-0 rounded-full" style={`background:${p.accent};box-shadow:0 0 10px ${p.accent}`} />
+                          <span class="min-w-0 flex-1">
+                            <span class="block font-medium text-white">{p.name}</span>
+                            <span class="block truncate text-xs text-zinc-500">{p.category ?? KIND_LABELS[p.kind]}</span>
+                          </span>
+                          <span class="text-xs text-zinc-600">{KIND_LABELS[p.kind]}</span>
+                        </a>
+                      </li>
+                    ))
+                  }
+                </ul>
+                <a href={url('#projects')} class="mt-1 flex items-center justify-between rounded-xl border-t border-white/[0.06] px-3 pt-3 pb-2 text-xs text-zinc-400 hover:text-white">All projects <span aria-hidden="true">→</span></a>
+              </div>
+            </details>
+          </li>
+          <li>
+            <a href={url('benchmarks/')} class:list={['rounded-lg px-3 py-1.5 transition hover:bg-white/5 hover:text-white', current.includes('/benchmarks/') ? 'text-white' : 'text-zinc-400']}>Benchmarks</a>
+          </li>
         </ul>
         <div class="ml-auto flex items-center gap-1.5 text-sm">
-          <a href={url('benchmarks/')} class:list={['hidden rounded-lg px-3 py-1.5 transition hover:bg-white/5 hover:text-white md:block', current.includes('/benchmarks/') ? 'text-white' : 'text-zinc-400']}>Benchmarks</a>
-          <a href={url(`${projects[0].slug}/guide/`)} class="hidden rounded-lg px-3 py-1.5 text-zinc-400 transition hover:bg-white/5 hover:text-white md:block">Docs</a>
           <a href={site.pubPublisher} class="hidden rounded-lg px-3 py-1.5 text-zinc-400 transition hover:bg-white/5 hover:text-white md:block">pub.dev</a>
           <a href={site.github} aria-label="bitanon on GitHub" class="rounded-lg p-2 text-zinc-400 transition hover:bg-white/5 hover:text-white">
             <svg viewBox="0 0 24 24" class="size-5" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z" /></svg>
@@ -91,7 +109,6 @@ const current = Astro.url.pathname;
         <div class="my-2 border-t border-white/[0.06]"></div>
         <ul>
           <li><a href={url('benchmarks/')} class="flex items-center justify-between rounded-xl px-3 py-3 text-base transition hover:bg-white/5 hover:text-white text-zinc-300">Benchmarks</a></li>
-          <li><a href={url(`${projects[0].slug}/guide/`)} class="flex items-center justify-between rounded-xl px-3 py-3 text-base transition hover:bg-white/5 hover:text-white text-zinc-300">Docs</a></li>
           <li><a href={site.pubPublisher} class="flex items-center justify-between rounded-xl px-3 py-3 text-base transition hover:bg-white/5 hover:text-white text-zinc-300">pub.dev <span aria-hidden="true" class="text-zinc-500">↗</span></a></li>
           <li><a href={site.github} class="flex items-center justify-between rounded-xl px-3 py-3 text-base transition hover:bg-white/5 hover:text-white text-zinc-300">GitHub <span aria-hidden="true" class="text-zinc-500">↗</span></a></li>
         </ul>
@@ -118,15 +135,15 @@ const current = Astro.url.pathname;
           </ul>
         </div>
         <div>
-          <h2 class="text-xs font-medium tracking-wider text-zinc-500 uppercase">Docs</h2>
+          <h2 class="text-xs font-medium tracking-wider text-zinc-500 uppercase">Explore</h2>
           <ul class="mt-4 space-y-2.5 text-sm">
-            {projects.map((p) => <li><a class="text-zinc-400 hover:text-white" href={url(`${p.slug}/guide/`)}>{p.name} guide</a></li>)}
+            <li><a class="text-zinc-400 hover:text-white" href={url('#projects')}>All projects</a></li>
+            <li><a class="text-zinc-400 hover:text-white" href={url('benchmarks/')}>Benchmarks</a></li>
           </ul>
         </div>
         <div>
           <h2 class="text-xs font-medium tracking-wider text-zinc-500 uppercase">Elsewhere</h2>
           <ul class="mt-4 space-y-2.5 text-sm">
-            <li><a class="text-zinc-400 hover:text-white" href={url('benchmarks/')}>Benchmarks</a></li>
             <li><a class="text-zinc-400 hover:text-white" href={site.github}>GitHub</a></li>
             <li><a class="text-zinc-400 hover:text-white" href={site.pubPublisher}>pub.dev publisher</a></li>
           </ul>
@@ -134,7 +151,7 @@ const current = Astro.url.pathname;
       </div>
       <div class="border-t border-white/[0.04]">
         <div class="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-zinc-600 sm:flex-row sm:justify-between sm:px-6">
-          <span>© {generatedAt.getUTCFullYear()} bitanon. Libraries released under the BSD-3-Clause license.</span>
+          <span>© {generatedAt.getUTCFullYear()} bitanon. Open source; see each project for its license.</span>
           <span>Content synced from GitHub and pub.dev on {formatDate(generatedAt)}.</span>
         </div>
       </div>
@@ -153,8 +170,17 @@ const current = Astro.url.pathname;
       menu.addEventListener('click', (e) => {
         if ((e.target as HTMLElement).closest('a')) setOpen(false);
       });
+      const navMenus = document.querySelectorAll<HTMLDetailsElement>('.nav-menu');
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') setOpen(false);
+        if (e.key === 'Escape') {
+          setOpen(false);
+          navMenus.forEach((d) => (d.open = false));
+        }
+      });
+      document.addEventListener('click', (e) => {
+        navMenus.forEach((d) => {
+          if (!d.contains(e.target as Node) || (e.target as HTMLElement).closest('a')) d.open = false;
+        });
       });
       matchMedia('(min-width: 48rem)').addEventListener('change', (e) => e.matches && setOpen(false));
     </script>

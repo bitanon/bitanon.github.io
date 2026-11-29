@@ -3,7 +3,7 @@
   "type": "module",
   "version": "0.1.0",
   "private": true,
-  "description": "bitanon.dev — portfolio and documentation hub for the bitanon open-source Dart packages.",
+  "description": "bitanon.dev — home of bitanon open-source projects, with docs synced from each project.",
   "engines": {
     "node": ">=22"
   },

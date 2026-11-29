@@ -1,20 +1,38 @@
 // @ts-check
 /**
- * The single source of truth for which projects appear on the site.
+ * The project registry: the single source of truth for what appears on the site.
  *
  * Adding a project = adding one entry here. Everything else (README, docs,
- * changelog, benchmarks, version, likes, pub points, platforms) is pulled from
- * the project's GitHub repo and pub.dev at build time by `scripts/sync.mjs`.
+ * changelog, benchmarks, version, downloads, platforms) is pulled from the
+ * project's GitHub repo and, when it has one, its package registry at build
+ * time by `scripts/sync.mjs`.
+ *
+ * Projects are not limited to Dart packages. `kind`, `languages`, `tags` and
+ * `registry` describe any kind of project, and the homepage builds its filters
+ * from whatever values appear here.
+ *
+ * @typedef {'library' | 'app' | 'tool' | 'service' | 'other'} Kind
+ * @typedef {'stable' | 'beta' | 'alpha' | 'experimental' | 'archived'} Status
  *
  * @typedef {object} Project
- * @property {string} slug      URL segment, e.g. `hashlib` -> /hashlib/
- * @property {string} name      Display name
- * @property {string} repo      GitHub `owner/name`
- * @property {string} [pubPackage]  pub.dev package name (defaults to `name`)
- * @property {string} [tagline] Short hero line. Defaults to the pub.dev description.
- * @property {string} [category] One or two words shown on cards
- * @property {string} accent    Brand colour for this project (any CSS colour)
- * @property {string} [glyph]   1-3 characters shown in the project mark
+ * @property {string} slug        URL segment, e.g. `hashlib` -> /hashlib/
+ * @property {string} name        Display name
+ * @property {string} repo        GitHub `owner/name`. Its README.md becomes the guide.
+ * @property {Kind} kind          What the project is. Drives the card label and filters.
+ * @property {string[]} languages Main languages, e.g. ['Dart'] or ['TypeScript', 'Rust']
+ * @property {string[]} [tags]    Domain tags shown on cards and used as filters
+ * @property {Status} [status]    Maturity. Defaults to 'stable'.
+ * @property {'pub' | 'none'} [registry] Where version and usage stats come from.
+ *   'pub' (default) reads pub.dev; 'none' uses the latest GitHub release.
+ * @property {string} [pubPackage] pub.dev package name (defaults to `name`)
+ * @property {string} [install]   Install command. Defaults to `dart pub add <pkg>` for pub.
+ * @property {string} [homepage]  External homepage or store link (apps, services)
+ * @property {string[]} [platforms] Platform ids. Read from pub.dev when omitted.
+ * @property {string} [collection] Id of a collection below this project belongs to
+ * @property {string} [tagline]   Short hero line. Defaults to the registry description.
+ * @property {string} [category]  One or two words shown on cards
+ * @property {string} accent      Brand colour for this project (any CSS colour)
+ * @property {string} [glyph]     1-3 characters shown in the project mark
  * @property {string[]} [featuredBenchmarks] Benchmark rows to chart on the
  *   overview page (names as in BENCHMARK.md). Picked automatically if omitted.
  */
@@ -22,18 +40,13 @@
 /** @type {Project[]} */
 export const projects = [
   {
-    slug: 'convertlib',
-    name: 'convertlib',
-    repo: 'bitanon/convertlib',
-    category: 'Codecs',
-    tagline: 'Fast, error-resilient, zero-dependency codecs for Dart.',
-    accent: '#f5a524',
-    glyph: '01',
-  },
-  {
     slug: 'hashlib',
     name: 'hashlib',
     repo: 'bitanon/hashlib',
+    kind: 'library',
+    languages: ['Dart'],
+    tags: ['Cryptography', 'Hashing', 'Passwords'],
+    collection: 'dart-security',
     category: 'Hashing & KDF',
     tagline:
       'Secure hashes, MACs, password KDFs, OTPs and secure random — in pure Dart.',
@@ -42,9 +55,27 @@ export const projects = [
     featuredBenchmarks: ['MD5', 'SHA-1', 'SHA-256', 'SHA-512', 'SHA3-256', 'BLAKE-2b'],
   },
   {
+    slug: 'convertlib',
+    name: 'convertlib',
+    repo: 'bitanon/convertlib',
+    kind: 'library',
+    languages: ['Dart'],
+    tags: ['Encoding'],
+    collection: 'dart-security',
+    category: 'Codecs',
+    tagline: 'Fast, error-resilient, zero-dependency codecs for Dart.',
+    accent: '#f5a524',
+    glyph: '01',
+  },
+  {
     slug: 'cipherlib',
     name: 'cipherlib',
     repo: 'bitanon/cipherlib',
+    kind: 'library',
+    languages: ['Dart'],
+    tags: ['Cryptography', 'Encryption', 'Post-quantum'],
+    collection: 'dart-security',
+    status: 'beta',
     category: 'Encryption & PQC',
     tagline:
       'Symmetric ciphers, AEAD and post-quantum ML-KEM, implemented in pure Dart.',
@@ -54,12 +85,28 @@ export const projects = [
   },
 ];
 
+/**
+ * Groups of related projects, shown as a featured band on the homepage.
+ * Members are the projects whose `collection` matches the id; they are drawn
+ * as a dependency stack when they depend on each other.
+ */
+export const collections = [
+  {
+    id: 'dart-security',
+    eyebrow: 'Featured collection',
+    title: 'The Dart security stack',
+    description:
+      'Three pure-Dart packages that layer cleanly: codecs at the base, hashing on top of them, and encryption on top of hashing. Each is published and versioned on its own, so you only pull in the layer you need.',
+  },
+];
+
 /** Site-wide settings. */
 export const site = {
   org: 'bitanon',
   title: 'bitanon',
+  tagline: 'Software that’s correct, fast, and built to last.',
   description:
-    'Open-source, pure-Dart building blocks for codecs, hashing and encryption. Fast, tested against official vectors, and running everywhere Dart runs.',
+    'bitanon builds open-source software: focused libraries, tools and apps that are checked against the specs, benchmarked in the open, and maintained for the long run.',
   github: 'https://github.com/bitanon',
   pubPublisher: 'https://pub.dev/publishers/bitanon.dev/packages',
 };

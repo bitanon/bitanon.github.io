@@ -24,11 +24,11 @@ const { project: p } = Astro.props as { project: Project };
 const deps = dependsOn(p);
 const dependents = usedBy(p);
 const docs = [
-  { title: 'Guide', body: 'Install, quickstart, every algorithm and recipe.', href: url(`${p.slug}/guide/`) },
+  { title: 'Guide', body: 'Install, quickstart, usage and recipes.', href: url(`${p.slug}/guide/`) },
   ...p.guides.map((g) => ({ title: g.title, body: 'Guide from the repository docs.', href: url(`${p.slug}/${g.href}`) })),
   ...(p.hasBenchmarks ? [{ title: 'Benchmarks', body: 'Interactive comparison with other Dart packages.', href: url(`benchmarks/?project=${p.slug}`) }] : []),
   ...(p.hasChangelog ? [{ title: 'Changelog', body: 'Every release and what changed.', href: url(`${p.slug}/changelog/`) }] : []),
-  { title: 'API reference', body: 'Generated dartdoc for every public symbol.', href: p.pub.docs, external: true },
+  ...(p.links.docs ? [{ title: 'API reference', body: 'Generated reference for every public symbol.', href: p.links.docs, external: true }] : []),
 ];
 const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction' }).format(xs);
 const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmarks.wins / p.benchmarks.headToHead) * 100) : null;
@@ -60,7 +60,8 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
           <div class="prose-site mt-4 max-w-2xl text-zinc-400" set:html={p.introHtml} />
           <div class="mt-8 flex flex-wrap gap-3">
             <a href={url(`${p.slug}/guide/`)} class="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-ink-950 transition hover:bg-zinc-200">Read the guide</a>
-            <a href={p.pub.docs} class="rounded-xl border border-white/10 bg-white/[0.03] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-white/25">API reference</a>
+            {p.links.homepage && <a href={p.links.homepage} class="rounded-xl border border-white/10 bg-white/[0.03] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-white/25">Website</a>}
+            {p.links.docs && <a href={p.links.docs} class="rounded-xl border border-white/10 bg-white/[0.03] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-white/25">API reference</a>}
             <a href={p.github.url} class="rounded-xl border border-white/10 bg-white/[0.03] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-white/25">GitHub</a>
           </div>
         </div>
@@ -68,11 +69,12 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
         <aside class="card self-start p-6">
           <div class="flex items-center justify-between">
             <span class="text-sm text-zinc-400">Latest release</span>
-            <a href={p.pub.url} class="rounded-full px-2.5 py-1 font-mono text-xs text-white" style={`background:color-mix(in oklab, ${p.accent} 25%, transparent)`}>v{p.version}</a>
+            {!p.version && <span class="text-xs text-zinc-500">No release yet</span>}
+            {p.version && <a href={p.links.registry ?? p.links.repo} class="rounded-full px-2.5 py-1 font-mono text-xs text-white" style={`background:color-mix(in oklab, ${p.accent} 25%, transparent)`}>v{p.version}</a>}
           </div>
-          <p class="mt-1 text-xs text-zinc-500">Published {formatDate(p.published)} · {timeAgo(p.published)}</p>
-          <div class="mt-5"><CopyCommand command={`dart pub add ${p.pubPackage}`} /></div>
-          <dl class="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 border-t border-white/[0.06] pt-6">
+          {p.published && <p class="mt-1 text-xs text-zinc-500">Published {formatDate(p.published)} · {timeAgo(p.published)}</p>}
+          {p.install && <div class="mt-5"><CopyCommand command={p.install} /></div>}
+          {p.pub && (<dl class="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 border-t border-white/[0.06] pt-6">
             <div>
               <dt class="text-xs text-zinc-500">pub points</dt>
               <dd class="mt-1 text-xl font-semibold text-white tabular-nums">{p.pub.points}<span class="text-sm font-normal text-zinc-500">/{p.pub.maxPoints}</span></dd>
@@ -89,14 +91,14 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
               <dt class="text-xs text-zinc-500">{p.github.stars != null ? 'GitHub stars' : 'Dart SDK'}</dt>
               <dd class="mt-1 text-xl font-semibold text-white tabular-nums">{p.github.stars != null ? compact(p.github.stars) : p.sdk?.split(' ')[0]}</dd>
             </div>
-          </dl>
-          <div class="mt-6 border-t border-white/[0.06] pt-5">
+          </dl>)}
+          {p.platforms.length > 0 && (<div class="mt-6 border-t border-white/[0.06] pt-5">
             <p class="text-xs text-zinc-500">Runs on</p>
             <ul class="mt-2.5 flex flex-wrap gap-1.5">
-              {p.pub.platforms.map((pl) => <li class="rounded-md border border-white/[0.08] px-2 py-0.5 text-xs text-zinc-300">{PLATFORM_LABELS[pl] ?? pl}</li>)}
-              {p.pub.wasm && <li class="rounded-md border border-white/[0.08] px-2 py-0.5 text-xs text-zinc-300">Wasm</li>}
+              {p.platforms.map((pl) => <li class="rounded-md border border-white/[0.08] px-2 py-0.5 text-xs text-zinc-300">{PLATFORM_LABELS[pl] ?? pl}</li>)}
+              {p.pub?.wasm && <li class="rounded-md border border-white/[0.08] px-2 py-0.5 text-xs text-zinc-300">Wasm</li>}
             </ul>
-          </div>
+          </div>)}
         </aside>
       </div>
     </div>
@@ -129,12 +131,12 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
         <section class="grid grid-cols-1 gap-10 pt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
           <div>
             <h2 class="text-2xl font-semibold tracking-tight text-white">Quickstart</h2>
-            <p class="mt-4 leading-relaxed text-zinc-400">Add the package, import it, and you are ready. This example comes straight from the README on the repository’s default branch, so it never drifts from the docs.</p>
+            <p class="mt-4 leading-relaxed text-zinc-400">Install it, import it, and you are ready. This example comes straight from the README on the repository’s default branch, so it never drifts from the docs.</p>
             <a href={url(`${p.slug}/guide/`)} class="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-white hover:underline">More recipes in the guide <span aria-hidden="true">→</span></a>
           </div>
           <div class="overflow-hidden rounded-2xl border border-white/10 bg-ink-900 text-[0.82rem] shadow-xl shadow-black/40">
-            <div class="border-b border-white/[0.06] px-4 py-2.5 font-mono text-xs text-zinc-500">main.dart</div>
-            <Code code={p.quickstart} lang="dart" theme="github-dark-default" class="!m-0 !bg-transparent p-5 leading-relaxed" />
+            <div class="border-b border-white/[0.06] px-4 py-2.5 font-mono text-xs text-zinc-500">{p.quickstartLang === 'dart' ? 'main.dart' : 'example'}</div>
+            <Code code={p.quickstart} lang={p.quickstartLang as any} theme="github-dark-default" class="!m-0 !bg-transparent p-5 leading-relaxed" />
           </div>
         </section>
       )

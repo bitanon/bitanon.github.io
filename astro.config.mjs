@@ -39,11 +39,15 @@ export default defineConfig({
           { label: 'Overview', link: `/${p.slug}/` },
           { autogenerate: { directory: p.slug } },
           { label: 'Benchmarks', link: `/benchmarks/?project=${p.slug}` },
-          {
-            label: 'API reference ↗',
-            link: `https://pub.dev/documentation/${p.pubPackage || p.name}/latest/`,
-            attrs: { target: '_blank', rel: 'noopener' },
-          },
+          ...((p.registry ?? 'pub') === 'pub'
+            ? [
+                {
+                  label: 'API reference ↗',
+                  link: `https://pub.dev/documentation/${p.pubPackage || p.name}/latest/`,
+                  attrs: { target: '_blank', rel: 'noopener' },
+                },
+              ]
+            : []),
         ],
       })),
     }),
