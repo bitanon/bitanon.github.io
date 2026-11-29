@@ -1,6 +1,6 @@
 # bitanon.dev
 
-Home of [bitanon](https://github.com/bitanon) open-source projects, with docs
+Home of [Bitanon](https://github.com/bitanon) open-source projects, with docs
 synced from each project. Today that is three Dart packages (**convertlib**,
 **hashlib** and **cipherlib**); the registry is built for any kind of project.
 

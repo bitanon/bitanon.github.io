@@ -103,10 +103,10 @@ export const collections = [
 /** Site-wide settings. */
 export const site = {
   org: 'bitanon',
-  title: 'bitanon',
+  title: 'Bitanon',
   tagline: 'Software that’s correct, fast, and built to last.',
   description:
-    'bitanon builds open-source software: focused libraries, tools and apps that are checked against the specs, benchmarked in the open, and maintained for the long run.',
+    'Bitanon builds open-source software: focused libraries, tools and apps that are checked against the specs, benchmarked in the open, and maintained for the long run.',
   github: 'https://github.com/bitanon',
   pubPublisher: 'https://pub.dev/publishers/bitanon.dev/packages',
 };
