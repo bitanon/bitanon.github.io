@@ -4,7 +4,8 @@
 // For each entry in projects.config.mjs it:
 //   1. Shallow-clones the repo (README, CHANGELOG, BENCHMARK, docs/), or reads
 //      a local checkout when LOCAL_REPOS_DIR is set (handy for previews).
-//   2. Fetches version / likes / pub points / downloads / platforms from pub.dev.
+//   2. Fetches version / likes / pub points / downloads / platforms from pub.dev
+//      (registry 'pub'), or the latest GitHub release (registry 'none').
 //   3. Optionally fetches stars from the GitHub API (soft-fails).
 //   4. Writes Starlight pages to src/content/docs/<slug>/ and the overview data
 //      to src/data/generated/projects.json.
@@ -17,7 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
-import { projects, site } from '../projects.config.mjs';
+import { collections, projects, site } from '../projects.config.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cacheDir = path.join(root, '.cache', 'repos');
@@ -237,13 +238,6 @@ function parseHighlights(body) {
 const capitalize = (s) => s.replace(/^[a-z]/, (c) => c.toUpperCase());
 const cardHtml = (h) => ({ ...h, body: marked.parseInline(capitalize(h.body)) });
 
-function firstCodeBlock(body, lang) {
-  if (!body) return null;
-  const re = new RegExp('```' + lang + '\\s*\\n([\\s\\S]*?)\\n```');
-  const m = re.exec(body);
-  return m ? m[1] : null;
-}
-
 // ------------------------------------------------------------- changelog --
 
 function parseChangelog(md) {
@@ -424,18 +418,26 @@ async function syncProject(project) {
   const changelog = readIf(path.join(dir, 'CHANGELOG.md'));
   const benchmark = readIf(path.join(dir, 'BENCHMARK.md'));
 
-  const [pub, score, gh] = await Promise.all([
-    fetchJson(`https://pub.dev/api/packages/${pkg}`),
-    fetchJson(`https://pub.dev/api/packages/${pkg}/score`),
-    fetchJson(`https://api.github.com/repos/${project.repo}`, {
-      optional: true,
-      headers: githubToken ? { authorization: `Bearer ${githubToken}` } : {},
-    }),
+  const registry = project.registry || 'pub';
+  const onPub = registry === 'pub';
+  const ghHeaders = githubToken ? { authorization: `Bearer ${githubToken}` } : {};
+  const [pub, score, gh, release] = await Promise.all([
+    onPub ? fetchJson(`https://pub.dev/api/packages/${pkg}`) : null,
+    onPub ? fetchJson(`https://pub.dev/api/packages/${pkg}/score`) : null,
+    fetchJson(`https://api.github.com/repos/${project.repo}`, { optional: true, headers: ghHeaders }),
+    onPub
+      ? null
+      : fetchJson(`https://api.github.com/repos/${project.repo}/releases/latest`, { optional: true, headers: ghHeaders }),
   ]);
 
-  const latest = pub.latest;
-  const tags = score.tags || [];
-  const platforms = tags.filter((t) => t.startsWith('platform:')).map((t) => t.slice(9));
+  // Registry-neutral release info. Non-pub projects fall back to GitHub.
+  const latest = pub?.latest ?? {
+    version: release?.tag_name?.replace(/^v/, '') ?? null,
+    published: release?.published_at ?? gh?.pushed_at ?? null,
+    pubspec: { description: project.tagline || gh?.description || '' },
+  };
+  const tags = score?.tags || [];
+  const platforms = project.platforms || tags.filter((t) => t.startsWith('platform:')).map((t) => t.slice(9));
   const outDir = path.join(docsOut, project.slug);
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
@@ -543,19 +545,44 @@ async function syncProject(project) {
   const changes = parseChangelog(changelog);
   const hlBody = findSection(sections, 'highlights', 'features')?.body;
   const highlights = parseHighlights(hlBody && rewriteLinks(hlBody, overviewCtx));
-  const quickstart = firstCodeBlock(findSection(sections, 'quickstart', 'quick start', 'usage', 'getting started')?.body, 'dart');
+  // Prefer a code block in the project's main language, else the first one with any language.
+  const qsBody = findSection(sections, 'quickstart', 'quick start', 'usage', 'getting started')?.body;
+  const qsLangs = [...(project.languages || ['Dart']).map((l) => l.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), '[\\w+#-]+'];
+  let quickstart = null;
+  let quickstartLang = null;
+  for (const lang of qsLangs) {
+    const m = qsBody && new RegExp('```(' + lang + ')\\s*\\n([\\s\\S]*?)\\n```').exec(qsBody);
+    if (m) {
+      quickstart = m[2];
+      quickstartLang = m[1];
+      break;
+    }
+  }
   const supported = findSection(sections, 'supported', 'features', 'algorithms');
 
   return {
     ...project,
+    registry,
+    status: project.status || 'stable',
+    tags: project.tags || [],
+    languages: project.languages || [],
+    platforms,
+    install: project.install ?? (onPub ? `dart pub add ${pkg}` : null),
+    links: {
+      repo: `https://github.com/${project.repo}`,
+      homepage: project.homepage ?? null,
+      registry: onPub ? `https://pub.dev/packages/${pkg}` : null,
+      docs: onPub ? `https://pub.dev/documentation/${pkg}/latest/` : null,
+    },
+    releaseCount: changes.filter((c) => /^\d/.test(c.version)).length,
     pubPackage: pkg,
     description: latest.pubspec.description,
     version: latest.version,
     published: latest.published,
-    sdk: latest.pubspec.environment?.sdk,
-    topics: latest.pubspec.topics || [],
+    sdk: latest.pubspec.environment?.sdk ?? null,
+    topics: latest.pubspec.topics || gh?.topics || [],
     dependencies: Object.keys(latest.pubspec.dependencies || {}),
-    pub: {
+    pub: onPub ? {
       url: `https://pub.dev/packages/${pkg}`,
       docs: `https://pub.dev/documentation/${pkg}/latest/`,
       likes: score.likeCount,
@@ -566,7 +593,7 @@ async function syncProject(project) {
       wasm: tags.includes('is:wasm-ready'),
       flutter: tags.includes('sdk:flutter'),
       license: (tags.find((t) => t.startsWith('license:') && !/fsf|osi/.test(t)) || '').slice(8),
-    },
+    } : null,
     github: {
       url: `https://github.com/${project.repo}`,
       branch,
@@ -578,6 +605,7 @@ async function syncProject(project) {
     introHtml: renderHtml(rewriteLinks(intro.split(/\n\s*\n/)[0] || '', overviewCtx)),
     highlights,
     quickstart,
+    quickstartLang,
     capabilitiesHtml: supported ? renderHtml(rewriteLinks(supported.body, overviewCtx)) : '',
     capabilitiesTitle: supported?.title.replace(/^[^\p{L}]+/u, '') || 'Capabilities',
     latestChanges: changes[0] ? { version: changes[0].version, html: renderHtml(rewriteLinks(changes[0].body, ctx)) } : null,
@@ -620,6 +648,6 @@ for (const project of projects) {
 fs.mkdirSync(dataOut, { recursive: true });
 fs.writeFileSync(
   path.join(dataOut, 'projects.json'),
-  JSON.stringify({ generatedAt: new Date().toISOString(), site, projects: results }, null, 2),
+  JSON.stringify({ generatedAt: new Date().toISOString(), site, collections, projects: results }, null, 2),
 );
 log(`wrote ${results.length} projects`);

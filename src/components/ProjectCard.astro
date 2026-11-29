@@ -1,0 +1,82 @@
+---
+import ProjectMark from './ProjectMark.astro';
+import { KIND_LABELS, STATUS_LABELS, compact, languageColor, url, type Project } from '../lib/data';
+
+interface Props {
+  project: Project;
+}
+const { project: p } = Astro.props;
+const href = url(`${p.slug}/`);
+const facets = [`kind:${p.kind}`, ...p.languages.map((l) => `lang:${l}`), ...p.tags.map((t) => `tag:${t}`)].join('|');
+---
+
+<article
+  class="project-card group card relative flex flex-col overflow-hidden p-6 transition duration-300 hover:-translate-y-0.5 hover:border-white/15"
+  data-facets={facets}
+  style={`--accent:${p.accent}`}
+>
+  <div class="pointer-events-none absolute -top-24 -right-24 size-56 rounded-full opacity-15 blur-3xl transition group-hover:opacity-30" style={`background:${p.accent}`}></div>
+  <div class="flex items-start justify-between gap-4">
+    <ProjectMark glyph={p.glyph} accent={p.accent} />
+    <div class="flex flex-wrap justify-end gap-1.5">
+      {
+        p.status !== 'stable' && (
+          <span class="rounded-full border border-amber-300/20 bg-amber-300/[0.06] px-2.5 py-1 text-xs text-amber-200">{STATUS_LABELS[p.status] ?? p.status}</span>
+        )
+      }
+      {p.version && <span class="rounded-full border border-white/10 px-2.5 py-1 font-mono text-xs text-zinc-300">v{p.version}</span>}
+    </div>
+  </div>
+
+  <p class="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500">
+    <span class="font-medium tracking-wider uppercase" style={`color:${p.accent}`}>{KIND_LABELS[p.kind] ?? p.kind}</span>
+    {
+      p.languages.map((l) => (
+        <span class="inline-flex items-center gap-1.5">
+          <span class="text-zinc-700" aria-hidden="true">·</span>
+          <span class="size-2 rounded-full" style={`background:${languageColor(l)}`} aria-hidden="true" />
+          {l}
+        </span>
+      ))
+    }
+  </p>
+  <h3 class="mt-1.5 text-2xl font-semibold tracking-tight text-white">
+    <a href={href} class="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-white/40">{p.name}</a>
+  </h3>
+  <p class="mt-3 flex-1 text-sm leading-relaxed text-zinc-400">{p.tagline || p.description}</p>
+
+  {
+    p.tags.length > 0 && (
+      <ul class="mt-5 flex flex-wrap gap-1.5" aria-label="Topics">
+        {p.tags.map((t) => (
+          <li class="rounded-md bg-white/[0.04] px-2 py-0.5 text-xs text-zinc-400">{t}</li>
+        ))}
+      </ul>
+    )
+  }
+
+  <div class="mt-6 flex items-center gap-4 border-t border-white/[0.06] pt-4 text-xs text-zinc-500">
+    {
+      p.pub?.downloads30d != null && (
+        <span>
+          <strong class="font-semibold text-zinc-200 tabular-nums">{compact(p.pub.downloads30d)}</strong> downloads/mo
+        </span>
+      )
+    }
+    {
+      p.github.stars != null && (
+        <span>
+          <strong class="font-semibold text-zinc-200 tabular-nums">{compact(p.github.stars)}</strong> stars
+        </span>
+      )
+    }
+    {
+      p.platforms.length > 0 && (
+        <span>
+          <strong class="font-semibold text-zinc-200 tabular-nums">{p.platforms.length}</strong> platforms
+        </span>
+      )
+    }
+    <span class="ml-auto text-zinc-600 transition group-hover:translate-x-0.5 group-hover:text-white" aria-hidden="true">→</span>
+  </div>
+</article>

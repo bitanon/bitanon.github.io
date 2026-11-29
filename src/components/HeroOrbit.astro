@@ -1,0 +1,77 @@
+---
+// Brand visual: the bitanon mark with every project orbiting it. Empty slots
+// (dashed) fill the ring up to six, so it reads as "more to come" today and
+// simply fills up as projects are added.
+import logo from '../assets/logo.svg?raw';
+import ProjectMark from './ProjectMark.astro';
+import { projects, url } from '../lib/data';
+
+const SLOTS = Math.max(6, projects.length);
+// Spread real projects evenly, leaving the empty slots between them.
+const step = SLOTS / projects.length;
+const filled = new Map(projects.map((p, i) => [Math.round(i * step) % SLOTS, p]));
+const nodes = Array.from({ length: SLOTS }, (_, i) => {
+  const angle = (i / SLOTS) * 2 * Math.PI - Math.PI / 2;
+  return { x: 50 + 42 * Math.cos(angle), y: 50 + 42 * Math.sin(angle), project: filled.get(i) };
+});
+---
+
+<div class="orbit relative mx-auto aspect-square w-full max-w-[19rem] sm:max-w-[26rem] select-none" role="group" aria-label="bitanon projects">
+  <!-- rings -->
+  <div class="absolute inset-[8%] rounded-full border border-white/[0.07]"></div>
+  <div class="absolute inset-[27%] rounded-full border border-dashed border-white/[0.06]"></div>
+  <div class="absolute inset-[40%] rounded-full bg-[radial-gradient(closest-side,rgba(124,108,255,.35),rgba(34,211,238,.12)_60%,transparent)] blur-xl"></div>
+
+  <!-- center mark -->
+  <div class="absolute top-1/2 left-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center">
+    <span class="block size-24 drop-shadow-[0_10px_40px_rgba(124,108,255,.45)] sm:size-28" set:html={logo} />
+  </div>
+
+  <!-- orbiting nodes -->
+  <div class="orbit-spin absolute inset-0">
+    {
+      nodes.map((n) => (
+        <div class="absolute -translate-x-1/2 -translate-y-1/2" style={`left:${n.x.toFixed(2)}%;top:${n.y.toFixed(2)}%`}>
+          <div class="orbit-counter">
+            {n.project ? (
+              <a href={url(`${n.project.slug}/`)} class="group flex flex-col items-center gap-1.5" title={n.project.name}>
+                <span class="transition group-hover:scale-110">
+                  <ProjectMark glyph={n.project.glyph} accent={n.project.accent} />
+                </span>
+                <span class="rounded-full bg-ink-950/80 px-2 py-0.5 font-mono text-[0.68rem] text-zinc-400 transition group-hover:text-white">{n.project.name}</span>
+              </a>
+            ) : (
+              <span class="block size-7 rounded-lg border border-dashed border-white/15" aria-hidden="true" />
+            )}
+          </div>
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  @keyframes orbit-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .orbit-spin {
+    animation: orbit-spin 120s linear infinite;
+  }
+  .orbit-counter {
+    animation: orbit-spin 120s linear infinite reverse;
+  }
+  .orbit:hover .orbit-spin,
+  .orbit:hover .orbit-counter,
+  .orbit:focus-within .orbit-spin,
+  .orbit:focus-within .orbit-counter {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .orbit-spin,
+    .orbit-counter {
+      animation: none;
+    }
+  }
+</style>

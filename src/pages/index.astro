@@ -1,52 +1,77 @@
 ---
-import { Code } from 'astro:components';
 import Site from '../layouts/Site.astro';
 import ProjectMark from '../components/ProjectMark.astro';
-import CopyCommand from '../components/CopyCommand.astro';
-import { compact, dependsOn, projects, site, timeAgo, url } from '../lib/data';
+import ProjectCard from '../components/ProjectCard.astro';
+import HeroOrbit from '../components/HeroOrbit.astro';
+import {
+  KIND_LABELS,
+  KIND_PLURALS,
+  collections,
+  compact,
+  dependsOn,
+  inCollection,
+  projects,
+  site,
+  timeAgo,
+  url,
+} from '../lib/data';
 
-const totalDownloads = projects.reduce((n, p) => n + (p.pub.downloads30d || 0), 0);
-const totalLikes = projects.reduce((n, p) => n + (p.pub.likes || 0), 0);
-const allMaxPoints = projects.every((p) => p.pub.points === p.pub.maxPoints);
-const wins = projects.reduce((n, p) => n + (p.benchmarks?.wins || 0), 0);
-const headToHead = projects.reduce((n, p) => n + (p.benchmarks?.headToHead || 0), 0);
-const platforms = new Set(projects.flatMap((p) => p.pub.platforms));
+// Most-used first; projects without download stats keep their registry order.
+const showcase = [...projects].sort((a, b) => (b.pub?.downloads30d ?? -1) - (a.pub?.downloads30d ?? -1));
 
-const withQuickstart = projects.filter((p) => p.quickstart);
+const totalDownloads = projects.reduce((n, p) => n + (p.pub?.downloads30d || 0), 0);
+const totalReleases = projects.reduce((n, p) => n + (p.releaseCount || 0), 0);
+const byRecency = projects.filter((p) => p.published).sort((a, b) => +new Date(b.published!) - +new Date(a.published!));
+const newest = byRecency[0];
 
-// Order the stack diagram so foundations come first.
-const layered = [...projects].sort((a, b) => dependsOn(a).length - dependsOn(b).length);
+// Filters are built from whatever the registry contains. A group is only shown
+// when it can actually narrow the list (two or more distinct values).
+const facetGroup = (label: string, prefix: string, values: string[], name = (v: string) => v) => {
+  const counts = new Map<string, number>();
+  for (const v of values) counts.set(v, (counts.get(v) || 0) + 1);
+  return {
+    label,
+    options: [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([v, n]) => ({ id: `${prefix}:${v}`, label: name(v), count: n })),
+  };
+};
+const facets = [
+  facetGroup('Type', 'kind', projects.map((p) => p.kind), (k) => KIND_PLURALS[k] ?? k),
+  facetGroup('Language', 'lang', projects.flatMap((p) => p.languages)),
+  facetGroup('Topic', 'tag', projects.flatMap((p) => p.tags)),
+].filter((g) => g.options.length > 1);
+
+const featured = collections.map((c) => ({ ...c, members: inCollection(c) })).filter((c) => c.members.length > 0);
 
 const principles = [
   {
-    title: 'Pure Dart, everywhere',
-    body: 'No FFI and no native code. The same package runs on the Dart VM, Flutter for mobile and desktop, and the web through dart2js and dart2wasm. (hashlib’s 64-bit xxHash variants are the one exception on the web.)',
-    icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-8 9h16M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z',
-  },
-  {
-    title: 'Tested against official vectors',
-    body: 'Known-answer vectors from the RFCs, NIST and reference implementations pin the standard algorithms, and differential tests cross-check them against other packages wherever one implements the same algorithm.',
+    title: 'Correct, and provably so',
+    body: 'Behaviour is pinned by the specs it implements: official known-answer vectors, RFC and NIST test suites, and differential tests against independent implementations.',
     icon: 'M9 12.75 11.25 15 15 9.75M21 12c0 1.27-.63 2.39-1.6 3.07.2 1.17-.15 2.42-1.05 3.32-.9.9-2.15 1.25-3.32 1.05A3.74 3.74 0 0 1 12 21c-1.27 0-2.39-.63-3.07-1.6-1.17.2-2.42-.15-3.32-1.05-.9-.9-1.25-2.15-1.05-3.32A3.74 3.74 0 0 1 3 12c0-1.27.63-2.39 1.6-3.07-.2-1.17.15-2.42 1.05-3.32.9-.9 2.15-1.25 3.32-1.05A3.74 3.74 0 0 1 12 3c1.27 0 2.39.63 3.07 1.6 1.17-.2 2.42.15 3.32 1.05.9.9 1.25 2.15 1.05 3.32A3.74 3.74 0 0 1 21 12Z',
   },
   {
-    title: 'Built for speed',
-    body: 'Hand-tuned hot loops and typed-data state, benchmarked head to head against other Dart packages and the SDK’s own codecs.',
+    title: 'Fast where it matters',
+    body: 'Hot paths are hand-tuned and measured. Benchmarks are published with their raw data, against the alternatives you would otherwise pick.',
     icon: 'M3.75 13.5 14.25 2.25 12 10.5h8.25L9.75 21.75 12 13.5H3.75Z',
   },
   {
-    title: 'Minimal dependencies',
-    body: 'convertlib has none. Each package above it depends only on the layer below, so you never pull in a dependency tree you did not ask for.',
+    title: 'Few dependencies',
+    body: 'Every dependency is a liability you inherit. Projects lean on the standard library and on each other, and nothing else unless it earns its place.',
     icon: 'M6.43 9.75 2.25 12l4.18 2.25m0-4.5 5.57 3 5.57-3m-11.14 0L2.25 7.5 12 2.25l9.75 5.25-4.18 2.25m0 0L21.75 12l-4.18 2.25m0 0 4.18 2.25L12 21.75 2.25 16.5l4.18-2.25m11.14 0-5.57 3-5.57-3',
   },
   {
-    title: 'One-shot or streaming',
-    body: 'Call a function on a string or a byte list. hashlib and cipherlib also bind to streams, so large inputs are processed in constant memory.',
-    icon: 'M3 7.5h12m0 0-3-3m3 3-3 3M21 16.5H9m0 0 3-3m-3 3 3 3',
+    title: 'Runs everywhere it should',
+    body: 'Portable by default. No native glue unless a platform truly needs it, and every supported platform is tested in CI.',
+    icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-8 9h16M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z',
   },
   {
-    title: 'Permissively licensed',
-    body: 'BSD-3-Clause, perfect pub points, null-safe and Dart 3 compatible, while still supporting projects on Dart 2.19.',
-    icon: 'M12 3v17.25m0 0c-1.47 0-2.87.26-4.17.74M12 20.25c1.47 0 2.87.26 4.17.74M18.75 4.97A48.4 48.4 0 0 0 12 4.5c-2.29 0-4.55.16-6.75.47m13.5 0c1.01.14 2.01.32 3 .52m-3-.52 2.62 10.73c.12.49-.11 1.01-.6 1.17a5.99 5.99 0 0 1-4.04 0c-.49-.16-.72-.68-.6-1.17L18.75 4.97Zm-16.5.52c.99-.2 1.99-.38 3-.52m0 0 2.62 10.73c.12.49-.11 1.01-.6 1.17a5.99 5.99 0 0 1-4.04 0c-.49-.16-.72-.68-.6-1.17L5.25 4.97Z',
+    title: 'Maintained for the long run',
+    body: 'Semantic versioning, written changelogs and old SDKs kept supported for as long as practical. Upgrades should never be a surprise.',
+    icon: 'M16.02 9.35h4.99v-.01M2.98 19.64v-4.99m0 0h4.99m-5-.01 3.18 3.18a8.25 8.25 0 0 0 13.8-3.7M4.03 9.86a8.25 8.25 0 0 1 13.8-3.7l3.18 3.18m0-4.99v4.99',
+  },
+  {
+    title: 'Open by default',
+    body: 'Permissive licenses, public issue trackers and docs generated straight from the source, so what you read is what ships.',
+    icon: 'M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5',
   },
 ];
 ---
@@ -55,62 +80,36 @@ const principles = [
   <!-- Hero -->
   <section class="relative overflow-hidden">
     <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]"></div>
-    <div class="pointer-events-none absolute -top-40 left-1/2 h-[36rem] w-[60rem] -translate-x-1/2 rounded-full opacity-40 blur-3xl" style="background: radial-gradient(closest-side, rgba(124,108,255,.55), rgba(34,211,238,.25) 55%, transparent)"></div>
+    <div class="pointer-events-none absolute -top-40 left-1/2 h-[36rem] w-[60rem] -translate-x-1/2 rounded-full opacity-35 blur-3xl" style="background: radial-gradient(closest-side, rgba(124,108,255,.55), rgba(34,211,238,.25) 55%, transparent)"></div>
 
-    <div class="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-14 px-4 pt-14 pb-20 sm:px-6 sm:pt-20 sm:pb-24 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:pt-28">
+    <div class="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 pt-14 pb-16 sm:px-6 sm:pt-20 sm:pb-24 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:pt-24">
       <div class="rise min-w-0">
-        <a href="#projects" class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] py-1 pr-3 pl-1 text-xs text-zinc-400 transition hover:border-white/20 hover:text-white">
-          <span class="rounded-full bg-white/10 px-2 py-0.5 font-medium text-white">{projects.length} packages</span>
-          Open source on pub.dev
-          <span aria-hidden="true">→</span>
-        </a>
-        <h1 class="mt-6 text-4xl font-semibold tracking-tight text-balance text-white sm:text-5xl lg:text-6xl">
-          Cryptography and encoding for Dart, <span class="text-gradient">done right.</span>
+        {
+          newest && (
+            <a href={url(`${newest.slug}/changelog/`)} class="inline-flex max-w-full items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] py-1 pr-3 pl-1 text-xs text-zinc-400 transition hover:border-white/20 hover:text-white">
+              <span class="rounded-full bg-white/10 px-2 py-0.5 font-medium text-white">New</span>
+              <span class="truncate">{newest.name} {newest.version} shipped {timeAgo(newest.published)}</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          )
+        }
+        <h1 class="mt-6 text-4xl font-semibold tracking-tight text-balance text-white sm:text-5xl lg:text-[3.6rem] lg:leading-[1.05]">
+          Software that’s correct, fast, <span class="text-gradient">and built to last.</span>
         </h1>
         <p class="mt-6 max-w-xl text-lg leading-relaxed text-pretty text-zinc-400">
-          Pure-Dart packages for codecs, hashing and encryption. Tested against official test vectors, fastest in {wins} of {headToHead} head-to-head benchmarks, and running everywhere Dart runs.
+          bitanon builds focused, open-source libraries, tools and apps. Everything we ship is checked against the specs, benchmarked in the open, and maintained for the long run.
         </p>
         <div class="mt-9 flex flex-wrap items-center gap-3">
-          <a href="#projects" class="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-ink-950 shadow-lg shadow-white/10 transition hover:bg-zinc-200">Explore the packages</a>
-          <a href={url(`${projects[0].slug}/guide/`)} class="rounded-xl border border-white/10 bg-white/[0.03] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-white/25 hover:bg-white/[0.06]">Read the docs</a>
+          <a href="#projects" class="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-ink-950 shadow-lg shadow-white/10 transition hover:bg-zinc-200">Explore projects</a>
+          <a href={site.github} class="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-white/25 hover:bg-white/[0.06]">
+            <svg viewBox="0 0 24 24" class="size-4" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z" /></svg>
+            GitHub
+          </a>
         </div>
       </div>
 
-      <!-- Live quickstarts pulled from each README -->
-      <div class="rise relative min-w-0 [animation-delay:120ms]">
-        <div class="absolute -inset-px rounded-2xl bg-gradient-to-br from-brand-violet/40 via-brand-cyan/20 to-brand-green/30 opacity-60 blur-sm"></div>
-        <div class="relative overflow-hidden rounded-2xl border border-white/10 bg-ink-900 shadow-2xl shadow-black/50">
-          <div class="flex items-center gap-2 overflow-x-auto border-b border-white/[0.06] px-4 py-3" role="tablist" aria-label="Quickstart examples">
-            <span class="mr-2 flex gap-1.5" aria-hidden="true">
-              <span class="size-2.5 rounded-full bg-white/10"></span><span class="size-2.5 rounded-full bg-white/10"></span><span class="size-2.5 rounded-full bg-white/10"></span>
-            </span>
-            {
-              withQuickstart.map((p, i) => (
-                <button
-                  type="button"
-                  role="tab"
-                  data-tab={p.slug}
-                  aria-selected={i === 0 ? 'true' : 'false'}
-                  class="qs-tab rounded-md px-2.5 py-1 font-mono text-xs text-zinc-500 transition hover:text-zinc-200 aria-selected:bg-white/[0.07] aria-selected:text-white"
-                >
-                  {p.slug}.dart
-                </button>
-              ))
-            }
-          </div>
-          {
-            withQuickstart.map((p, i) => (
-              <div data-panel={p.slug} role="tabpanel" class:list={['qs-panel', i !== 0 && 'hidden']}>
-                <div class="border-b border-white/[0.06] p-3">
-                  <CopyCommand command={`dart pub add ${p.pubPackage}`} />
-                </div>
-                <div class="max-h-[20rem] overflow-auto text-[0.8rem]">
-                <Code code={p.quickstart!} lang="dart" theme="github-dark-default" class="!m-0 !bg-transparent p-5 leading-relaxed" />
-                </div>
-              </div>
-            ))
-          }
-        </div>
+      <div class="rise min-w-0 [animation-delay:120ms]">
+        <HeroOrbit />
       </div>
     </div>
   </section>
@@ -119,117 +118,106 @@ const principles = [
   <section class="border-y border-white/[0.06] bg-white/[0.015]">
     <dl class="mx-auto grid max-w-6xl grid-cols-2 divide-white/[0.06] px-4 sm:px-6 md:grid-cols-4 md:divide-x">
       <div class="px-2 py-7 md:px-6">
+        <dt class="text-xs tracking-wide text-zinc-500 uppercase">Open-source projects</dt>
+        <dd class="mt-2 text-3xl font-semibold tracking-tight text-white tabular-nums">{projects.length}</dd>
+      </div>
+      <div class="px-2 py-7 md:px-6">
+        <dt class="text-xs tracking-wide text-zinc-500 uppercase">Releases shipped</dt>
+        <dd class="mt-2 text-3xl font-semibold tracking-tight text-white tabular-nums">{totalReleases || '—'}</dd>
+      </div>
+      <div class="px-2 py-7 md:px-6">
         <dt class="text-xs tracking-wide text-zinc-500 uppercase">Downloads / 30 days</dt>
         <dd class="mt-2 text-3xl font-semibold tracking-tight text-white tabular-nums">{compact(totalDownloads)}</dd>
       </div>
       <div class="px-2 py-7 md:px-6">
-        <dt class="text-xs tracking-wide text-zinc-500 uppercase">pub points</dt>
-        <dd class="mt-2 text-3xl font-semibold tracking-tight text-white tabular-nums">{allMaxPoints ? `${projects[0].pub.maxPoints}/${projects[0].pub.maxPoints}` : '—'}<span class="ml-2 hidden text-sm font-normal text-zinc-500 lg:inline">{allMaxPoints ? 'every package' : ''}</span></dd>
-      </div>
-      <div class="px-2 py-7 md:px-6">
-        <dt class="text-xs tracking-wide text-zinc-500 uppercase">Benchmarks won</dt>
-        <dd class="mt-2 text-3xl font-semibold tracking-tight text-white tabular-nums"><a href={url('benchmarks/')} class="hover:underline decoration-white/30 underline-offset-4">{wins}<span class="text-zinc-500">/{headToHead}</span></a></dd>
-      </div>
-      <div class="px-2 py-7 md:px-6">
-        <dt class="text-xs tracking-wide text-zinc-500 uppercase">Platforms · likes</dt>
-        <dd class="mt-2 text-3xl font-semibold tracking-tight text-white tabular-nums">{platforms.size}<span class="mx-2 text-zinc-600">·</span>{compact(totalLikes)}</dd>
+        <dt class="text-xs tracking-wide text-zinc-500 uppercase">Last release</dt>
+        <dd class="mt-2 text-3xl font-semibold tracking-tight text-white">{newest ? timeAgo(newest.published) : '—'}</dd>
       </div>
     </dl>
   </section>
 
   <!-- Projects -->
   <section id="projects" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-24 sm:px-6">
-    <div class="max-w-2xl">
-      <p class="text-sm font-medium text-brand-cyan">The packages</p>
-      <h2 class="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Small, focused libraries that compose.</h2>
-      <p class="mt-4 text-zinc-400">Each package does one job well and builds on the one below it. Pick the layer you need; the rest comes along only when you ask for it.</p>
-    </div>
-
-    <div class="mt-12 grid gap-5 lg:grid-cols-3">
-      {
-        projects.map((p) => (
-          <article class="group card relative flex flex-col overflow-hidden p-6 transition duration-300 hover:-translate-y-0.5 hover:border-white/15" style={`--accent:${p.accent}`}>
-            <div class="pointer-events-none absolute -top-24 -right-24 size-56 rounded-full opacity-20 blur-3xl transition group-hover:opacity-35" style={`background:${p.accent}`} />
-            <div class="flex items-start justify-between gap-4">
-              <ProjectMark glyph={p.glyph} accent={p.accent} />
-              <span class="rounded-full border border-white/10 px-2.5 py-1 font-mono text-xs text-zinc-300">v{p.version}</span>
-            </div>
-            <p class="mt-6 text-xs font-medium tracking-wider uppercase" style={`color:${p.accent}`}>{p.category}</p>
-            <h3 class="mt-1.5 text-2xl font-semibold tracking-tight text-white">
-              <a href={url(`${p.slug}/`)} class="after:absolute after:inset-0">{p.name}</a>
-            </h3>
-            <p class="mt-3 flex-1 text-sm leading-relaxed text-zinc-400">{p.tagline || p.description}</p>
-
-            <dl class="mt-6 grid grid-cols-3 gap-2 border-t border-white/[0.06] pt-5 text-center">
-              <div>
-                <dt class="text-[0.7rem] text-zinc-500">Likes</dt>
-                <dd class="mt-0.5 font-semibold text-white tabular-nums">{compact(p.pub.likes)}</dd>
-              </div>
-              <div>
-                <dt class="text-[0.7rem] text-zinc-500">Points</dt>
-                <dd class="mt-0.5 font-semibold text-white tabular-nums">{p.pub.points}</dd>
-              </div>
-              <div>
-                <dt class="text-[0.7rem] text-zinc-500">Downloads</dt>
-                <dd class="mt-0.5 font-semibold text-white tabular-nums">{compact(p.pub.downloads30d)}</dd>
-              </div>
-            </dl>
-            {p.benchmarks && p.benchmarks.headToHead > 0 && (
-              <p class="mt-5 flex items-center gap-2 text-xs text-zinc-500">
-                <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke={p.accent} stroke-width="2.2" aria-hidden="true"><path d="M3.75 13.5 14.25 2.25 12 10.5h8.25L9.75 21.75 12 13.5H3.75Z" /></svg>
-                Fastest in {p.benchmarks.wins} of {p.benchmarks.headToHead} benchmarks
-              </p>
-            )}
-            <p class="mt-2 text-xs text-zinc-600">Released {timeAgo(p.published)}</p>
-          </article>
-        ))
-      }
-    </div>
-  </section>
-
-  <!-- Stack -->
-  <section class="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
-    <div class="card relative overflow-hidden p-8 sm:p-12">
-      <div class="bg-grid pointer-events-none absolute inset-0 opacity-60 [mask-image:linear-gradient(to_left,black,transparent_70%)]"></div>
-      <div class="relative grid items-center gap-12 lg:grid-cols-2">
-        <div>
-          <p class="text-sm font-medium text-brand-violet">One family</p>
-          <h2 class="mt-3 text-3xl font-semibold tracking-tight text-white">Layered, not tangled.</h2>
-          <p class="mt-4 leading-relaxed text-zinc-400">
-            The codecs in <strong class="text-zinc-200">{layered[0]?.name}</strong> render digests and keys as text. Hashing builds on the codecs, and encryption builds on hashing for its MACs and randomness. Each layer is published on its own and versioned independently.
-          </p>
-        </div>
-        <ol class="relative flex flex-col-reverse gap-3">
-          {
-            layered.map((p, i) => (
-              <li>
-                <a
-                  href={url(`${p.slug}/`)}
-                  class="group flex items-center gap-4 rounded-xl border border-white/[0.08] bg-ink-900/90 p-4 transition hover:border-white/20"
-                  style={`margin-left:${i * 1.5}rem`}
-                >
-                  <ProjectMark glyph={p.glyph} accent={p.accent} size="sm" />
-                  <div class="min-w-0">
-                    <p class="font-medium text-white">{p.name}</p>
-                    <p class="truncate text-xs text-zinc-500">
-                      {dependsOn(p).length ? `depends on ${dependsOn(p).map((d) => d.name).join(', ')}` : 'zero dependencies'}
-                    </p>
-                  </div>
-                  <span class="ml-auto text-zinc-600 transition group-hover:translate-x-0.5 group-hover:text-white" aria-hidden="true">→</span>
-                </a>
-              </li>
-            ))
-          }
-        </ol>
+    <div class="flex flex-wrap items-end justify-between gap-6">
+      <div class="max-w-2xl">
+        <p class="text-sm font-medium text-brand-cyan">Projects</p>
+        <h2 class="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Small, sharp, and made to compose.</h2>
+        <p class="mt-4 text-zinc-400">Each project does one job well. Pick what you need; nothing else comes along unless you ask for it.</p>
       </div>
     </div>
+
+    {
+      facets.length > 0 && (
+        <div id="project-filters" class="mt-10 flex flex-wrap items-center gap-x-5 gap-y-3" role="group" aria-label="Filter projects">
+          <button type="button" data-facet="" aria-pressed="true" class="facet rounded-full border border-white/10 px-3 py-1.5 text-sm text-zinc-400 transition hover:text-white aria-pressed:border-white/30 aria-pressed:bg-white/10 aria-pressed:text-white">
+            All <span class="ml-1 text-zinc-500 tabular-nums">{projects.length}</span>
+          </button>
+          {facets.map((g) => (
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs tracking-wider text-zinc-600 uppercase">{g.label}</span>
+              {g.options.map((o) => (
+                <button type="button" data-facet={o.id} aria-pressed="false" class="facet rounded-full border border-white/10 px-3 py-1.5 text-sm text-zinc-400 transition hover:text-white aria-pressed:border-white/30 aria-pressed:bg-white/10 aria-pressed:text-white">
+                  {o.label} <span class="ml-1 text-zinc-500 tabular-nums">{o.count}</span>
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      )
+    }
+
+    <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {showcase.map((p) => <ProjectCard project={p} />)}
+
+    </div>
   </section>
+
+  <!-- Featured collections -->
+  {
+    featured.map((c) => {
+      const layered = [...c.members].sort((a, b) => dependsOn(a).length - dependsOn(b).length);
+      return (
+        <section class="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
+          <div class="card relative overflow-hidden p-8 sm:p-12">
+            <div class="bg-grid pointer-events-none absolute inset-0 opacity-60 [mask-image:linear-gradient(to_left,black,transparent_70%)]" />
+            <div class="relative grid items-center gap-12 lg:grid-cols-2">
+              <div>
+                <p class="text-sm font-medium text-brand-violet">{c.eyebrow}</p>
+                <h2 class="mt-3 text-3xl font-semibold tracking-tight text-white">{c.title}</h2>
+                <p class="mt-4 leading-relaxed text-zinc-400">{c.description}</p>
+                <a href={url('benchmarks/')} class="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-white hover:underline">
+                  See how they benchmark <span aria-hidden="true">→</span>
+                </a>
+              </div>
+              <ol class="relative flex flex-col-reverse gap-3">
+                {layered.map((p, i) => (
+                  <li>
+                    <a href={url(`${p.slug}/`)} class="group flex items-center gap-4 rounded-xl border border-white/[0.08] bg-ink-900/90 p-4 transition hover:border-white/20 sm:ml-[var(--indent)]" style={`--indent:${i * 1.5}rem`}>
+                      <ProjectMark glyph={p.glyph} accent={p.accent} size="sm" />
+                      <div class="min-w-0">
+                        <p class="font-medium text-white">{p.name}</p>
+                        <p class="truncate text-xs text-zinc-500">
+                          {p.category} · {dependsOn(p).length ? `built on ${dependsOn(p).map((d) => d.name).join(', ')}` : 'zero dependencies'}
+                        </p>
+                      </div>
+                      <span class="ml-auto text-zinc-600 transition group-hover:translate-x-0.5 group-hover:text-white" aria-hidden="true">→</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </section>
+      );
+    })
+  }
 
   <!-- Principles -->
   <section class="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
     <div class="max-w-2xl">
-      <p class="text-sm font-medium text-brand-green">Why bitanon</p>
-      <h2 class="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Correctness first. Then speed. Never a compromise.</h2>
+      <p class="text-sm font-medium text-brand-green">How we build</p>
+      <h2 class="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Correct first. Fast always. Here for years.</h2>
+      <p class="mt-4 text-zinc-400">The same standards apply to every bitanon project, whatever the language or platform.</p>
     </div>
     <div class="mt-12 grid gap-px overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.07] sm:grid-cols-2 lg:grid-cols-3">
       {
@@ -246,27 +234,62 @@ const principles = [
     </div>
   </section>
 
+  <!-- Recently shipped -->
+  {
+    byRecency.length > 0 && (
+      <section class="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
+        <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+          <div>
+            <p class="text-sm font-medium text-brand-cyan">Recently shipped</p>
+            <h2 class="mt-3 text-3xl font-semibold tracking-tight text-white">Latest releases.</h2>
+            <p class="mt-4 text-zinc-400">This page rebuilds itself whenever a project publishes a release, so what you see here is always current.</p>
+          </div>
+          <ol class="card divide-y divide-white/[0.06]">
+            {byRecency.slice(0, 6).map((p) => (
+              <li>
+                <a href={url(p.hasChangelog ? `${p.slug}/changelog/` : `${p.slug}/`)} class="group flex items-center gap-4 px-5 py-4 transition hover:bg-white/[0.02]">
+                  <ProjectMark glyph={p.glyph} accent={p.accent} size="sm" />
+                  <div class="min-w-0 flex-1">
+                    <p class="font-medium text-white">
+                      {p.name} <span class="ml-1 font-mono text-sm text-zinc-400">{p.version}</span>
+                    </p>
+                    <p class="truncate text-xs text-zinc-500">{p.category ?? KIND_LABELS[p.kind]}</p>
+                  </div>
+                  <span class="shrink-0 text-xs text-zinc-500">{timeAgo(p.published)}</span>
+                  <span class="text-zinc-600 transition group-hover:translate-x-0.5 group-hover:text-white" aria-hidden="true">→</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+    )
+  }
+
   <!-- CTA -->
   <section class="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
     <div class="relative overflow-hidden rounded-3xl border border-white/10 px-8 py-16 text-center">
       <div class="pointer-events-none absolute inset-0 opacity-50" style="background: radial-gradient(60% 120% at 50% 0%, rgba(124,108,255,.35), transparent 60%), radial-gradient(50% 100% at 50% 100%, rgba(23,201,100,.18), transparent 60%)"></div>
-      <h2 class="relative text-3xl font-semibold tracking-tight text-white sm:text-4xl">Ship it in your next Dart app.</h2>
-      <p class="relative mx-auto mt-4 max-w-xl text-zinc-400">Free and open source. Issues, ideas and pull requests are welcome on GitHub.</p>
+      <h2 class="relative text-3xl font-semibold tracking-tight text-white sm:text-4xl">Built in the open.</h2>
+      <p class="relative mx-auto mt-4 max-w-xl text-zinc-400">Every bitanon project is free and open source. Issues, ideas and pull requests are welcome.</p>
       <div class="relative mt-8 flex flex-wrap justify-center gap-3">
-        <a href={site.github} class="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-ink-950 transition hover:bg-zinc-200">View on GitHub</a>
-        <a href={site.pubPublisher} class="rounded-xl border border-white/15 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/[0.06]">View on pub.dev</a>
+        <a href={site.github} class="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-ink-950 transition hover:bg-zinc-200">Follow on GitHub</a>
+        <a href="#projects" class="rounded-xl border border-white/15 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/[0.06]">Browse projects</a>
       </div>
     </div>
   </section>
 </Site>
 
 <script>
-  const tabs = document.querySelectorAll<HTMLButtonElement>('.qs-tab');
-  tabs.forEach((tab) =>
-    tab.addEventListener('click', () => {
-      tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
-      document.querySelectorAll<HTMLElement>('.qs-panel').forEach((panel) => {
-        panel.classList.toggle('hidden', panel.dataset.panel !== tab.dataset.tab);
+  const buttons = document.querySelectorAll<HTMLButtonElement>('#project-filters .facet');
+  const cards = document.querySelectorAll<HTMLElement>('.project-card');
+  buttons.forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const facet = btn.dataset.facet || '';
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      cards.forEach((card) => {
+        const own = (card.dataset.facets || '').split('|');
+        card.hidden = !!facet && !own.includes(facet);
       });
     }),
   );

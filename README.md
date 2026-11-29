@@ -1,7 +1,8 @@
 # bitanon.dev
 
-Portfolio and documentation hub for the [bitanon](https://github.com/bitanon)
-open-source Dart packages: **convertlib**, **hashlib** and **cipherlib**.
+Home of [bitanon](https://github.com/bitanon) open-source projects, with docs
+synced from each project. Today that is three Dart packages (**convertlib**,
+**hashlib** and **cipherlib**); the registry is built for any kind of project.
 
 Built with [Astro](https://astro.build), [Starlight](https://starlight.astro.build)
 and [Tailwind CSS](https://tailwindcss.com). Deployed to GitHub Pages.
@@ -12,7 +13,7 @@ Nothing about the libraries is written by hand here. At build time,
 `scripts/sync.mjs` clones every repo in [`projects.config.mjs`](projects.config.mjs)
 and pulls live stats from pub.dev, then generates:
 
-- `/` — the landing page (`src/pages/index.astro`)
+- `/` — the brand homepage with a filterable project showcase (`src/pages/index.astro`)
 - `/<project>/` — an overview with highlights, quickstart, benchmark charts,
   capabilities and the latest release (`src/pages/[slug]/index.astro`)
 - `/<project>/guide/`, `/benchmarks/`, `/changelog/` and one page per file in
@@ -24,20 +25,46 @@ workflow snippet each library needs.
 
 ## Adding a project
 
-Add one entry to `projects.config.mjs`:
+Add one entry to `projects.config.mjs`. A pub.dev package:
 
 ```js
 {
   slug: 'newlib',
   name: 'newlib',
   repo: 'bitanon/newlib',
+  kind: 'library',
+  languages: ['Dart'],
+  tags: ['Networking'],
   category: 'Something',
   accent: '#ff5c8a',
   glyph: 'N',
 },
 ```
 
-It must be published on pub.dev under the same name (or set `pubPackage`).
+Anything else (an app, a CLI, a package in another language) sets
+`registry: 'none'`; its version then comes from the latest GitHub release:
+
+```js
+{
+  slug: 'newapp',
+  name: 'New App',
+  repo: 'bitanon/newapp',
+  kind: 'app',
+  languages: ['Kotlin'],
+  tags: ['Productivity'],
+  registry: 'none',
+  platforms: ['android'],
+  homepage: 'https://play.google.com/store/apps/details?id=…',
+  install: 'brew install newapp', // optional
+  status: 'beta',
+  accent: '#38bdf8',
+  glyph: 'A',
+},
+```
+
+The homepage builds its filters (type, language, topic) from whatever values
+appear in the registry, and only shows a filter group once it has two or more
+values. Related projects can share a `collection` to get a featured band.
 
 ## Development
 
