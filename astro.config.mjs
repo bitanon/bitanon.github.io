@@ -4,15 +4,14 @@ import starlight from '@astrojs/starlight';
 import tailwindcss from '@tailwindcss/vite';
 import { projects, site } from './projects.config.mjs';
 
-// GitHub Pages: the deploy workflow passes the Pages origin and base path, so
-// the same build works at https://bitanon.github.io/portfolio/ today and at
-// https://bitanon.dev/ once the custom domain is configured.
-const SITE_URL = process.env.SITE_URL || 'https://bitanon.github.io';
-const BASE_PATH = process.env.BASE_PATH ?? '/portfolio';
+// Served from GitHub Pages on the custom domain https://bitanon.dev/ (see
+// public/CNAME). SITE_URL and BASE_PATH can still be overridden for previews.
+const SITE_URL = process.env.SITE_URL || 'https://bitanon.dev';
+const BASE_PATH = process.env.BASE_PATH || '/';
 
 export default defineConfig({
   site: SITE_URL,
-  base: BASE_PATH || '/',
+  base: BASE_PATH,
   trailingSlash: 'always',
   integrations: [
     starlight({
@@ -20,7 +19,7 @@ export default defineConfig({
       description: site.description,
       logo: { src: './src/assets/logo.png', alt: 'bitanon' },
       favicon: '/favicon.png',
-      head: [{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: `${(BASE_PATH || '').replace(/\/$/, '')}/apple-touch-icon.png` } }],
+      head: [{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: `${BASE_PATH.replace(/\/$/, '')}/apple-touch-icon.png` } }],
       social: [
         { icon: 'github', label: 'GitHub', href: site.github },
         { icon: 'external', label: 'pub.dev', href: site.pubPublisher },

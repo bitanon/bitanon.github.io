@@ -46,10 +46,9 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          # Origin and base path come from the Pages settings, so the same build
-          # works on bitanon.github.io/portfolio now and on bitanon.dev later.
-          SITE_URL: ${{ steps.pages.outputs.origin }}
-          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          # Site URL and base path are fixed in astro.config.mjs
+          # (https://bitanon.dev/). Not taken from the Pages settings, which
+          # report an http:// origin until HTTPS is enforced.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - uses: actions/upload-pages-artifact@v3

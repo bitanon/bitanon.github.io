@@ -70,10 +70,10 @@ values. Related projects can share a `collection` to get a featured band.
 
 ```sh
 npm install
-npm run dev        # sync + dev server on http://localhost:4321/portfolio/
+npm run dev        # sync + dev server on http://localhost:4321/
 npm run build      # sync + static build into dist/
 ```
 
 Set `LOCAL_REPOS_DIR=..` to read sibling checkouts instead of cloning, for
-previewing unreleased README or docs changes. Set `BASE_PATH=` (empty) to serve
-from `/`.
+previewing unreleased README or docs changes. Set `BASE_PATH=/some/path/` to serve
+from a sub-path instead of `/`.
