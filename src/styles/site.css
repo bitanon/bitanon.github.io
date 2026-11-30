@@ -1,7 +1,6 @@
 /* Styles for the hand-built marketing pages (landing + project overviews). */
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
-@import '@fontsource-variable/jetbrains-mono';
+@import './fonts.css';
 
 /* Dark is the default palette; [data-theme='light'] swaps it. The theme is
    set on <html> before first paint by the inline script in Site.astro. */
@@ -9,8 +8,11 @@
 @custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));
 
 @theme {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, monospace;
+  /* --font-inter / --font-jetbrains-mono come from <Font /> and start with a
+     metric-matched fallback right after the web font. The system fonts go
+     after them, only to cover glyphs the latin subset lacks (arrows ...). */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular;
 
   /* Surfaces */
   --color-canvas: #07080c;

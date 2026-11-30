@@ -1,6 +1,6 @@
 ---
 import '../styles/site.css';
-import { Image } from 'astro:assets';
+import { Font, Image } from 'astro:assets';
 import logo from '../assets/logo.png';
 import ThemeScript from '../components/ThemeScript.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
@@ -24,6 +24,8 @@ const current = Astro.url.pathname;
     <meta charset="utf-8" />
     <ThemeScript />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <Font cssVariable="--font-inter" preload />
+    <Font cssVariable="--font-jetbrains-mono" preload />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />

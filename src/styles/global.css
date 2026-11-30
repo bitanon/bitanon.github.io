@@ -1,13 +1,14 @@
 /* Starlight (docs) theme. Tailwind is wired in so docs and custom pages share tokens. */
 @layer base, starlight, theme, components, utilities;
 
+@import './fonts.css';
 @import '@astrojs/starlight-tailwind';
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 
 @theme {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular;
   --color-accent-200: #c9c3ff;
   --color-accent-600: #6553f0;
   --color-accent-900: #241d5c;
@@ -15,8 +16,10 @@
 }
 
 :root {
-  --sl-font: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-  --sl-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  /* From <Font /> in the Head override: web font, then its metric-matched
+     fallback. System fonts after that only fill glyphs the subset lacks. */
+  --sl-font: var(--font-inter), ui-sans-serif, system-ui;
+  --sl-font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular;
 }
 
 :root[data-theme='dark'] {
