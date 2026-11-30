@@ -1,0 +1,28 @@
+/* Metric-matched fallback for Inter, used until the web font has loaded.
+   Arial is scaled so lines wrap where they will with Inter, and the vertical
+   metrics are Inter's (ascender 1984, descender 494, no line gap, per 2048
+   units), divided by size-adjust. Bold weights use Arial Bold with their own
+   scale, since a single regular face would render headings thin.
+   size-adjust is Inter's width over Arial's on running text: 107.5% for
+   weights 400-500; 100% against Arial Bold sits between Inter 600 and 700
+   and moved the fewest lines when measured across every page. */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('ArialMT');
+  font-weight: 100 500;
+  font-style: normal;
+  size-adjust: 107.5%;
+  ascent-override: 90.12%;
+  descent-override: 22.44%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  font-weight: 600 900;
+  font-style: normal;
+  size-adjust: 100%;
+  ascent-override: 96.88%;
+  descent-override: 24.12%;
+  line-gap-override: 0%;
+}

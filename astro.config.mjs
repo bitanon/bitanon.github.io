@@ -1,5 +1,5 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+import { defineConfig, fontProviders } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import tailwindcss from '@tailwindcss/vite';
 import fs from 'node:fs';
@@ -19,8 +19,42 @@ const benchmarked = new Set(
 const SITE_URL = process.env.SITE_URL || 'https://bitanon.dev';
 const BASE_PATH = process.env.BASE_PATH || '/';
 
+// Self-hosted variable fonts from Fontsource, latin subset only (all the site
+// text needs). Astro's fonts API emits the @font-face rules, preload links and
+// metric-matched fallback faces (size-adjust / ascent-override on a local
+// Arial or Courier New) so text keeps its line breaks when the web font swaps
+// in. Rendered by <Font /> in Site.astro and the Starlight Head override.
+const fontsource = (pkg, file) => `@fontsource-variable/${pkg}/files/${file}-latin-wght-normal.woff2`;
+const LATIN =
+  'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
+
 export default defineConfig({
   site: SITE_URL,
+  fonts: [
+    {
+      provider: fontProviders.local(),
+      name: 'Inter',
+      cssVariable: '--font-inter',
+      // Hand-tuned in src/styles/fonts.css: Astro's generated fallback is one
+      // regular Arial face, so bold text would render thin until Inter loads.
+      fallbacks: ['Inter Fallback', 'sans-serif'],
+      optimizedFallbacks: false,
+      options: {
+        variants: [{ src: [fontsource('inter', 'inter')], weight: '100 900', style: 'normal', unicodeRange: [LATIN] }],
+      },
+    },
+    {
+      provider: fontProviders.local(),
+      name: 'JetBrains Mono',
+      cssVariable: '--font-jetbrains-mono',
+      fallbacks: ['monospace'],
+      options: {
+        variants: [
+          { src: [fontsource('jetbrains-mono', 'jetbrains-mono')], weight: '100 800', style: 'normal', unicodeRange: [LATIN] },
+        ],
+      },
+    },
+  ],
   base: BASE_PATH,
   trailingSlash: 'always',
   integrations: [
@@ -34,12 +68,10 @@ export default defineConfig({
         { icon: 'github', label: 'GitHub', href: site.github },
         { icon: 'external', label: 'pub.dev', href: site.pubPublisher },
       ],
-      customCss: [
-        '@fontsource-variable/inter',
-        '@fontsource-variable/jetbrains-mono',
-        './src/styles/global.css',
-      ],
+      customCss: ['./src/styles/global.css'],
       components: {
+        // Adds the self-hosted font faces and preload links to every docs page.
+        Head: './src/components/starlight/Head.astro',
         // Site-wide dark/light toggle instead of Starlight's Auto/Dark/Light select.
         ThemeSelect: './src/components/starlight/ThemeSelect.astro',
       },
