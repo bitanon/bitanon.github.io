@@ -91,6 +91,9 @@ jobs:
 
   deploy:
     needs: build
+    # Without this, GitHub skips deploy whenever check was skipped (every
+    # push, nightly and manual run), even though build succeeded.
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
