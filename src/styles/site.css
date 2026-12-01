@@ -189,8 +189,11 @@
 .prose-site pre code {
   @apply bg-transparent p-0;
 }
+.prose-site .table-scroll {
+  @apply my-5 overflow-x-auto;
+}
 .prose-site table {
-  @apply my-5 block w-full overflow-x-auto text-sm;
+  @apply block w-full text-sm;
   border-collapse: collapse;
 }
 .prose-site thead th {

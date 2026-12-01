@@ -205,7 +205,15 @@ function frontmatter(fields) {
   return lines.join('\n');
 }
 
-const renderHtml = (md) => (md ? marked.parse(md, { gfm: true }) : '');
+// Tables go in a wrapper that scrolls sideways on narrow screens. The project page
+// makes a wrapper keyboard-focusable only while it actually overflows.
+const renderHtml = (md) =>
+  md
+    ? marked
+        .parse(md, { gfm: true })
+        .replace(/<table>/g, '<div class="table-scroll"><table>')
+        .replace(/<\/table>/g, '</table></div>')
+    : '';
 
 // --------------------------------------------------------------- features --
 
