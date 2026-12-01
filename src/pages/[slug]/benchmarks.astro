@@ -1,7 +1,6 @@
 ---
 import Site from '../../layouts/Site.astro';
 import ProjectMark from '../../components/ProjectMark.astro';
-import ProjectTabs from '../../components/ProjectTabs.astro';
 import { benchSummary, benchmarked, fmtX, formatDate, url, type Project } from '../../lib/data';
 
 // Only projects that publish benchmark data get this page (and its tab).
@@ -59,7 +58,6 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
           <p class="col-span-3 mt-1 text-[0.7rem] text-subtle">Speed vs. the fastest alternative at the largest input, over {summary.compared} algorithms</p>
         </dl>
       </div>
-      <ProjectTabs project={p} current="benchmarks" />
     </div>
   </section>
 
