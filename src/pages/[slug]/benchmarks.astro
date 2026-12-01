@@ -66,14 +66,14 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
     <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-3 px-4 py-3 text-sm sm:px-6">
       <label class="flex items-center gap-2">
         <span class="sr-only">Category</span>
-        <select id="f-group" class="w-full rounded-lg sm:w-40 border border-line-10 bg-surface px-2.5 py-1.5 text-fg-soft outline-none focus:border-fg/30">
+        <select id="f-group" class="w-full rounded-lg sm:w-40 border border-line-10 bg-surface px-2.5 py-1.5 text-fg-soft focus:border-fg/30">
           <option value="">All categories</option>
         </select>
       </label>
       <label class="relative flex w-full items-center sm:w-44">
         <span class="sr-only">Algorithm</span>
         <svg class="pointer-events-none absolute left-2.5 size-4 text-subtle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
-        <input id="f-q" type="search" placeholder="Filter algorithms" class="w-full rounded-lg border border-line-10 bg-surface py-1.5 pr-2.5 pl-8 text-fg-soft placeholder:text-subtle outline-none focus:border-fg/30" />
+        <input id="f-q" type="search" placeholder="Filter algorithms" class="w-full rounded-lg border border-line-10 bg-surface py-1.5 pr-2.5 pl-8 text-fg-soft placeholder:text-subtle focus:border-fg/30" />
       </label>
       <div class="seg" role="group" aria-label="Input size" data-filter="size">
         <button type="button" data-value="0" title="Largest input">Large</button>
