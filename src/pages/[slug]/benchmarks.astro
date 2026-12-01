@@ -97,7 +97,9 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
   <div class="mx-auto max-w-6xl px-4 sm:px-6">
     <h2 class="sr-only">Results</h2>
     <p id="b-count" class="pt-8 text-sm text-subtle" aria-live="polite"></p>
-    <div id="b-results" class="space-y-6 pt-4"></div>
+    <!-- Results render client-side. Holding a screen of space until the first
+         render keeps the methodology below from jumping down (layout shift). -->
+    <div id="b-results" class="min-h-screen space-y-6 pt-4"></div>
     <p id="b-empty" data-pagefind-ignore class="hidden py-24 text-center text-subtle">No benchmarks match these filters.</p>
 
     <!-- Methodology -->
@@ -375,6 +377,7 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
       }
     }
     results.innerHTML = html;
+    results.classList.remove('min-h-screen');
     empty.classList.toggle('hidden', shown > 0);
     count.textContent = shown ? `${shown} benchmark${shown === 1 ? '' : 's'} · ${wins} won · ${shown - wins} lost` : '';
   }
