@@ -18,7 +18,7 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
 ---
 
 <Site title={`${p.name} benchmarks`} description={`Interactive performance comparison of ${p.name} against ${listFmt(b.competitors.map((c) => c.name))}.`} accent={p.accent}>
-  <section class="relative overflow-hidden border-b border-fg/[0.06]">
+  <section class="relative overflow-hidden border-b border-line-6">
     <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top_left,black_20%,transparent_70%)]"></div>
     <div class="pointer-events-none absolute -top-48 -left-32 h-[32rem] w-[44rem] rounded-full glow [--o:0.25] blur-3xl" style={`background: radial-gradient(closest-side, ${p.accent}, transparent)`}></div>
     <div class="relative mx-auto max-w-6xl px-4 pt-14 sm:px-6 lg:pt-20">
@@ -62,18 +62,18 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
   </section>
 
   <!-- Filters -->
-  <div id="filters" class="relative z-30 md:sticky md:top-16 border-b border-fg/[0.06] bg-canvas/85 backdrop-blur-xl">
+  <div id="filters" class="relative z-30 md:sticky md:top-16 border-b border-line-6 bg-canvas/85 backdrop-blur-xl">
     <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-3 px-4 py-3 text-sm sm:px-6">
       <label class="flex items-center gap-2">
         <span class="sr-only">Category</span>
-        <select id="f-group" class="w-full rounded-lg sm:w-40 border border-fg/10 bg-surface px-2.5 py-1.5 text-fg-soft outline-none focus:border-fg/30">
+        <select id="f-group" class="w-full rounded-lg sm:w-40 border border-line-10 bg-surface px-2.5 py-1.5 text-fg-soft outline-none focus:border-fg/30">
           <option value="">All categories</option>
         </select>
       </label>
       <label class="relative flex w-full items-center sm:w-44">
         <span class="sr-only">Algorithm</span>
         <svg class="pointer-events-none absolute left-2.5 size-4 text-subtle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
-        <input id="f-q" type="search" placeholder="Filter algorithms" class="w-full rounded-lg border border-fg/10 bg-surface py-1.5 pr-2.5 pl-8 text-fg-soft placeholder:text-subtle outline-none focus:border-fg/30" />
+        <input id="f-q" type="search" placeholder="Filter algorithms" class="w-full rounded-lg border border-line-10 bg-surface py-1.5 pr-2.5 pl-8 text-fg-soft placeholder:text-subtle outline-none focus:border-fg/30" />
       </label>
       <div class="seg" role="group" aria-label="Input size" data-filter="size">
         <button type="button" data-value="0" title="Largest input">Large</button>
@@ -118,7 +118,7 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
             Results depend on the machine, the runtime and the compile target. Treat them as a relative comparison measured under identical conditions, not as an absolute promise for your hardware.
           </p>
         </div>
-        <div class="card divide-y divide-fg/[0.06]">
+        <div class="card divide-y divide-line-6">
               <div class="p-5">
                 <div class="flex items-center gap-2.5">
                   <ProjectMark glyph={p.glyph} accent={p.accent} size="sm" />
@@ -158,7 +158,7 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
     </section>
   </div>
 
-  <div id="b-tip" role="tooltip" class="pointer-events-none fixed z-50 hidden max-w-xs rounded-lg border border-fg/10 bg-surface-2/95 px-3 py-2 text-xs text-body shadow-xl shadow-shade/50 backdrop-blur"></div>
+  <div id="b-tip" role="tooltip" class="pointer-events-none fixed z-50 hidden max-w-xs rounded-lg border border-line-10 bg-surface-2/95 px-3 py-2 text-xs text-body shadow-xl shadow-shade/50 backdrop-blur"></div>
 
   <script type="application/json" id="bench-data" set:html={JSON.stringify(data)} />
 </Site>
@@ -319,14 +319,14 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
         wins += rows.filter((x) => x.win).length;
         html += `
           <section class="card overflow-hidden">
-            <header class="flex flex-wrap items-baseline justify-between gap-2 border-b border-fg/[0.06] px-5 py-4">
+            <header class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line-6 px-5 py-4">
               <h3 class="font-semibold text-fg">${esc(g.title)}</h3>
               <span class="text-xs text-subtle">${esc(g.columns[rows[0].ci])} · ${g.unit === 'time' ? 'lower is better' : 'higher is better'}</span>
             </header>
             <div class="hidden grid-cols-[11rem_1fr_7.5rem] gap-4 px-5 pt-3 text-[0.65rem] text-subtle md:grid">
               <span></span><span class="grid grid-cols-[6.5rem_1fr_5.5rem] gap-3"><span></span><span class="relative h-4">${axis}</span><span></span></span><span></span>
             </div>
-            <ul class="divide-y divide-fg/[0.04]">
+            <ul class="divide-y divide-line-4">
               ${rows
                 .map(
                   (x) => `

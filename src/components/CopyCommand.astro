@@ -6,7 +6,7 @@ interface Props {
 const { command, prompt = '$' } = Astro.props;
 ---
 
-<div class="copy-cmd group flex items-center gap-3 rounded-xl border border-fg/10 bg-surface/80 py-2.5 pr-2 pl-4 font-mono text-sm shadow-lg shadow-shade/30">
+<div class="copy-cmd group flex items-center gap-3 rounded-xl border border-line-10 bg-surface/80 py-2.5 pr-2 pl-4 font-mono text-sm shadow-lg shadow-shade/30">
   <span class="text-faint select-none">{prompt}</span>
   <code class="min-w-0 flex-1 truncate text-fg-soft">{command}</code>
   <button type="button" data-copy={command} class="rounded-lg p-1.5 text-subtle transition hover:bg-fg/10 hover:text-fg" aria-label="Copy command">

@@ -20,7 +20,7 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
       location.replace(`${base}${slug}/benchmarks/${rest ? `?${rest}` : ''}${location.hash}`);
     }
   </script>
-  <section class="relative overflow-hidden border-b border-fg/[0.06]">
+  <section class="relative overflow-hidden border-b border-line-6">
     <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black_25%,transparent_70%)]"></div>
     <div class="pointer-events-none absolute -top-48 left-1/2 h-[30rem] w-[56rem] -translate-x-1/2 rounded-full glow [--o:0.3] blur-3xl" style="background: radial-gradient(closest-side, rgba(34,211,238,.5), rgba(124,108,255,.25) 60%, transparent)"></div>
     <div class="rise relative mx-auto max-w-6xl px-4 pt-16 pb-16 sm:px-6 lg:pt-20">
@@ -33,7 +33,7 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
       <div class="mt-10 grid gap-4 md:grid-cols-3">
         {
           cards.map(({ p, s }) => (
-            <a href={url(`${p.slug}/benchmarks/`)} class="card group relative flex flex-col overflow-hidden p-5 transition hover:-translate-y-0.5 hover:border-fg/15">
+            <a href={url(`${p.slug}/benchmarks/`)} class="card group relative flex flex-col overflow-hidden p-5 transition hover:-translate-y-0.5 hover:border-line-15">
               <div class="pointer-events-none absolute -top-16 -right-16 size-40 rounded-full opacity-20 blur-3xl" style={`background:${p.accent}`} />
               <div class="flex items-center gap-3">
                 <ProjectMark glyph={p.glyph} accent={p.accent} size="sm" />
@@ -55,7 +55,7 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
                 </div>
               </dl>
               <p class="mt-3 flex-1 text-[0.7rem] text-subtle">Speed vs. the fastest of {listFmt(p.benchmarks!.competitors.map((c) => c.name))}, largest input</p>
-              <p class="mt-4 flex items-center justify-between border-t border-fg/[0.06] pt-3 text-sm font-medium text-fg">
+              <p class="mt-4 flex items-center justify-between border-t border-line-6 pt-3 text-sm font-medium text-fg">
                 Explore {p.name} benchmarks
                 <span class="text-faint transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true">→</span>
               </p>
