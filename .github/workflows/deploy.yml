@@ -70,6 +70,12 @@ jobs:
 
       - run: npm ci
 
+      # `dart doc` generates the API reference served at /<project>/api/
+      # (scripts/apidocs.mjs). The build fails without it in CI.
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+
       # Taken before the sync, so a change that lands mid-build is picked up
       # by the next check instead of being missed.
       - name: Record what this build is made from

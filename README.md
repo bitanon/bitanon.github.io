@@ -18,6 +18,12 @@ and pulls live stats from pub.dev, then generates:
   capabilities and the latest release (`src/pages/[slug]/index.astro`)
 - `/<project>/guide/`, `/benchmarks/`, `/changelog/` and one page per file in
   the library's `docs/` folder (Starlight, generated into `src/content/docs/`)
+- `/<project>/api/` — the API reference, generated with `dart doc` from the
+  version published on pub.dev (`scripts/apidocs.mjs`) and given the site
+  header and theme after the build (`src/integrations/api-docs.mjs`). Its
+  canonical URLs point at pub.dev, and library and top-level symbol pages are
+  in the site search. Needs a Dart SDK on `PATH`; without one, local builds
+  link to pub.dev instead (CI fails)
 - `/og/<page>.png` — a 1200×630 social preview card for every page above,
   rendered with Satori and sharp (`src/lib/og.ts`, `src/pages/og/[...key].png.ts`)
   and wired into the `og:image` / `twitter:image` tags
