@@ -3,12 +3,11 @@ name: Build and deploy
 on:
   push:
     branches: [main]
-  # Sent by a library's release workflow after it publishes to pub.dev.
-  # See docs/library-integration.md.
-  repository_dispatch:
-    types: [library-released]
-  # Safety net: picks up pub.dev likes/downloads and any missed release.
   schedule:
+    # Every 30 minutes: rebuild only if a project released a new version or
+    # changed its README, CHANGELOG, BENCHMARK or docs/ (see the check job).
+    - cron: '7,37 * * * *'
+    # Nightly: always rebuild, to refresh pub.dev likes, points and downloads.
     - cron: '17 3 * * *'
   workflow_dispatch:
 
@@ -22,15 +21,43 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  # Compares a fresh fingerprint of every project (scripts/fingerprint.mjs)
+  # with the one the live site was built from (/sync-state.json).
+  check:
+    if: github.event_name == 'schedule' && github.event.schedule != '17 3 * * *'
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Log trigger
-        if: github.event_name == 'repository_dispatch'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Compare with the live site
+        id: compare
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          echo "Triggered by ${{ github.event.client_payload.repo || 'unknown repo' }} ${{ github.event.client_payload.version || '' }}"
+          node scripts/fingerprint.mjs --out fresh.json
+          curl -fsSL https://bitanon.dev/sync-state.json -o live.json || echo '{}' > live.json
+          if jq -e --slurpfile live live.json '. == $live[0]' fresh.json > /dev/null; then
+            echo "Live site is up to date"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Projects changed since the last build:"
+            diff <(jq -S . live.json) <(jq -S . fresh.json) || true
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: check
+    # Runs for every trigger except a scheduled check that found no change.
+    if: ${{ !cancelled() && needs.check.result != 'failure' && needs.check.outputs.changed != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
@@ -42,6 +69,13 @@ jobs:
         uses: actions/configure-pages@v5
 
       - run: npm ci
+
+      # Taken before the sync, so a change that lands mid-build is picked up
+      # by the next check instead of being missed.
+      - name: Record what this build is made from
+        run: node scripts/fingerprint.mjs --out public/sync-state.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build
         run: npm run build
