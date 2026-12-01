@@ -32,9 +32,6 @@
   --sl-color-accent-high: #d6d1ff;
 }
 
-header.header {
-  backdrop-filter: blur(12px);
-}
 
 :root[data-theme='light'] {
   --sl-color-bg: #ffffff;
@@ -48,13 +45,16 @@ header.header {
   --sl-color-accent-low: #e4e0ff;
 }
 
-.site-title {
-  color: var(--sl-color-white);
-  font-weight: 700;
-  letter-spacing: -0.02em;
+/* The docs render the shared site header (components/SiteHeader.astro),
+   which paints its own background, blur and border. Starlight's fixed header
+   box only positions it, at the same 4rem height as on the other pages. */
+:root {
+  --sl-nav-height: 4rem;
 }
-.site-title img {
-  border-radius: 9999px;
+header.header {
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 /* Tables pulled from the library READMEs. */

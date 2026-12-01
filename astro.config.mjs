@@ -54,16 +54,16 @@ export default defineConfig({
       logo: { src: './src/assets/logo.png', alt: 'Bitanon' },
       favicon: '/favicon.png',
       head: [{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: `${BASE_PATH.replace(/\/$/, '')}/apple-touch-icon.png` } }],
-      social: [
-        { icon: 'github', label: 'GitHub', href: site.github },
-        { icon: 'external', label: 'pub.dev', href: site.pubPublisher },
-      ],
       customCss: ['./src/styles/global.css'],
       components: {
         // Adds the self-hosted font faces and preload links to every docs page.
         Head: './src/components/starlight/Head.astro',
-        // Site-wide dark/light toggle instead of Starlight's Auto/Dark/Light select.
-        ThemeSelect: './src/components/starlight/ThemeSelect.astro',
+        // The site header (Projects menu, site-wide search, theme toggle) on
+        // docs pages too, a matching menu button, and the projects list at the
+        // foot of the mobile menu.
+        Header: './src/components/starlight/Header.astro',
+        MobileMenuToggle: './src/components/starlight/MobileMenuToggle.astro',
+        MobileMenuFooter: './src/components/starlight/MobileMenuFooter.astro',
         // Project card (overview, benchmarks, API) above the docs list.
         Sidebar: './src/components/starlight/Sidebar.astro',
         // Projects / <name> / <page> breadcrumb, as on the benchmarks page.

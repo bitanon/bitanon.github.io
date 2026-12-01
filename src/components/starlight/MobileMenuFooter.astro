@@ -1,0 +1,86 @@
+---
+// Bottom of the docs mobile menu: the other projects and the outside links,
+// matching the menu on the hand-built pages. The theme toggle and search stay
+// in the header, as they do everywhere else.
+import { projects, site, url } from '../../lib/data';
+
+const id = Astro.locals.starlightRoute.id;
+---
+
+<div class="menu-footer">
+  <p class="label">Projects</p>
+  <ul>
+    {
+      projects.map((p) => (
+        <li>
+          <a href={url(`${p.slug}/`)} aria-current={id === p.slug || id.startsWith(`${p.slug}/`) ? 'true' : undefined}>
+            <span class="name">
+              <span class="dot" style={`background:${p.accent}`} />
+              {p.name}
+            </span>
+            <span class="meta">{p.category}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  <ul class="outside">
+    <li><a href={site.pubPublisher}>pub.dev <span aria-hidden="true" class="meta">↗</span></a></li>
+    <li><a href={site.github}>GitHub <span aria-hidden="true" class="meta">↗</span></a></li>
+  </ul>
+</div>
+
+<style>
+  .menu-footer {
+    border-top: 1px solid var(--sl-color-hairline-light);
+    padding: 0.75rem 0 1.5rem;
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .outside {
+    margin-top: 0.5rem;
+    border-top: 1px solid var(--sl-color-hairline-light);
+    padding-top: 0.5rem;
+  }
+  .label {
+    margin: 0;
+    padding: 0.5rem var(--sl-sidebar-item-padding-inline, 0.5rem) 0.25rem;
+    font-size: var(--sl-text-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--sl-color-gray-3);
+  }
+  a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-radius: 0.5rem;
+    padding: 0.625rem var(--sl-sidebar-item-padding-inline, 0.5rem);
+    font-size: var(--sl-text-base);
+    color: var(--sl-color-gray-2);
+    text-decoration: none;
+  }
+  a:hover,
+  a[aria-current] {
+    background: color-mix(in oklab, var(--sl-color-white) 5%, transparent);
+    color: var(--sl-color-white);
+  }
+  .name {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+  }
+  .meta {
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+  }
+</style>

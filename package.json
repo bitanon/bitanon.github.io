@@ -21,6 +21,7 @@
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@fontsource/inter": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
+    "@pagefind/default-ui": "^1.6.0",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.13",
     "marked": "^18.3.0",
