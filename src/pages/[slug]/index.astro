@@ -68,7 +68,7 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
           </div>
         </div>
 
-        <aside class="card self-start p-6">
+        <div class="card self-start p-6">
           <div class="flex items-center justify-between">
             <span class="text-sm text-muted">Latest release</span>
             {!p.version && <span class="text-xs text-subtle">No release yet</span>}
@@ -106,7 +106,7 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
             <span class="min-w-0 flex-1 truncate font-mono text-xs">{p.github.url.replace('https://github.com/', '')}</span>
             <span class="text-faint transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true">↗</span>
           </a>
-        </aside>
+        </div>
       </div>
     </div>
   </section>
@@ -249,3 +249,27 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
     }
   </div>
 </Site>
+
+<script>
+  // Wide README tables scroll sideways on phones. Keyboard users can only
+  // scroll a region they can focus, so a wrapper joins the tab order (as a
+  // named region) only while its table overflows.
+  const wraps = document.querySelectorAll<HTMLElement>('.table-scroll');
+  const label = (el: HTMLElement) => {
+    for (let n = el.previousElementSibling; n; n = n.previousElementSibling) if (/^H[2-4]$/.test(n.tagName)) return `${n.textContent?.trim()} table`;
+    return el.closest('section')?.querySelector('h2')?.textContent?.trim() + ' table';
+  };
+  const sync = (el: HTMLElement) => {
+    if (el.scrollWidth > el.clientWidth + 1) {
+      el.tabIndex = 0;
+      el.setAttribute('role', 'region');
+      el.setAttribute('aria-label', label(el));
+    } else {
+      el.removeAttribute('tabindex');
+      el.removeAttribute('role');
+      el.removeAttribute('aria-label');
+    }
+  };
+  const ro = new ResizeObserver((entries) => entries.forEach((e) => sync(e.target as HTMLElement)));
+  wraps.forEach((el) => ro.observe(el));
+</script>
