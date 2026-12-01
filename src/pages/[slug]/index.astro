@@ -63,7 +63,7 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
             <a href={url(`${p.slug}/guide/`)} class="rounded-xl bg-fg px-5 py-2.5 text-sm font-semibold text-canvas transition hover:bg-fg/85">Read the guide</a>
             {p.links.homepage && <a href={p.links.homepage} class="rounded-xl border border-fg/10 bg-fg/[0.03] px-5 py-2.5 text-sm font-semibold text-fg transition hover:border-fg/25">Website</a>}
             {p.links.docs && <a href={p.links.docs} class="rounded-xl border border-fg/10 bg-fg/[0.03] px-5 py-2.5 text-sm font-semibold text-fg transition hover:border-fg/25">API reference</a>}
-            <a href={p.github.url} class="rounded-xl border border-fg/10 bg-fg/[0.03] px-5 py-2.5 text-sm font-semibold text-fg transition hover:border-fg/25">GitHub</a>
+            {hasBenchmarks(p) && <a href={url(`${p.slug}/benchmarks/`)} class="rounded-xl border border-fg/10 bg-fg/[0.03] px-5 py-2.5 text-sm font-semibold text-fg transition hover:border-fg/25">Benchmarks</a>}
           </div>
         </div>
 
@@ -100,6 +100,11 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
               {p.pub?.wasm && <li class="rounded-md border border-fg/[0.08] px-2 py-0.5 text-xs text-body">Wasm</li>}
             </ul>
           </div>)}
+          <a href={p.github.url} class="group mt-6 flex items-center gap-3 border-t border-fg/[0.06] pt-5 text-sm text-body transition hover:text-fg">
+            <svg viewBox="0 0 24 24" class="size-5 shrink-0" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z" /></svg>
+            <span class="min-w-0 flex-1 truncate font-mono text-xs">{p.github.url.replace('https://github.com/', '')}</span>
+            <span class="text-faint transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true">↗</span>
+          </a>
         </aside>
       </div>
     </div>
