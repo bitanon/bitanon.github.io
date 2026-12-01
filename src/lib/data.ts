@@ -17,6 +17,16 @@ export const generatedAt = new Date(data.generatedAt);
 export const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 export const url = (p = '') => base + p.replace(/^\//, '');
 
+/**
+ * Where a project's API reference lives: the copy hosted at /<slug>/api/ when
+ * the build generated one (scripts/apidocs.mjs), else pub.dev.
+ */
+export const apiReference = (p: Project): { href: string; external: boolean } | null => {
+  const links = p.links as Project['links'] & { api?: string | null };
+  if (links.api) return { href: url(links.api), external: false };
+  return links.docs ? { href: links.docs, external: true } : null;
+};
+
 export const compact = (n: number | null | undefined) =>
   n == null ? '—' : new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 
