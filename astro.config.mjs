@@ -2,17 +2,7 @@
 import { defineConfig, fontProviders } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import tailwindcss from '@tailwindcss/vite';
-import fs from 'node:fs';
 import { projects, site } from './projects.config.mjs';
-
-// Projects with benchmark data get a Benchmarks entry. scripts/sync.mjs writes
-// this file before every build; without it, no entries are added.
-const generated = new URL('./src/data/generated/projects.json', import.meta.url);
-const benchmarked = new Set(
-  fs.existsSync(generated)
-    ? JSON.parse(fs.readFileSync(generated, 'utf8')).projects.filter((p) => p.benchmarks?.groups?.length).map((p) => p.slug)
-    : [],
-);
 
 // Served from GitHub Pages on the custom domain https://bitanon.dev/ (see
 // public/CNAME). SITE_URL and BASE_PATH can still be overridden for previews.
@@ -74,28 +64,19 @@ export default defineConfig({
         Head: './src/components/starlight/Head.astro',
         // Site-wide dark/light toggle instead of Starlight's Auto/Dark/Light select.
         ThemeSelect: './src/components/starlight/ThemeSelect.astro',
+        // Project card (overview, benchmarks, API) above the docs list.
+        Sidebar: './src/components/starlight/Sidebar.astro',
+        // Projects / <name> / <page> breadcrumb, as on the benchmarks page.
+        PageTitle: './src/components/starlight/PageTitle.astro',
       },
       lastUpdated: false,
       pagination: true,
-      // One collapsible group per project; the current project's group opens.
-      sidebar: projects.map((p) => ({
-        label: p.name,
-        collapsed: true,
-        items: [
-          { label: 'Overview', link: `/${p.slug}/` },
-          { autogenerate: { directory: p.slug } },
-          ...(benchmarked.has(p.slug) ? [{ label: 'Benchmarks', link: `/${p.slug}/benchmarks/` }] : []),
-          ...((p.registry ?? 'pub') === 'pub'
-            ? [
-                {
-                  label: 'API reference ↗',
-                  link: `https://pub.dev/documentation/${p.pubPackage || p.name}/latest/`,
-                  attrs: { target: '_blank', rel: 'noopener' },
-                },
-              ]
-            : []),
-        ],
-      })),
+      // One group per project holding only its docs pages (guide, extra guides,
+      // changelog). src/route-data.ts trims the sidebar to the current project;
+      // the project page, benchmarks and API reference are linked from the
+      // project card in src/components/starlight/Sidebar.astro instead.
+      sidebar: projects.map((p) => ({ label: p.name, items: [{ autogenerate: { directory: p.slug } }] })),
+      routeMiddleware: './src/route-data.ts',
     }),
   ],
   vite: {

@@ -1,0 +1,151 @@
+---
+// Starlight's sidebar with a card for the current project on top. The card
+// holds every way out of the docs (project page, benchmarks, API reference) so
+// the list below it is only docs pages, which all share this layout.
+import Default from '@astrojs/starlight/components/Sidebar.astro';
+import { hasBenchmarks, projects, url } from '../../lib/data';
+
+const id = Astro.locals.starlightRoute.id;
+const p = projects.find((x) => id === x.slug || id.startsWith(`${x.slug}/`));
+---
+
+{
+  p && (
+    <div class="project-card" style={`--accent:${p.accent}`}>
+      <a href={url(`${p.slug}/`)} class="project-head">
+        <span class="mark" aria-hidden="true">{p.glyph ?? '•'}</span>
+        <span class="who">
+          <span class="name">{p.name}</span>
+          <span class="meta">{p.version ? `v${p.version}` : p.category}</span>
+        </span>
+        <span class="go">Overview <span aria-hidden="true">→</span></span>
+      </a>
+      <div class="actions">
+        {hasBenchmarks(p) && (
+          <a href={url(`${p.slug}/benchmarks/`)}>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 16V9m6 7V4m6 12v-5" /></svg>
+            Benchmarks
+          </a>
+        )}
+        {p.links.docs && (
+          <a href={p.links.docs} target="_blank" rel="noopener">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3M11 4h5v5M16 4l-7 7" /></svg>
+            API reference
+            <span class="sr-only">(opens pub.dev in a new tab)</span>
+          </a>
+        )}
+      </div>
+    </div>
+  )
+}
+{p && <p class="docs-label">Docs</p>}
+<Default />
+
+<style>
+  .project-card {
+    margin-bottom: 1.25rem;
+    border: 1px solid var(--sl-color-hairline-light);
+    border-radius: 0.875rem;
+    background: color-mix(in oklab, var(--accent) 6%, var(--sl-color-bg-sidebar));
+    overflow: hidden;
+  }
+  .project-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.875rem;
+    color: var(--sl-color-white);
+    text-decoration: none;
+  }
+  .mark {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex-shrink: 0;
+    border-radius: 0.625rem;
+    font-family: var(--sl-font-mono);
+    font-weight: 600;
+    color: var(--accent);
+    background: color-mix(in oklab, var(--accent) 14%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 40%, transparent);
+  }
+  .who {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    line-height: 1.25;
+  }
+  .name {
+    font-weight: 600;
+  }
+  .meta {
+    font-family: var(--sl-font-mono);
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+  }
+  .go {
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+    white-space: nowrap;
+    transition: color 0.15s;
+  }
+  .project-head:hover .go {
+    color: var(--sl-color-white);
+  }
+  .actions {
+    display: flex;
+    border-top: 1px solid var(--sl-color-hairline-light);
+  }
+  .actions a {
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.625rem 0.5rem;
+    font-size: var(--sl-text-sm);
+    font-weight: 500;
+    color: var(--sl-color-gray-2);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.15s, background-color 0.15s;
+  }
+  .actions a + a {
+    border-left: 1px solid var(--sl-color-hairline-light);
+  }
+  .actions a:hover {
+    color: var(--sl-color-white);
+    background: color-mix(in oklab, var(--sl-color-white) 4%, transparent);
+  }
+  .actions svg {
+    width: 0.95rem;
+    height: 0.95rem;
+    color: var(--sl-color-gray-3);
+  }
+  /* The docs list is flat, so Starlight styles every link as a large
+     top-level entry. Size them like ordinary nav links instead. */
+  :global(.top-level > li + li) {
+    margin-top: 0.125rem;
+  }
+  :global(.top-level > li > a.large) {
+    font-size: var(--sl-text-sm);
+    font-weight: 500;
+  }
+  :global(.top-level > li > a.large:not([aria-current='page'])) {
+    color: var(--sl-color-gray-2);
+  }
+  :global(.top-level > li > a.large:not([aria-current='page']):hover) {
+    color: var(--sl-color-white);
+  }
+  .docs-label {
+    margin: 0 0 0.25rem;
+    padding-inline: var(--sl-sidebar-item-padding-inline, 0.5rem);
+    font-size: var(--sl-text-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--sl-color-gray-3);
+  }
+</style>
