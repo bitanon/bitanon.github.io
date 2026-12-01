@@ -4,6 +4,7 @@ import Site from '../../layouts/Site.astro';
 import ProjectMark from '../../components/ProjectMark.astro';
 import CopyCommand from '../../components/CopyCommand.astro';
 import BenchChart from '../../components/BenchChart.astro';
+import PlatformIcon from '../../components/PlatformIcon.astro';
 import {
   PLATFORM_LABELS,
   compact,
@@ -96,8 +97,8 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
           {p.platforms.length > 0 && (<div class="mt-6 border-t border-fg/[0.06] pt-5">
             <p class="text-xs text-subtle">Runs on</p>
             <ul class="mt-2.5 flex flex-wrap gap-1.5">
-              {p.platforms.map((pl) => <li class="rounded-md border border-fg/[0.08] px-2 py-0.5 text-xs text-body">{PLATFORM_LABELS[pl] ?? pl}</li>)}
-              {p.pub?.wasm && <li class="rounded-md border border-fg/[0.08] px-2 py-0.5 text-xs text-body">Wasm</li>}
+              {p.platforms.map((pl) => <li class="inline-flex items-center gap-1.5 rounded-md border border-fg/[0.08] px-2 py-0.5 text-xs text-body"><PlatformIcon platform={pl} class="size-3.5 shrink-0 text-muted" />{PLATFORM_LABELS[pl] ?? pl}</li>)}
+              {p.pub?.wasm && <li class="inline-flex items-center gap-1.5 rounded-md border border-fg/[0.08] px-2 py-0.5 text-xs text-body"><PlatformIcon platform="wasm" class="size-3.5 shrink-0 text-muted" />Wasm</li>}
             </ul>
           </div>)}
           <a href={p.github.url} class="group mt-6 flex items-center gap-3 border-t border-fg/[0.06] pt-5 text-sm text-body transition hover:text-fg">
