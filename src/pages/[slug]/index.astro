@@ -36,7 +36,7 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
 const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmarks.wins / p.benchmarks.headToHead) * 100) : null;
 ---
 
-<Site title={p.name} description={p.description} accent={p.accent}>
+<Site title={p.name} description={p.description} accent={p.accent} searchTitle={p.name}>
   <!-- Hero -->
   <section class="relative overflow-hidden border-b border-line-6">
     <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top_left,black_20%,transparent_70%)]"></div>

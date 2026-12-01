@@ -17,7 +17,7 @@ const units = new Set(b.groups.map((g) => g.unit));
 const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction' }).format(xs);
 ---
 
-<Site title={`${p.name} benchmarks`} description={`Interactive performance comparison of ${p.name} against ${listFmt(b.competitors.map((c) => c.name))}.`} accent={p.accent}>
+<Site title={`${p.name} benchmarks`} searchTitle={`${p.name} benchmarks`} description={`Interactive performance comparison of ${p.name} against ${listFmt(b.competitors.map((c) => c.name))}.`} accent={p.accent}>
   <section class="relative overflow-hidden border-b border-line-6">
     <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top_left,black_20%,transparent_70%)]"></div>
     <div class="pointer-events-none absolute -top-48 -left-32 h-[32rem] w-[44rem] rounded-full glow [--o:0.25] blur-3xl" style={`background: radial-gradient(closest-side, ${p.accent}, transparent)`}></div>
@@ -62,7 +62,7 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
   </section>
 
   <!-- Filters -->
-  <div id="filters" class="relative z-30 md:sticky md:top-16 border-b border-line-6 bg-canvas/85 backdrop-blur-xl">
+  <div id="filters" data-pagefind-ignore class="relative z-30 md:sticky md:top-16 border-b border-line-6 bg-canvas/85 backdrop-blur-xl">
     <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-3 px-4 py-3 text-sm sm:px-6">
       <label class="flex items-center gap-2">
         <span class="sr-only">Category</span>
@@ -95,7 +95,7 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
   <div class="mx-auto max-w-6xl px-4 sm:px-6">
     <p id="b-count" class="pt-8 text-sm text-subtle" aria-live="polite"></p>
     <div id="b-results" class="space-y-6 pt-4"></div>
-    <p id="b-empty" class="hidden py-24 text-center text-subtle">No benchmarks match these filters.</p>
+    <p id="b-empty" data-pagefind-ignore class="hidden py-24 text-center text-subtle">No benchmarks match these filters.</p>
 
     <!-- Methodology -->
     <section id="methodology" class="scroll-mt-32 pt-28">

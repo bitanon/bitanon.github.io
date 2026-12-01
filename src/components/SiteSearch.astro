@@ -1,0 +1,365 @@
+---
+// Site-wide search in the shared header. Pagefind indexes every element marked
+// data-pagefind-body at build time: the Starlight docs mark theirs, and
+// Site.astro marks the project overview and benchmark pages. Ctrl/⌘+K opens
+// it on every page.
+import { projects } from '../lib/data';
+
+---
+
+<site-search data-projects={JSON.stringify(projects.map((p) => p.slug))}>
+  <button type="button" class="ss-open" data-open disabled aria-label="Search" aria-keyshortcuts="Control+K">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+    <span class="ss-label" aria-hidden="true">Search</span>
+    <kbd class="ss-kbd" aria-hidden="true"><kbd class="ss-mod">Ctrl</kbd><kbd>K</kbd></kbd>
+  </button>
+
+  <dialog class="ss-dialog" aria-label="Search the site">
+    <div class="ss-frame">
+      <div class="ss-top">
+        <span class="ss-title">Search Bitanon</span>
+        <button type="button" class="ss-close" data-close>Close</button>
+      </div>
+      {
+        import.meta.env.DEV ? (
+          <p class="ss-dev">Search is only available in production builds. Run <code>npm run build && npm run preview</code> to try it locally.</p>
+        ) : (
+          <div id="site-search-ui" class="ss-ui" />
+        )
+      }
+    </div>
+  </dialog>
+</site-search>
+
+<script is:inline>
+  // Inline so the shortcut hint shows the right modifier without a flash.
+  (() => {
+    if (!/(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) return;
+    document.querySelectorAll('site-search .ss-mod').forEach((k) => (k.textContent = '⌘'));
+    document.querySelectorAll('site-search .ss-open').forEach((b) => b.setAttribute('aria-keyshortcuts', 'Meta+K'));
+  })();
+</script>
+
+<style is:global>
+  site-search {
+    --ss-fg: var(--sh-fg, #fff);
+    --ss-body: var(--sh-body, #d4d4d8);
+    --ss-muted: var(--sh-muted, #a1a1aa);
+    --ss-subtle: var(--sh-subtle, #8a8a94);
+    --ss-line: var(--sh-line-strong, rgb(255 255 255 / 0.1));
+    --ss-hover: var(--sh-hover, rgb(255 255 255 / 0.05));
+    --ss-surface: #0b0d14;
+    --ss-field: rgb(255 255 255 / 0.03);
+    --ss-accent: #8f82ff;
+    display: contents;
+  }
+  [data-theme='light'] site-search {
+    --ss-surface: #ffffff;
+    --ss-field: #f4f4f6;
+    --ss-accent: #5b48e8;
+  }
+
+  .ss-open {
+    display: inline-grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--ss-muted);
+    font: inherit;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .ss-open:hover {
+    background: var(--ss-hover);
+    color: var(--ss-fg);
+  }
+  .ss-open svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    flex-shrink: 0;
+  }
+  .ss-label,
+  .ss-kbd {
+    display: none;
+  }
+  @media (min-width: 50rem) {
+    .ss-open {
+      display: flex;
+      gap: 0.5rem;
+      width: 13rem;
+      height: 2.25rem;
+      margin-right: 0.25rem;
+      padding: 0 0.375rem 0 0.75rem;
+      border: 1px solid var(--ss-line);
+      background: var(--ss-field);
+      color: var(--ss-subtle);
+    }
+    .ss-open:hover {
+      border-color: color-mix(in oklab, var(--ss-fg) 25%, transparent);
+      background: var(--ss-field);
+    }
+    .ss-label {
+      display: block;
+      flex: 1;
+      text-align: left;
+    }
+    .ss-kbd {
+      display: flex;
+      gap: 0.125rem;
+      font-family: inherit;
+    }
+    .ss-kbd kbd {
+      min-width: 1.25rem;
+      border: 1px solid var(--ss-line);
+      border-radius: 0.3rem;
+      padding: 0 0.3rem;
+      font-family: inherit;
+      font-size: 0.6875rem;
+      line-height: 1.125rem;
+      text-align: center;
+      color: var(--ss-muted);
+    }
+  }
+
+  .ss-dialog {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--ss-surface);
+    color: var(--ss-body);
+    font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  }
+  .ss-dialog::backdrop {
+    background: rgb(0 0 0 / 0.55);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+  @media (min-width: 50rem) {
+    .ss-dialog {
+      width: min(42rem, calc(100% - 2rem));
+      height: auto;
+      max-height: min(44rem, calc(100% - 8rem));
+      margin: 4rem auto auto;
+      border: 1px solid var(--ss-line);
+      border-radius: 1rem;
+      box-shadow: 0 25px 60px -12px rgb(0 0 0 / 0.5);
+    }
+  }
+  .ss-frame {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    height: 100%;
+    padding: 1rem;
+  }
+  .ss-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .ss-title {
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ss-subtle);
+  }
+  .ss-close {
+    border: 0;
+    border-radius: 0.5rem;
+    padding: 0.375rem 0.625rem;
+    background: transparent;
+    color: var(--ss-muted);
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+  .ss-close:hover {
+    background: var(--ss-hover);
+    color: var(--ss-fg);
+  }
+  .ss-dev {
+    margin: 2rem auto;
+    max-width: 28rem;
+    text-align: center;
+    color: var(--ss-muted);
+  }
+  .ss-ui {
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+    /* Room for the input's focus ring inside the scroll box. */
+    padding: 3px;
+    --pagefind-ui-scale: 0.85;
+    --pagefind-ui-primary: var(--ss-accent);
+    --pagefind-ui-text: var(--ss-body);
+    --pagefind-ui-background: var(--ss-surface);
+    --pagefind-ui-border: var(--ss-line);
+    --pagefind-ui-tag: var(--ss-field);
+    --pagefind-ui-border-width: 1px;
+    --pagefind-ui-border-radius: 0.75rem;
+    --pagefind-ui-image-border-radius: 0.5rem;
+    --pagefind-ui-font: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  }
+  .ss-ui .pagefind-ui__search-input {
+    background: var(--ss-field);
+    color: var(--ss-fg);
+    font-weight: 400;
+  }
+  .ss-ui .pagefind-ui__search-input:focus {
+    outline: 2px solid color-mix(in oklab, var(--ss-accent) 45%, transparent);
+    outline-offset: 0;
+    border-color: transparent;
+  }
+  .ss-ui .pagefind-ui__search-input::placeholder {
+    color: var(--ss-subtle);
+    opacity: 1;
+  }
+  .ss-ui .pagefind-ui__form::before {
+    background-color: var(--ss-subtle);
+  }
+  .ss-ui .pagefind-ui__search-clear {
+    background: transparent;
+    color: var(--ss-muted);
+  }
+  .ss-ui .pagefind-ui__message {
+    color: var(--ss-subtle);
+    font-weight: 400;
+  }
+  .ss-ui .pagefind-ui__result {
+    border-top-color: var(--ss-line);
+  }
+  .ss-ui .pagefind-ui__result-link {
+    color: var(--ss-fg);
+    font-weight: 600;
+  }
+  .ss-ui .pagefind-ui__result-link:hover {
+    color: var(--ss-accent);
+  }
+  .ss-ui .pagefind-ui__result-nested .pagefind-ui__result-link {
+    color: var(--ss-body);
+    font-weight: 500;
+  }
+  .ss-ui .pagefind-ui__result-excerpt {
+    color: var(--ss-muted);
+  }
+  .ss-ui mark {
+    border-radius: 0.2rem;
+    padding: 0 0.1rem;
+    background: color-mix(in oklab, var(--ss-accent) 28%, transparent);
+    color: var(--ss-fg);
+  }
+  .ss-ui .ss-crumb {
+    display: block;
+    margin-bottom: 0.2rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--ss-subtle);
+  }
+  .ss-ui .pagefind-ui__button {
+    border-color: var(--ss-line);
+    background: var(--ss-field);
+    color: var(--ss-fg);
+  }
+  body:has(.ss-dialog[open]) {
+    overflow: hidden;
+  }
+</style>
+
+<script>
+  // @ts-expect-error: @pagefind/default-ui ships no types.
+  import { PagefindUI } from '@pagefind/default-ui';
+  import '@pagefind/default-ui/css/ui.css';
+
+  class SiteSearch extends HTMLElement {
+    slugs: string[] = [];
+
+    connectedCallback() {
+      const open = this.querySelector<HTMLButtonElement>('[data-open]')!;
+      const close = this.querySelector<HTMLButtonElement>('[data-close]')!;
+      const dialog = this.querySelector('dialog')!;
+      const frame = this.querySelector('.ss-frame')!;
+      this.slugs = JSON.parse(this.dataset.projects || '[]');
+      const onClick = (e: MouseEvent) => {
+        const t = e.target as HTMLElement;
+        if (t.closest('a') || (document.body.contains(t) && !frame.contains(t))) dialog.close();
+      };
+      const show = (e?: Event) => {
+        if (dialog.open) return;
+        dialog.showModal();
+        this.querySelector('input')?.focus();
+        e?.stopPropagation();
+        addEventListener('click', onClick);
+      };
+      dialog.addEventListener('close', () => {
+        removeEventListener('click', onClick);
+        open.focus();
+      });
+      open.addEventListener('click', show);
+      close.addEventListener('click', () => dialog.close());
+      open.disabled = false;
+
+      addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          dialog.open ? dialog.close() : show();
+        }
+      });
+
+      if (import.meta.env.DEV) return;
+      const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+      const idle = window.requestIdleCallback || ((cb: () => void) => setTimeout(cb, 1));
+      idle(() => {
+        new PagefindUI({
+          element: '#site-search-ui',
+          baseUrl: import.meta.env.BASE_URL,
+          bundlePath: `${base}/pagefind/`,
+          showImages: false,
+          showSubResults: true,
+          resetStyles: false,
+          translations: { placeholder: 'Search docs, projects and benchmarks' },
+        });
+        this.observeResults();
+      });
+    }
+
+    // Label each hit with the kind of page it is (project overview, docs or
+    // benchmarks). Pagefind's default UI has no slot for that, so add it as
+    // results render.
+    observeResults() {
+      const root = this.querySelector('#site-search-ui');
+      if (!root) return;
+      new MutationObserver(() => {
+        root.querySelectorAll<HTMLElement>('.pagefind-ui__result-inner > .pagefind-ui__result-title:not([data-labelled])').forEach((title) => {
+          title.dataset.labelled = '';
+          const link = title.querySelector<HTMLAnchorElement>('a');
+          if (!link) return;
+          const label = this.label(link.getAttribute('href') || '');
+          if (!label) return;
+          const crumb = document.createElement('span');
+          crumb.className = 'ss-crumb';
+          crumb.textContent = label;
+          title.prepend(crumb);
+        });
+      }).observe(root, { childList: true, subtree: true });
+    }
+
+    label(href: string) {
+      const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+      const [slug, ...rest] = href.replace(/[#?].*$/, '').slice(base.length).split('/').filter(Boolean);
+      if (!this.slugs.includes(slug)) return '';
+      if (!rest.length) return 'Project overview';
+      if (rest[0] === 'benchmarks') return 'Benchmarks';
+      return 'Docs';
+    }
+  }
+  if (!customElements.get('site-search')) customElements.define('site-search', SiteSearch);
+</script>
