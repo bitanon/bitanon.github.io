@@ -29,33 +29,32 @@ Library repos need a token that may send events to this repo.
 1. Go to **GitHub → Settings → Developer settings → Fine-grained personal access tokens → Generate new token**.
 2. Resource owner: **bitanon**. Repository access: **Only select repositories → bitanon/bitanon.github.io**.
 3. Repository permissions: **Contents: Read and write** (required by the `dispatches` endpoint). Nothing else.
-4. Pick an expiry and note it down; the notify step fails loudly once it expires.
+4. Pick an expiry and note it down. Once it expires the notify job shows a failed step (the release itself still succeeds) and the site only updates nightly.
 5. Save it as a secret named `PORTFOLIO_DISPATCH_TOKEN`, either once as an
    **organization secret** (bitanon → Settings → Secrets and variables → Actions)
    shared with `hashlib`, `convertlib` and `cipherlib`, or in each library repo.
 
-### 3. Add the notify step to each library's release workflow
+### 3. Notify step in each library's release workflow
 
-Append this step to the job that runs `dart pub publish` in
-`.github/workflows/release.yml` (after the publish step):
+Each library's `.github/workflows/release.yml` has a `notify` job that runs
+after `publish`. It waits (up to about 10 minutes) until the pub.dev API lists
+the new version, then sends the `library-released` dispatch with
+`PORTFOLIO_DISPATCH_TOKEN`. It never fails a release: the job is
+`continue-on-error`, and if the secret is missing it only logs a warning, so
+the site catches up on the nightly build.
 
-```yaml
-      - name: Notify bitanon.dev portfolio
-        if: success()
-        continue-on-error: true # never fail a release because the site did not rebuild
-        env:
-          TOKEN: ${{ secrets.PORTFOLIO_DISPATCH_TOKEN }}
-        run: |
-          curl -fsS -X POST \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer $TOKEN" \
-            https://api.github.com/repos/bitanon/bitanon.github.io/dispatches \
-            -d '{"event_type":"library-released","client_payload":{"repo":"${{ github.repository }}","version":"${{ github.ref_name }}"}}'
+The dispatch it sends is equivalent to:
+
+```sh
+curl -fsS -X POST \
+  -H "Accept: application/vnd.github+json" \
+  -H "Authorization: Bearer $TOKEN" \
+  https://api.github.com/repos/bitanon/bitanon.github.io/dispatches \
+  -d '{"event_type":"library-released","client_payload":{"repo":"bitanon/hashlib","version":"v1.2.3"}}'
 ```
 
-pub.dev can take a minute to show a new version. If the site still shows the
-old version, the nightly build catches up; to be safe you can add `sleep 60`
-before the `curl`.
+A new library repo can copy the `notify` job unchanged, since it reads the
+package name from the repository name.
 
 ### Optional: rebuild on docs changes
 
