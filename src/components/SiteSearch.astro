@@ -1,7 +1,9 @@
 ---
 // Site-wide search in the shared header. Pagefind indexes every element marked
-// data-pagefind-body at build time: the Starlight docs mark theirs, and
-// Site.astro marks the project overview and benchmark pages. Ctrl/⌘+K opens
+// data-pagefind-body at build time: the Starlight docs mark theirs,
+// Site.astro marks the project overview and benchmark pages, and
+// src/integrations/api-docs.mjs marks the API reference's library and
+// top-level symbol pages. Ctrl/⌘+K opens
 // it on every page.
 import { projects } from '../lib/data';
 
@@ -325,7 +327,7 @@ import { projects } from '../lib/data';
           showImages: false,
           showSubResults: true,
           resetStyles: false,
-          translations: { placeholder: 'Search docs, projects and benchmarks' },
+          translations: { placeholder: 'Search docs, APIs, projects and benchmarks' },
         });
         this.observeResults();
       });
@@ -358,6 +360,8 @@ import { projects } from '../lib/data';
       if (!this.slugs.includes(slug)) return '';
       if (!rest.length) return 'Project overview';
       if (rest[0] === 'benchmarks') return 'Benchmarks';
+      // Symbol names repeat across libraries, so API hits name their project.
+      if (rest[0] === 'api') return `${slug} · API reference`;
       return 'Docs';
     }
   }

@@ -3,10 +3,11 @@
 // holds every way out of the docs (project page, benchmarks, API reference) so
 // the list below it is only docs pages, which all share this layout.
 import Default from '@astrojs/starlight/components/Sidebar.astro';
-import { hasBenchmarks, projects, url } from '../../lib/data';
+import { apiReference, hasBenchmarks, projects, url } from '../../lib/data';
 
 const id = Astro.locals.starlightRoute.id;
 const p = projects.find((x) => id === x.slug || id.startsWith(`${x.slug}/`));
+const api = p && apiReference(p);
 ---
 
 {
@@ -27,11 +28,15 @@ const p = projects.find((x) => id === x.slug || id.startsWith(`${x.slug}/`));
             Benchmarks
           </a>
         )}
-        {p.links.docs && (
-          <a href={p.links.docs} target="_blank" rel="noopener">
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3M11 4h5v5M16 4l-7 7" /></svg>
+        {api && (
+          <a href={api.href} {...(api.external ? { target: '_blank', rel: 'noopener' } : {})}>
+            {api.external ? (
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3M11 4h5v5M16 4l-7 7" /></svg>
+            ) : (
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6-4 4 4 4m6-8 4 4-4 4" /></svg>
+            )}
             API reference
-            <span class="sr-only">(opens pub.dev in a new tab)</span>
+            {api.external && <span class="sr-only">(opens pub.dev in a new tab)</span>}
           </a>
         )}
       </div>
