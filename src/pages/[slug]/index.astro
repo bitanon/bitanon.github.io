@@ -7,6 +7,7 @@ import BenchChart from '../../components/BenchChart.astro';
 import PlatformIcon from '../../components/PlatformIcon.astro';
 import {
   PLATFORM_LABELS,
+  apiReference,
   compact,
   dependsOn,
   formatDate,
@@ -23,6 +24,7 @@ export function getStaticPaths() {
 }
 
 const { project: p } = Astro.props as { project: Project };
+const api = apiReference(p);
 const deps = dependsOn(p);
 const dependents = usedBy(p);
 const docs = [
@@ -30,7 +32,7 @@ const docs = [
   ...p.guides.map((g) => ({ title: g.title, body: 'Guide from the repository docs.', href: url(`${p.slug}/${g.href}`) })),
   ...(hasBenchmarks(p) ? [{ title: 'Benchmarks', body: 'Interactive head-to-head comparison with the alternatives.', href: url(`${p.slug}/benchmarks/`) }] : []),
   ...(p.hasChangelog ? [{ title: 'Changelog', body: 'Every release and what changed.', href: url(`${p.slug}/changelog/`) }] : []),
-  ...(p.links.docs ? [{ title: 'API reference', body: 'Generated reference for every public symbol.', href: p.links.docs, external: true }] : []),
+  ...(api ? [{ title: 'API reference', body: 'Generated reference for every public symbol.', href: api.href, external: api.external }] : []),
 ];
 const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction' }).format(xs);
 const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmarks.wins / p.benchmarks.headToHead) * 100) : null;
@@ -64,7 +66,7 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
             <a href={url(`${p.slug}/guide/`)} class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl whitespace-nowrap sm:flex-none sm:gap-2 bg-fg px-3 sm:px-5 py-2.5 text-sm font-semibold text-canvas transition hover:bg-fg/85"><span class="sm:hidden">Guide</span><span class="hidden sm:inline">Read the guide</span></a>
             {hasBenchmarks(p) && <a href={url(`${p.slug}/benchmarks/`)} class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl whitespace-nowrap sm:flex-none sm:gap-2 border border-line-10 bg-fg/[0.03] px-3 sm:px-5 py-2.5 text-sm font-semibold text-fg transition hover:border-fg/25">Benchmarks</a>}
             {p.links.homepage && <a href={p.links.homepage} target="_blank" rel="noopener" class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl whitespace-nowrap sm:flex-none sm:gap-2 border border-line-10 bg-fg/[0.03] px-3 sm:px-5 py-2.5 text-sm font-semibold text-fg transition hover:border-fg/25">Website <svg viewBox="0 0 20 20" class="size-3.5 text-subtle" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3M11 4h5v5M16 4l-7 7" /></svg></a>}
-            {p.links.docs && <a href={p.links.docs} target="_blank" rel="noopener" class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl whitespace-nowrap sm:flex-none sm:gap-2 border border-line-10 bg-fg/[0.03] px-3 sm:px-5 py-2.5 text-sm font-semibold text-fg transition hover:border-fg/25"><span>API<span class="hidden sm:inline">&nbsp;reference</span></span> <svg viewBox="0 0 20 20" class="size-3.5 text-subtle" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3M11 4h5v5M16 4l-7 7" /></svg></a>}
+            {api && <a href={api.href} {...(api.external ? { target: '_blank', rel: 'noopener' } : {})} class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl whitespace-nowrap sm:flex-none sm:gap-2 border border-line-10 bg-fg/[0.03] px-3 sm:px-5 py-2.5 text-sm font-semibold text-fg transition hover:border-fg/25"><span>API<span class="hidden sm:inline">&nbsp;reference</span></span>{api.external && <svg viewBox="0 0 20 20" class="size-3.5 text-subtle" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3M11 4h5v5M16 4l-7 7" /></svg>}</a>}
           </div>
         </div>
 
