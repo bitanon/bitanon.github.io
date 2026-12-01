@@ -1,0 +1,46 @@
+---
+// Starlight's page title with the same Projects / <name> / <page> breadcrumb
+// the benchmarks page uses, so every page below a project reads the same way.
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+import { projects, url } from '../../lib/data';
+
+const { id, entry } = Astro.locals.starlightRoute;
+const p = projects.find((x) => id === x.slug || id.startsWith(`${x.slug}/`));
+const here = entry.data.sidebar?.label ?? entry.data.title;
+---
+
+{
+  p && (
+    <nav aria-label="Breadcrumb" class="crumbs">
+      <a href={url()}>Projects</a>
+      <span aria-hidden="true">/</span>
+      <a href={url(`${p.slug}/`)}>{p.name}</a>
+      <span aria-hidden="true">/</span>
+      <span class="here" aria-current="page">{here}</span>
+    </nav>
+  )
+}
+<Default />
+
+<style>
+  .crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+  .crumbs a {
+    color: var(--sl-color-gray-3);
+    text-decoration: none;
+  }
+  .crumbs a:hover {
+    color: var(--sl-color-white);
+  }
+  .crumbs span[aria-hidden] {
+    color: var(--sl-color-gray-5);
+  }
+  .here {
+    color: var(--sl-color-gray-2);
+  }
+</style>
