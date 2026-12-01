@@ -16,8 +16,6 @@ import {
   url,
 } from '../lib/data';
 
-// Most-used first; projects without download stats keep their registry order.
-const showcase = [...projects].sort((a, b) => (b.pub?.downloads30d ?? -1) - (a.pub?.downloads30d ?? -1));
 
 const totalDownloads = projects.reduce((n, p) => n + (p.pub?.downloads30d || 0), 0);
 const totalReleases = projects.reduce((n, p) => n + (p.releaseCount || 0), 0);
@@ -167,7 +165,7 @@ const principles = [
     }
 
     <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {showcase.map((p) => <ProjectCard project={p} />)}
+      {projects.map((p) => <ProjectCard project={p} />)}
 
     </div>
   </section>

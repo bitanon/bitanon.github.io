@@ -37,8 +37,22 @@
  *   overview page (names as in BENCHMARK.md). Picked automatically if omitted.
  */
 
+// Projects appear on the site in this order (cards, menus, footer).
 /** @type {Project[]} */
 export const projects = [
+  {
+    slug: 'convertlib',
+    name: 'convertlib',
+    repo: 'bitanon/convertlib',
+    kind: 'library',
+    languages: ['Dart'],
+    tags: ['Encoding'],
+    collection: 'dart-security',
+    category: 'Codecs',
+    tagline: 'Fast, error-resilient, zero-dependency codecs for Dart.',
+    accent: '#f5a524',
+    glyph: '01',
+  },
   {
     slug: 'hashlib',
     name: 'hashlib',
@@ -53,19 +67,6 @@ export const projects = [
     accent: '#17c964',
     glyph: '#',
     featuredBenchmarks: ['MD5', 'SHA-1', 'SHA-256', 'SHA-512', 'SHA3-256', 'BLAKE-2b'],
-  },
-  {
-    slug: 'convertlib',
-    name: 'convertlib',
-    repo: 'bitanon/convertlib',
-    kind: 'library',
-    languages: ['Dart'],
-    tags: ['Encoding'],
-    collection: 'dart-security',
-    category: 'Codecs',
-    tagline: 'Fast, error-resilient, zero-dependency codecs for Dart.',
-    accent: '#f5a524',
-    glyph: '01',
   },
   {
     slug: 'cipherlib',
