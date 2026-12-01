@@ -22,10 +22,13 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
     <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top_left,black_20%,transparent_70%)]"></div>
     <div class="pointer-events-none absolute -top-48 -left-32 h-[32rem] w-[44rem] rounded-full glow [--o:0.25] blur-3xl" style={`background: radial-gradient(closest-side, ${p.accent}, transparent)`}></div>
     <div class="relative mx-auto max-w-6xl px-4 pt-14 sm:px-6 lg:pt-20">
-      <a href={url(`${p.slug}/`)} class="group inline-flex items-center gap-2 rounded-lg border border-fg/10 bg-fg/[0.03] py-1.5 pr-3.5 pl-2.5 text-sm font-medium text-body transition hover:border-fg/25 hover:text-fg">
-        <svg viewBox="0 0 20 20" class="size-4 transition group-hover:-translate-x-0.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4m5-5-5 5 5 5" /></svg>
-        Back to {p.name}
-      </a>
+      <nav aria-label="Breadcrumb" class="text-sm text-subtle">
+        <a href={url()} class="hover:text-fg">Projects</a>
+        <span class="mx-2 text-faint">/</span>
+        <a href={url(`${p.slug}/`)} class="hover:text-fg">{p.name}</a>
+        <span class="mx-2 text-faint">/</span>
+        <span class="text-body">Benchmarks</span>
+      </nav>
       <div class="rise mt-8 grid grid-cols-1 items-end gap-10 pb-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div>
           <div class="flex items-center gap-4">
