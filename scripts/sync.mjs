@@ -581,6 +581,8 @@ async function syncProject(project) {
       homepage: project.homepage ?? null,
       registry: onPub ? `https://pub.dev/packages/${pkg}` : null,
       docs: onPub ? `https://pub.dev/documentation/${pkg}/latest/` : null,
+      // Hosted copy at /<slug>/api/, set by scripts/apidocs.mjs once generated.
+      api: null,
     },
     releaseCount: changes.filter((c) => /^\d/.test(c.version)).length,
     pubPackage: pkg,

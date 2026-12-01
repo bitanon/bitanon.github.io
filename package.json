@@ -10,11 +10,13 @@
   "scripts": {
     "sync": "node scripts/sync.mjs",
     "dev": "npm run sync && astro dev",
-    "build": "npm run sync && astro build",
+    "apidocs": "node scripts/apidocs.mjs",
+    "build": "npm run sync && npm run apidocs && astro build",
     "preview": "astro preview",
     "astro": "astro"
   },
   "dependencies": {
+    "@astrojs/sitemap": "^3.7.7",
     "@astrojs/starlight": "^0.43.2",
     "@astrojs/starlight-tailwind": "^5.0.0",
     "@fontsource-variable/inter": "^5.3.0",
