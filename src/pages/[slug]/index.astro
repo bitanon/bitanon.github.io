@@ -38,7 +38,7 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
 
 <Site title={p.name} description={p.description} accent={p.accent}>
   <!-- Hero -->
-  <section class="relative overflow-hidden border-b border-fg/[0.06]">
+  <section class="relative overflow-hidden border-b border-line-6">
     <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top_left,black_20%,transparent_70%)]"></div>
     <div class="pointer-events-none absolute -top-48 -left-32 h-[32rem] w-[44rem] rounded-full glow [--o:0.25] blur-3xl" style={`background: radial-gradient(closest-side, ${p.accent}, transparent)`}></div>
 
@@ -62,9 +62,9 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
           <div class="prose-site mt-4 max-w-2xl text-muted" set:html={p.introHtml} />
           <div class="mt-8 flex gap-2 sm:flex-wrap sm:gap-3">
             <a href={url(`${p.slug}/guide/`)} class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl whitespace-nowrap sm:flex-none sm:gap-2 bg-fg px-3 sm:px-5 py-2.5 text-sm font-semibold text-canvas transition hover:bg-fg/85"><span class="sm:hidden">Guide</span><span class="hidden sm:inline">Read the guide</span></a>
-            {hasBenchmarks(p) && <a href={url(`${p.slug}/benchmarks/`)} class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl whitespace-nowrap sm:flex-none sm:gap-2 border border-fg/10 bg-fg/[0.03] px-3 sm:px-5 py-2.5 text-sm font-semibold text-fg transition hover:border-fg/25">Benchmarks</a>}
-            {p.links.homepage && <a href={p.links.homepage} target="_blank" rel="noopener" class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl whitespace-nowrap sm:flex-none sm:gap-2 border border-fg/10 bg-fg/[0.03] px-3 sm:px-5 py-2.5 text-sm font-semibold text-fg transition hover:border-fg/25">Website <svg viewBox="0 0 20 20" class="size-3.5 text-subtle" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3M11 4h5v5M16 4l-7 7" /></svg></a>}
-            {p.links.docs && <a href={p.links.docs} target="_blank" rel="noopener" class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl whitespace-nowrap sm:flex-none sm:gap-2 border border-fg/10 bg-fg/[0.03] px-3 sm:px-5 py-2.5 text-sm font-semibold text-fg transition hover:border-fg/25"><span>API<span class="hidden sm:inline">&nbsp;reference</span></span> <svg viewBox="0 0 20 20" class="size-3.5 text-subtle" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3M11 4h5v5M16 4l-7 7" /></svg></a>}
+            {hasBenchmarks(p) && <a href={url(`${p.slug}/benchmarks/`)} class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl whitespace-nowrap sm:flex-none sm:gap-2 border border-line-10 bg-fg/[0.03] px-3 sm:px-5 py-2.5 text-sm font-semibold text-fg transition hover:border-fg/25">Benchmarks</a>}
+            {p.links.homepage && <a href={p.links.homepage} target="_blank" rel="noopener" class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl whitespace-nowrap sm:flex-none sm:gap-2 border border-line-10 bg-fg/[0.03] px-3 sm:px-5 py-2.5 text-sm font-semibold text-fg transition hover:border-fg/25">Website <svg viewBox="0 0 20 20" class="size-3.5 text-subtle" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3M11 4h5v5M16 4l-7 7" /></svg></a>}
+            {p.links.docs && <a href={p.links.docs} target="_blank" rel="noopener" class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl whitespace-nowrap sm:flex-none sm:gap-2 border border-line-10 bg-fg/[0.03] px-3 sm:px-5 py-2.5 text-sm font-semibold text-fg transition hover:border-fg/25"><span>API<span class="hidden sm:inline">&nbsp;reference</span></span> <svg viewBox="0 0 20 20" class="size-3.5 text-subtle" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3M11 4h5v5M16 4l-7 7" /></svg></a>}
           </div>
         </div>
 
@@ -76,7 +76,7 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
           </div>
           {p.published && <p class="mt-1 text-xs text-subtle">Published {formatDate(p.published)} · {timeAgo(p.published)}</p>}
           {p.install && <div class="mt-5"><CopyCommand command={p.install} /></div>}
-          {p.pub && (<dl class="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 border-t border-fg/[0.06] pt-6">
+          {p.pub && (<dl class="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 border-t border-line-6 pt-6">
             <div>
               <dt class="text-xs text-subtle">pub points</dt>
               <dd class="mt-1 text-xl font-semibold text-fg tabular-nums">{p.pub.points}<span class="text-sm font-normal text-subtle">/{p.pub.maxPoints}</span></dd>
@@ -94,14 +94,14 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
               <dd class="mt-1 text-xl font-semibold text-fg tabular-nums">{p.github.stars != null ? compact(p.github.stars) : p.sdk?.split(' ')[0]}</dd>
             </div>
           </dl>)}
-          {p.platforms.length > 0 && (<div class="mt-6 border-t border-fg/[0.06] pt-5">
+          {p.platforms.length > 0 && (<div class="mt-6 border-t border-line-6 pt-5">
             <p class="text-xs text-subtle">Runs on</p>
             <ul class="mt-2.5 flex flex-wrap gap-1.5">
-              {p.platforms.map((pl) => <li class="inline-flex items-center gap-1.5 rounded-md border border-fg/[0.08] px-2 py-0.5 text-xs text-body"><PlatformIcon platform={pl} class="size-3.5 shrink-0 text-muted" />{PLATFORM_LABELS[pl] ?? pl}</li>)}
-              {p.pub?.wasm && <li class="inline-flex items-center gap-1.5 rounded-md border border-fg/[0.08] px-2 py-0.5 text-xs text-body"><PlatformIcon platform="wasm" class="size-3.5 shrink-0 text-muted" />Wasm</li>}
+              {p.platforms.map((pl) => <li class="inline-flex items-center gap-1.5 rounded-md border border-line-8 px-2 py-0.5 text-xs text-body"><PlatformIcon platform={pl} class="size-3.5 shrink-0 text-muted" />{PLATFORM_LABELS[pl] ?? pl}</li>)}
+              {p.pub?.wasm && <li class="inline-flex items-center gap-1.5 rounded-md border border-line-8 px-2 py-0.5 text-xs text-body"><PlatformIcon platform="wasm" class="size-3.5 shrink-0 text-muted" />Wasm</li>}
             </ul>
           </div>)}
-          <a href={p.github.url} class="group mt-6 flex items-center gap-3 border-t border-fg/[0.06] pt-5 text-sm text-body transition hover:text-fg">
+          <a href={p.github.url} class="group mt-6 flex items-center gap-3 border-t border-line-6 pt-5 text-sm text-body transition hover:text-fg">
             <svg viewBox="0 0 24 24" class="size-5 shrink-0" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z" /></svg>
             <span class="min-w-0 flex-1 truncate font-mono text-xs">{p.github.url.replace('https://github.com/', '')}</span>
             <span class="text-faint transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true">↗</span>
@@ -141,8 +141,8 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
             <p class="mt-4 leading-relaxed text-muted">Install it, import it, and you are ready. This example comes straight from the README on the repository’s default branch, so it never drifts from the docs.</p>
             <a href={url(`${p.slug}/guide/`)} class="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-fg hover:underline">More recipes in the guide <span aria-hidden="true">→</span></a>
           </div>
-          <div class="overflow-hidden rounded-2xl border border-fg/10 bg-surface text-[0.82rem] shadow-xl shadow-shade/40">
-            <div class="border-b border-fg/[0.06] px-4 py-2.5 font-mono text-xs text-subtle">{p.quickstartLang === 'dart' ? 'main.dart' : 'example'}</div>
+          <div class="overflow-hidden rounded-2xl border border-line-10 bg-surface text-[0.82rem] shadow-xl shadow-shade/40">
+            <div class="border-b border-line-6 px-4 py-2.5 font-mono text-xs text-subtle">{p.quickstartLang === 'dart' ? 'main.dart' : 'example'}</div>
             <Code code={p.quickstart} lang={p.quickstartLang as any} themes={{ light: 'github-light-default', dark: 'github-dark-default' }} defaultColor={false} class="!m-0 !bg-transparent p-5 leading-relaxed" />
           </div>
         </section>
@@ -209,7 +209,7 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
       }
       <div class="card p-7">
         <h2 class="text-xl font-semibold tracking-tight text-fg">Documentation</h2>
-        <ul class="mt-5 divide-y divide-fg/[0.06]">
+        <ul class="mt-5 divide-y divide-line-6">
           {
             docs.map((d) => (
               <li>
@@ -234,7 +234,7 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
           <h2 class="text-2xl font-semibold tracking-tight text-fg">Part of the family</h2>
           <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[...deps.map((d) => ({ d, rel: 'Built on' })), ...dependents.map((d) => ({ d, rel: 'Used by' }))].map(({ d, rel }) => (
-              <a href={url(`${d.slug}/`)} class="card group flex items-center gap-4 p-5 transition hover:border-fg/15">
+              <a href={url(`${d.slug}/`)} class="card group flex items-center gap-4 p-5 transition hover:border-line-15">
                 <ProjectMark glyph={d.glyph} accent={d.accent} size="sm" />
                 <div class="min-w-0">
                   <p class="text-xs text-subtle">{rel}</p>
