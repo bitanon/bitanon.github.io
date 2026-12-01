@@ -13,6 +13,7 @@ const { command, prompt = '$' } = Astro.props;
     <svg class="copy-icon size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>
     <svg class="done-icon hidden size-4 text-emerald-600 dark:text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>
   </button>
+  <span class="copy-status sr-only" role="status"></span>
 </div>
 
 <script>
@@ -23,11 +24,14 @@ const { command, prompt = '$' } = Astro.props;
       } catch {
         return;
       }
+      const status = btn.parentElement?.querySelector('.copy-status');
+      if (status) status.textContent = 'Copied to clipboard';
       btn.querySelector('.copy-icon')?.classList.add('hidden');
       btn.querySelector('.done-icon')?.classList.remove('hidden');
       setTimeout(() => {
         btn.querySelector('.copy-icon')?.classList.remove('hidden');
         btn.querySelector('.done-icon')?.classList.add('hidden');
+        if (status) status.textContent = '';
       }, 1500);
     });
   });
