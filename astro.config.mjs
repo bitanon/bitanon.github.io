@@ -1,7 +1,9 @@
 // @ts-check
 import { defineConfig, fontProviders } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
 import tailwindcss from '@tailwindcss/vite';
+import apiDocs from './src/integrations/api-docs.mjs';
 import { projects, site } from './projects.config.mjs';
 
 // Served from GitHub Pages on the custom domain https://bitanon.dev/ (see
@@ -48,6 +50,8 @@ export default defineConfig({
   base: BASE_PATH,
   trailingSlash: 'always',
   integrations: [
+    // Before Starlight, so the API pages exist when Starlight builds the search index.
+    apiDocs(),
     starlight({
       title: site.title,
       description: site.description,
@@ -78,6 +82,9 @@ export default defineConfig({
       sidebar: projects.map((p) => ({ label: p.name, items: [{ autogenerate: { directory: p.slug } }] })),
       routeMiddleware: './src/route-data.ts',
     }),
+    // Starlight adds this itself unless it is listed; listed here to leave out
+    // the API shell pages, which only exist during the build.
+    sitemap({ filter: (page) => !page.includes('/api-shell/') }),
   ],
   vite: {
     plugins: [tailwindcss()],

@@ -1,0 +1,122 @@
+// @ts-check
+// Serves each project's `dart doc` output (generated into .cache/apidocs/ by
+// scripts/apidocs.mjs) at /<slug>/api/, dressed as part of the site.
+//
+// After the build it copies the pages into dist/ and rewrites each one:
+// - the site header, theme script, fonts and API theme (rendered once per
+//   project by src/pages/api-shell/[slug].astro, then removed) go in;
+// - dartdoc's Google Fonts, favicon and zoom-blocking viewport come out;
+// - the breadcrumbs start at the project, and an "Also on pub.dev" link
+//   points at the same page there;
+// - the README's badge rows are dropped from the index page, as in the guide;
+// - the canonical URL is pub.dev's copy, which stays the primary one;
+// - library and top-level symbol pages are marked for the site search.
+//
+// Must be listed before Starlight in astro.config.mjs: integrations run their
+// build:done hooks in order, and Starlight's builds the search index.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const cacheDir = path.join(root, '.cache', 'apidocs');
+const dataFile = path.join(root, 'src', 'data', 'generated', 'projects.json');
+
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** Recursively lists files under `dir`, relative to it, with `/` separators. */
+function walk(dir, prefix = '') {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const rel = prefix ? `${prefix}/${e.name}` : e.name;
+    return e.isDirectory() ? walk(path.join(dir, e.name), rel) : [rel];
+  });
+}
+
+/** Splits the rendered shell page into what goes in <head> and atop <body>. */
+function readShell(file) {
+  const html = fs.readFileSync(file, 'utf8');
+  const head = /<head>([\s\S]*?)<\/head>/.exec(html)?.[1];
+  const body = /<body[^>]*>([\s\S]*?)<\/body>/.exec(html)?.[1];
+  if (head == null || body == null) throw new Error(`api-docs: could not parse ${file}`);
+  return { head: head.replace(/<meta charset="utf-8"\s*\/?>/i, '').replace(/<title>[\s\S]*?<\/title>/, ''), body };
+}
+
+/** Pages worth a search result: the library pages and top-level symbols. Members are found through their class page. */
+const searchable = (rel) => /^[^/]+\/[^/]+\.html$/.test(rel) && !/-sidebar\.html$/.test(rel) && !/^[^/]+\/__/.test(rel);
+
+/**
+ * A README paragraph that holds only linked badge images (and arrows between
+ * them), plus a "…is part of a family:" lead-in right before it. The guide
+ * drops the same (cleanPreamble in scripts/sync.mjs).
+ */
+const badgeRow = /(?:<p>(?:(?!<\/?p\b)[\s\S])*:<\/p>\s*)?<p[^>]*>(?:\s*(?:<a [^>]*>\s*<img [^>]*>\s*<\/a>|→|&rarr;))+\s*<\/p>\s*/g;
+
+function rewrite(html, rel, { project, base, shell }) {
+  const up = '../'.repeat(rel.split('/').length - 1);
+  const isRoot = rel === 'index.html';
+  const pubUrl = `https://pub.dev/documentation/${project.pubPackage}/latest/${rel.replace(/(^|\/)index\.html$/, '$1')}`;
+  const projectUrl = `${base}${project.slug}/`;
+  const crumbs = isRoot
+    ? `<li><a href="${projectUrl}">${esc(project.name)}</a></li><li class="self-crumb">API reference</li>`
+    : `<li><a href="${projectUrl}">${esc(project.name)}</a></li><li><a href="${up}index.html">API</a></li>`;
+
+  return (
+    html
+      // Our fonts and favicon replace dartdoc's. Material Symbols stays: dartdoc draws its icons with it.
+      .replace(/\s*<link href="https:\/\/fonts\.googleapis\.com\/css2\?family=Roboto[^>]*>/g, '')
+      .replace(/\s*<link rel="icon"[^>]*>/g, '')
+      .replace(/\s*<meta name="viewport"[^>]*>/g, '')
+      .replace(/<title>([\s\S]*?)<\/title>/, (m, t) => {
+        const name = t.replace(/\s+-\s+Dart API( docs)?$/, '').trim();
+        return `<title>${isRoot ? `API reference · ${esc(project.name)}` : `${name} · ${esc(project.name)} API`} · Bitanon</title>`;
+      })
+      .replace('</head>', `<link rel="canonical" href="${pubUrl}">\n${shell.head}\n</head>`)
+      .replace(/<body([^>]*)>/, (m, attrs) => `<body${attrs}>\n${shell.body}`)
+      // The first crumb is dartdoc's package link (GitHub on the index page).
+      .replace(/(<ol class="breadcrumbs[^"]*"[^>]*>\s*)<li>[\s\S]*?<\/li>/g, `$1${crumbs}`)
+      .replace(
+        /(<button class="toggle" id="theme-button")/,
+        `<a class="api-pub" href="${pubUrl}" rel="noopener">Also on pub.dev<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3M11 4h5v5M16 4l-7 7"/></svg></a>\n  $1`,
+      )
+      // The index page is the README; its badge rows are noise here.
+      .replace(badgeRow, (m) => (isRoot ? '' : m))
+      .replace(/<div\s+id="dartdoc-main-content"/, (m) => (searchable(rel) ? `${m} data-pagefind-body` : m))
+  );
+}
+
+/** @returns {import('astro').AstroIntegration} */
+export default function apiDocs() {
+  let base = '/';
+  return {
+    name: 'bitanon:api-docs',
+    hooks: {
+      'astro:config:done': ({ config }) => {
+        base = config.base.replace(/\/?$/, '/');
+      },
+      'astro:build:done': ({ dir, logger }) => {
+        const dist = fileURLToPath(dir);
+        const shellDir = path.join(dist, 'api-shell');
+        const { projects } = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
+        for (const project of projects.filter((p) => p.links.api)) {
+          const src = path.join(cacheDir, project.slug);
+          const shell = readShell(path.join(shellDir, project.slug, 'index.html'));
+          const dest = path.join(dist, project.slug, 'api');
+          let pages = 0;
+          for (const rel of walk(src)) {
+            if (rel === '.stamp') continue;
+            const to = path.join(dest, rel);
+            fs.mkdirSync(path.dirname(to), { recursive: true });
+            // Sidebar fragments are injected into pages by dartdoc's script, so they stay as they are.
+            if (rel.endsWith('.html') && !rel.endsWith('-sidebar.html')) {
+              fs.writeFileSync(to, rewrite(fs.readFileSync(path.join(src, rel), 'utf8'), rel, { project, base, shell }));
+              pages++;
+            } else fs.copyFileSync(path.join(src, rel), to);
+          }
+          logger.info(`${project.slug}: ${pages} API pages at ${base}${project.slug}/api/`);
+        }
+        fs.rmSync(shellDir, { recursive: true, force: true });
+      },
+    },
+  };
+}
