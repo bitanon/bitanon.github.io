@@ -42,21 +42,23 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
             Every algorithm that {listFmt(b.competitors.map((c) => c.name))} also {b.competitors.length === 1 ? 'implements' : 'implement'}, measured head to head. Filter by category, algorithm and input size, and switch between log and linear scales.
           </p>
         </div>
-        <dl class="card grid grid-cols-3 gap-2 p-5">
-          <div>
-            <dt class="text-[0.7rem] text-subtle">Won (all sizes)</dt>
-            <dd class="mt-0.5 text-2xl font-semibold text-fg tabular-nums">{summary.wins}<span class="text-sm text-subtle">/{summary.headToHead}</span></dd>
-          </div>
-          <div>
-            <dt class="text-[0.7rem] text-subtle">Median</dt>
-            <dd class="mt-0.5 text-2xl font-semibold tabular-nums text-accent" style={`--accent:${p.accent}`}>{fmtX(summary.median)}</dd>
-          </div>
-          <div>
-            <dt class="text-[0.7rem] text-subtle">Best</dt>
-            <dd class="mt-0.5 text-2xl font-semibold text-fg tabular-nums">{fmtX(summary.max)}</dd>
-          </div>
-          <p class="col-span-3 mt-1 text-[0.7rem] text-subtle">Speed vs. the fastest alternative at the largest input, over {summary.compared} algorithms</p>
-        </dl>
+        <div class="card p-5">
+          <dl class="grid grid-cols-3 gap-2">
+            <div>
+              <dt class="text-[0.7rem] text-subtle">Won (all sizes)</dt>
+              <dd class="mt-0.5 text-2xl font-semibold text-fg tabular-nums">{summary.wins}<span class="text-sm text-subtle">/{summary.headToHead}</span></dd>
+            </div>
+            <div>
+              <dt class="text-[0.7rem] text-subtle">Median</dt>
+              <dd class="mt-0.5 text-2xl font-semibold tabular-nums text-accent" style={`--accent:${p.accent}`}>{fmtX(summary.median)}</dd>
+            </div>
+            <div>
+              <dt class="text-[0.7rem] text-subtle">Best</dt>
+              <dd class="mt-0.5 text-2xl font-semibold text-fg tabular-nums">{fmtX(summary.max)}</dd>
+            </div>
+          </dl>
+          <p class="mt-3 text-[0.7rem] text-subtle">Speed vs. the fastest alternative at the largest input, over {summary.compared} algorithms</p>
+        </div>
       </div>
     </div>
   </section>
@@ -93,6 +95,7 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
   </div>
 
   <div class="mx-auto max-w-6xl px-4 sm:px-6">
+    <h2 class="sr-only">Results</h2>
     <p id="b-count" class="pt-8 text-sm text-subtle" aria-live="polite"></p>
     <div id="b-results" class="space-y-6 pt-4"></div>
     <p id="b-empty" data-pagefind-ignore class="hidden py-24 text-center text-subtle">No benchmarks match these filters.</p>

@@ -91,6 +91,11 @@ const p = projects.find((x) => id === x.slug || id.startsWith(`${x.slug}/`));
     white-space: nowrap;
     transition: color 0.15s;
   }
+  /* gray-3 drops just under 4.5:1 on the accent-tinted card in light mode. */
+  :global([data-theme='light']) .meta,
+  :global([data-theme='light']) .go {
+    color: var(--sl-color-gray-2);
+  }
   .project-head:hover .go {
     color: var(--sl-color-white);
   }
