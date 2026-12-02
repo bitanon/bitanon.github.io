@@ -58,17 +58,9 @@
       <span data-copy-from="totp-code" data-copy-label="code"></span>
     </div>
   </div>
-  <div class="-mt-2 grid gap-2" data-otp="totp">
-    <div class="flex flex-wrap items-center gap-3">
-      <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" id="totp-check">Check my clock</button>
-      <p class="text-sm text-muted" id="totp-clock" aria-live="polite">Codes use your device clock.</p>
-    </div>
-    <label class="flex w-fit items-center gap-2 text-sm text-body" id="totp-fix-row" hidden>
-      <input type="checkbox" id="totp-fix" />
-      <span>Use bitanon.dev time instead</span>
-    </label>
-    <p class="tb-hint">The check asks bitanon.dev for the current time. Your secret is not sent.</p>
-  </div>
+  <p class="tb-hint -mt-3" data-otp="totp">
+    Time:{' '}<span id="totp-now" class="font-mono text-body tabular-nums"></span>{' '}<span id="totp-source">(device clock)</span>{' '}<span id="totp-skew"></span>
+  </p>
 </div>
 
 <script>
@@ -80,42 +72,33 @@
   const ring = $(root, '#totp-ring');
   let busy = false;
 
-  // Device clock correction, measured from bitanon.dev's Date header.
+  // Codes use bitanon.dev's time when it can be read (the Date header of a
+  // no-cache request to this site), and the device clock otherwise. Device
+  // clocks are often off by more than a TOTP period.
   let offset = 0;
-  const fix = $<HTMLInputElement>(root, '#totp-fix');
-  const clockText = $(root, '#totp-clock');
+  const now = () => Date.now() + offset;
   const describe = (ms: number) => {
     const s = Math.round(Math.abs(ms) / 1000);
     const parts = [Math.floor(s / 3600) && `${Math.floor(s / 3600)} h`, Math.floor((s % 3600) / 60) && `${Math.floor((s % 3600) / 60)} min`, s % 60 && `${s % 60} s`];
     return parts.filter(Boolean).join(' ');
   };
-  const checkClock = async () => {
-    const btn = $<HTMLButtonElement>(root, '#totp-check');
-    btn.disabled = true;
-    clockText.textContent = 'Checking…';
+  const syncClock = async () => {
     try {
-      // The Date header has whole-second precision; take the middle of that
-      // second and of the round trip. Good to about a second.
+      // The header has whole-second precision; take the middle of that second
+      // and of the round trip. Good to about a second.
       const t0 = Date.now();
-      const res = await fetch(`${location.origin}${import.meta.env.BASE_URL}?clock=${t0}`, { method: 'HEAD', cache: 'no-store' });
+      const res = await fetch(`${location.origin}${import.meta.env.BASE_URL}?clock=${t0}`, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(5000) });
       const t1 = Date.now();
-      const date = res.headers.get('Date');
-      if (!date || Number.isNaN(Date.parse(date))) throw new Error('no date');
-      offset = Date.parse(date) + 500 - (t0 + t1) / 2;
-      const off = Math.abs(offset) >= 2000;
-      clockText.textContent = off
-        ? `Your clock is ${describe(offset)} ${offset > 0 ? 'slow' : 'fast'}.`
-        : 'Your clock is right, to within a second or two.';
-      $(root, '#totp-fix-row').hidden = !off;
-      if (!off) fix.checked = false;
+      const date = Date.parse(res.headers.get('Date') ?? '');
+      if (Number.isNaN(date)) return;
+      offset = date + 500 - (t0 + t1) / 2;
+      $(root, '#totp-source').textContent = '(bitanon.dev time)';
+      $(root, '#totp-skew').textContent = Math.abs(offset) >= 2000 ? `Your device clock is ${describe(offset)} ${offset > 0 ? 'slow' : 'fast'}.` : '';
+      void tick();
     } catch {
-      clockText.textContent = 'Couldn’t reach bitanon.dev. Codes use your device clock.';
+      // Offline, slow or blocked: keep using the device clock.
     }
-    btn.disabled = false;
-    void tick();
   };
-  $(root, '#totp-check').addEventListener('click', checkClock);
-  fix.addEventListener('change', () => void tick());
 
   const kind = () => radio(root, 'otp-kind');
   const hotp = async () => {
@@ -136,7 +119,7 @@
     if (kind() !== 'totp') return void (await hotp());
     if (busy || document.hidden) return;
     busy = true;
-    const r = await call('totp', { secret: v('totp-secret'), algorithm: v('totp-algorithm'), digits: Number(v('totp-digits')), period: v('totp-period'), ...(fix.checked ? { time: (Date.now() + offset) / 1000 } : {}) });
+    const r = await call('totp', { secret: v('totp-secret'), algorithm: v('totp-algorithm'), digits: Number(v('totp-digits')), period: v('totp-period'), time: now() / 1000 });
     busy = false;
     showError($(root, '#totp-error'), r.ok ? null : r.error);
     $(root, '#totp-card').hidden = !r.ok;
@@ -145,6 +128,7 @@
     $(root, '#totp-code').textContent = code;
     ring.setAttribute('stroke-dashoffset', String(94.25 * (1 - r.remaining / r.period)));
     $(root, '#totp-left').textContent = `${Math.ceil(r.remaining)} s left`;
+    $(root, '#totp-now').textContent = new Date(now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   };
 
   for (const id of ['totp-secret', 'totp-period']) $(root, `#${id}`).addEventListener('input', tick);
@@ -155,5 +139,6 @@
     void tick();
   });
   void tick();
+  void syncClock();
   setInterval(() => kind() === 'totp' && tick(), 1000);
 </script>
