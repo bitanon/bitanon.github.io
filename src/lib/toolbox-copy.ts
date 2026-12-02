@@ -367,7 +367,7 @@ export const toolCopy: Record<string, ToolCopy> = {
       },
       {
         q: 'Why doesn’t my code match?',
-        a: 'Check that your device clock is correct, since codes depend on the time, and that the hash, digits and period match what the service uses.',
+        a: 'Codes depend on the time, so first press “Check my clock”. It compares your device clock with bitanon.dev, and if they differ by more than a couple of seconds you can use the corrected time. Then check that the hash, digits and period match what the service uses.',
       },
       LOCAL,
     ],
