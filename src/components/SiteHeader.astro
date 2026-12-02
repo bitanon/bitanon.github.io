@@ -55,10 +55,10 @@ const Tag = docs ? 'div' : 'header';
         <a href={url('#projects')} class="sh-all">All projects <span aria-hidden="true">→</span></a>
       </div>
     </details>
+    <a href={url('toolbox/')} class:list={['sh-link sh-wide', { 'is-current': current.includes('/toolbox/') }]} aria-current={current.includes('/toolbox/') ? 'page' : undefined}>Toolbox</a>
 
     <div class="sh-right">
       <SiteSearch />
-      <a href={url('toolbox/')} class="sh-link sh-wide" aria-current={current.includes('/toolbox/') ? 'page' : undefined}>Toolbox</a>
       <a href={site.pubPublisher} class="sh-link sh-wide">pub.dev</a>
       <ThemeToggle />
       <a href={site.github} aria-label="Bitanon on GitHub" class="sh-icon">
