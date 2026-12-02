@@ -5,6 +5,7 @@ import logo from '../assets/logo.png';
 import ThemeScript from '../components/ThemeScript.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import { generatedAt, projects, site, url, formatDate } from '../lib/data';
+import type { JsonLd } from '../lib/schema';
 import { OG_HEIGHT, OG_WIDTH, ogImagePath, ogKey, siteCards } from '../lib/og';
 
 interface Props {
@@ -13,8 +14,10 @@ interface Props {
   accent?: string;
   /** Include the page in site search, under this result title. */
   searchTitle?: string;
+  /** schema.org structured data (see src/lib/schema.ts). */
+  jsonLd?: JsonLd;
 }
-const { title, description = site.description, accent = '#7c6cff', searchTitle } = Astro.props;
+const { title, description = site.description, accent = '#7c6cff', searchTitle, jsonLd } = Astro.props;
 // The home page tab shows the brand name alone.
 const fullTitle = title ? `${title} · ${site.title}` : site.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -56,6 +59,7 @@ const ogImage = new URL(url(ogImagePath(key in siteCards() ? key : 'index')), As
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:image:alt" content={fullTitle} />
     <meta name="generator" content={Astro.generator} />
+    {jsonLd && <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />}
   </head>
   <body class="min-h-screen">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-fg focus:px-3 focus:py-2 focus:text-canvas">Skip to content</a>
