@@ -55,6 +55,8 @@ export default defineConfig({
     starlight({
       title: site.title,
       description: site.description,
+      // Same separator as the custom pages ("hashlib guide · Bitanon").
+      titleDelimiter: '·',
       logo: { src: './src/assets/logo.png', alt: 'Bitanon' },
       favicon: '/favicon.png',
       head: [{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: `${BASE_PATH.replace(/\/$/, '')}/apple-touch-icon.png` } }],
