@@ -4,6 +4,7 @@ import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
 import tailwindcss from '@tailwindcss/vite';
 import apiDocs from './src/integrations/api-docs.mjs';
+import externalLinks from './src/integrations/external-links.mjs';
 import { projects, site } from './projects.config.mjs';
 
 // Served from GitHub Pages on the custom domain https://bitanon.dev/ (see
@@ -87,6 +88,8 @@ export default defineConfig({
     // Starlight adds this itself unless it is listed; listed here to leave out
     // the API shell pages, which only exist during the build.
     sitemap({ filter: (page) => !page.includes('/api-shell/') }),
+    // Last, so it also sees the API pages copied in by apiDocs.
+    externalLinks(),
   ],
   vite: {
     plugins: [tailwindcss()],
