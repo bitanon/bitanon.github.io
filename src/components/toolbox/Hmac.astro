@@ -1,4 +1,5 @@
 ---
+// HMAC with any cryptographic hash, or BLAKE2 in its own keyed mode.
 const algorithms = [
   ['sha256', 'SHA-256'],
   ['sha512', 'SHA-512'],
@@ -13,6 +14,16 @@ const algorithms = [
   ['sha1', 'SHA-1'],
   ['md5', 'MD5'],
 ];
+const blake2 = [
+  ['blake2b:512', 'BLAKE2b-512'],
+  ['blake2b:384', 'BLAKE2b-384'],
+  ['blake2b:256', 'BLAKE2b-256'],
+  ['blake2b:160', 'BLAKE2b-160'],
+  ['blake2s:256', 'BLAKE2s-256'],
+  ['blake2s:224', 'BLAKE2s-224'],
+  ['blake2s:160', 'BLAKE2s-160'],
+  ['blake2s:128', 'BLAKE2s-128'],
+];
 const formats = [
   ['text', 'Text'],
   ['hex', 'Hex'],
@@ -21,10 +32,15 @@ const formats = [
 ---
 
 <div id="tb-hmac" class="grid gap-5">
+  <div class="tb-seg w-fit" role="radiogroup" aria-label="Kind">
+    <label><input type="radio" name="hmac-kind" value="hmac" checked /><span>HMAC</span></label>
+    <label><input type="radio" name="hmac-kind" value="blake2" /><span>Keyed BLAKE2</span></label>
+  </div>
   <div class="grid gap-4 sm:grid-cols-[1fr_auto]">
     <div>
       <label for="hmac-key" class="tb-label">Secret key</label>
       <input id="hmac-key" class="tb-input tb-mono" value="key" spellcheck="false" autocomplete="off" />
+      <p class="tb-hint" id="hmac-key-hint" hidden>1 to 64 bytes for BLAKE2b, 1 to 32 for BLAKE2s.</p>
     </div>
     <div>
       <label for="hmac-key-format" class="tb-label">Key as</label>
@@ -39,9 +55,13 @@ const formats = [
     <textarea id="hmac-message" class="tb-textarea" rows="4" spellcheck="false">The quick brown fox jumps over the lazy dog</textarea>
   </div>
   <div class="flex flex-wrap items-end gap-4">
-    <div>
+    <div data-kind="hmac">
       <label for="hmac-algorithm" class="tb-label">Hash</label>
       <select id="hmac-algorithm" class="tb-select w-auto">{algorithms.map(([v, l]) => <option value={v}>{l}</option>)}</select>
+    </div>
+    <div data-kind="blake2" hidden>
+      <label for="hmac-blake2" class="tb-label">BLAKE2</label>
+      <select id="hmac-blake2" class="tb-select w-auto">{blake2.map(([v, l]) => <option value={v}>{l}</option>)}</select>
     </div>
     <div class="tb-seg" role="radiogroup" aria-label="Output format">
       <label><input type="radio" name="hmac-out" value="hex" checked /><span>hex</span></label>
@@ -58,22 +78,30 @@ const formats = [
 
   const root = document.getElementById('tb-hmac')!;
   const v = (id: string) => $<HTMLInputElement>(root, `#${id}`).value;
+  const kind = () => radio(root, 'hmac-kind');
   const fresh = latest();
   const update = live(async () => {
     const isLatest = fresh();
-    const r = await call('hmac', {
+    const common = {
       key: v('hmac-key'),
       keyFormat: v('hmac-key-format'),
       message: v('hmac-message'),
       messageFormat: v('hmac-message-format'),
-      algorithm: v('hmac-algorithm'),
       outputFormat: radio(root, 'hmac-out'),
-    });
+    };
+    const [variant, bits] = v('hmac-blake2').split(':');
+    const r = kind() === 'hmac' ? await call('hmac', { ...common, algorithm: v('hmac-algorithm') }) : await call('blake2mac', { ...common, variant, bits: Number(bits) });
     if (!isLatest()) return;
     showError($(root, '#hmac-error'), r.ok ? null : r.error);
     $(root, '#hmac-result').hidden = !r.ok;
     if (r.ok) renderRows($(root, '#hmac-result'), [{ name: r.name, value: r.value }]);
   });
+  for (const el of $$<HTMLInputElement>(root, 'input[name="hmac-kind"]')) {
+    el.addEventListener('change', () => {
+      for (const p of $$(root, '[data-kind]')) p.hidden = p.dataset.kind !== kind();
+      $(root, '#hmac-key-hint').hidden = kind() !== 'blake2';
+    });
+  }
   for (const el of $$(root, 'input, textarea, select')) {
     el.addEventListener(el.tagName === 'SELECT' || (el as HTMLInputElement).type === 'radio' ? 'change' : 'input', () => update());
   }

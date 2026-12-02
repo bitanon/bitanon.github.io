@@ -38,14 +38,15 @@ export const tools: Tool[] = [
     id: 'hash',
     name: 'Hash text or file',
     category: 'Hash',
-    summary: 'SHA-2, SHA-3, BLAKE2, Keccak, RIPEMD, SM3 and MD5, all at once.',
-    description: 'Compute SHA-256, SHA-512, SHA-3, BLAKE2, Keccak-256, RIPEMD-160, SM3, SHA-1 and MD5 of any text or file, in your browser.',
+    summary: 'SHA-2, SHA-3, SHAKE, BLAKE2, Keccak, RIPEMD, SM3 and MD5, all at once.',
+    description: 'Compute SHA-256, SHA-512, SHA-3, SHAKE at any length, BLAKE2, Keccak-256, RIPEMD, SM3, SHA-1, MD5 and more for any text or file, in your browser.',
     library: 'hashlib',
     specs: [
       FIPS('180-4', 'https://csrc.nist.gov/pubs/fips/180-4/upd1/final'),
       FIPS('202', 'https://csrc.nist.gov/pubs/fips/202/final'),
       RFC(7693),
       RFC(1321),
+      RFC(1319),
     ],
     dart: `import 'package:hashlib/hashlib.dart';
 
@@ -71,17 +72,21 @@ print(xxh32code('hello world'));`,
   },
   {
     id: 'hmac',
-    name: 'HMAC',
+    name: 'HMAC and keyed BLAKE2',
     category: 'Hash',
-    summary: 'Sign a message with a secret key and any supported hash.',
-    description: 'Compute an HMAC with SHA-256, SHA-512, SHA-3, BLAKE2 and more, in your browser. The key never leaves your device.',
+    summary: 'Sign a message with a secret key: HMAC with any hash, or keyed BLAKE2.',
+    description: 'Compute an HMAC with SHA-256, SHA-512, SHA-3 and more, or a keyed BLAKE2b or BLAKE2s MAC, in your browser. The key never leaves your device.',
     library: 'hashlib',
-    specs: [RFC(2104), RFC(4231)],
-    dart: `import 'package:hashlib/hashlib.dart';
+    specs: [RFC(2104), RFC(4231), RFC(7693)],
+    dart: `import 'package:hashlib/codecs.dart';
+import 'package:hashlib/hashlib.dart';
 
 final mac = sha256.hmac.byString('secret key');
-print(mac.string('message').hex());`,
-    keywords: ['mac', 'signature', 'hmac-sha256', 'keyed hash'],
+print(mac.string('message').hex());
+
+final key = toUtf8('secret key');
+print(blake2b256.mac.by(key).string('message').hex());`,
+    keywords: ['mac', 'signature', 'hmac-sha256', 'keyed hash', 'blake2 mac', 'keyed blake2b'],
   },
   // Encode
   {
@@ -142,6 +147,35 @@ print(toBase58(toUtf8('Hello World!'))); // 2NEpo7TZRRrLZSi2U`,
     keywords: ['bitcoin', 'b58', 'address'],
   },
   {
+    id: 'url',
+    name: 'URL encode and decode',
+    category: 'Encode',
+    summary: 'Percent-encode text for URLs and query strings, and decode it.',
+    description: 'Percent-encode and decode text for URLs, path segments and form data, following RFC 3986. Both directions update as you type.',
+    library: 'convertlib',
+    specs: [RFC(3986)],
+    dart: `import 'package:convertlib/convertlib.dart';
+
+print(toPercent(toUtf8('a b&c'))); // a%20b%26c
+print(toPercent(toUtf8('a b'), form: true)); // a+b
+print(fromUtf8(fromPercent('caf%C3%A9'))); // café`,
+    keywords: ['percent encoding', 'urlencode', 'urldecode', 'query string', 'uri', 'escape'],
+  },
+  {
+    id: 'punycode',
+    name: 'Punycode converter',
+    category: 'Encode',
+    summary: 'Turn international domain names into xn-- form and back.',
+    description: 'Convert internationalized domain names and labels between Unicode and Punycode (xn--), following RFC 3492.',
+    library: 'convertlib',
+    specs: [RFC(3492), RFC(3490)],
+    dart: `import 'package:convertlib/convertlib.dart';
+
+print(toPunycode('münchen.de', domain: true)); // xn--mnchen-3ya.de
+print(fromPunycode('xn--mnchen-3ya.de', domain: true));`,
+    keywords: ['idn', 'idna', 'xn--', 'international domain', 'unicode domain', 'emoji domain'],
+  },
+  {
     id: 'converter',
     name: 'Encoding converter',
     category: 'Encode',
@@ -164,7 +198,8 @@ print(toBase85(bytes, codec: Base85Codec.z85)); // HelloWorld`,
     description: 'Hash a password with Argon2id, Argon2i or Argon2d and verify it against an encoded hash, entirely in your browser.',
     library: 'hashlib',
     specs: [RFC(9106)],
-    dart: `import 'package:hashlib/hashlib.dart';
+    dart: `import 'package:hashlib/codecs.dart';
+import 'package:hashlib/hashlib.dart';
 
 final hash = argon2id(
   toUtf8(password),
@@ -182,7 +217,8 @@ final ok = argon2Verify(hash, toUtf8(password));`,
     description: 'Hash a password with bcrypt at the cost you choose, and verify a password against an existing bcrypt hash, in your browser.',
     library: 'hashlib',
     specs: [{ label: 'Provos and Mazières, 1999', href: 'https://www.usenix.org/legacy/events/usenix99/provos/provos.pdf' }],
-    dart: `import 'package:hashlib/hashlib.dart';
+    dart: `import 'package:hashlib/codecs.dart';
+import 'package:hashlib/hashlib.dart';
 
 final hash = bcrypt(toUtf8(password), bcryptSalt(nb: 10));
 final ok = bcryptVerify(hash, toUtf8(password));`,
@@ -219,6 +255,28 @@ final aes = AES(key).gcm(nonce, aad: aad);
 final sealed = aes.encrypt(plaintext); // ciphertext + tag
 final opened = aes.decrypt(sealed);    // throws if tampered`,
     keywords: ['aes', 'gcm', 'chacha20', 'poly1305', 'aead', 'cipher'],
+  },
+  {
+    id: 'aes',
+    name: 'AES modes',
+    category: 'Encrypt',
+    summary: 'AES in CBC, CTR, ECB, CFB, OFB, CCM, XTS and more, with padding options.',
+    description: 'Encrypt and decrypt with AES in CBC, CTR, ECB, CFB, OFB, CCM, PCBC, IGE and XTS modes, with PKCS#7 or other padding, in your browser.',
+    library: 'cipherlib',
+    specs: [
+      { label: 'NIST SP 800-38A', href: 'https://csrc.nist.gov/pubs/sp/800/38/a/final' },
+      RFC(3610),
+      { label: 'IEEE 1619', href: 'https://standards.ieee.org/ieee/1619/4205/' },
+      { label: 'FIPS 197', href: 'https://csrc.nist.gov/pubs/fips/197/final' },
+    ],
+    dart: `import 'package:cipherlib/cipherlib.dart';
+
+final cbc = AES(key).cbc(iv); // PKCS#7 by default
+final ciphertext = cbc.encrypt(plaintext);
+final plain = cbc.decrypt(ciphertext);
+
+final ctr = AES(key).ctr(iv);`,
+    keywords: ['aes-cbc', 'aes-ctr', 'aes-ecb', 'aes-ccm', 'aes-xts', 'pkcs7', 'padding', 'iv', 'decrypt aes', 'cfb', 'ofb'],
   },
   {
     id: 'ml-kem',
@@ -267,17 +325,21 @@ final password = randomString(20, lower: true, upper: true, numeric: true);`,
   },
   {
     id: 'totp',
-    name: 'TOTP codes',
+    name: 'TOTP and HOTP codes',
     category: 'Generate',
-    summary: 'Live two-factor codes from a shared secret.',
-    description: 'Show live TOTP two-factor codes for a Base32 secret, with SHA-1, SHA-256 or SHA-512 and 6 to 8 digits.',
+    summary: 'Two-factor codes from a shared secret: live TOTP, or HOTP by counter.',
+    description: 'Show live TOTP two-factor codes, or HOTP codes for a counter, from a Base32 secret, with SHA-1, SHA-256 or SHA-512 and 6 to 8 digits.',
     library: 'hashlib',
     specs: [RFC(6238), RFC(4226)],
-    dart: `import 'package:hashlib/hashlib.dart';
+    dart: `import 'package:hashlib/codecs.dart';
+import 'package:hashlib/hashlib.dart';
 
 final totp = TOTP(fromBase32(secret));
-print(totp.valueString());`,
-    keywords: ['2fa', 'otp', 'authenticator', 'one-time password', 'mfa'],
+print(totp.valueString());
+
+final hotp = HOTP(fromBase32(secret), counter: fromHex('0000000000000001'));
+print(hotp.valueString());`,
+    keywords: ['2fa', 'otp', 'authenticator', 'one-time password', 'mfa', 'hotp', 'counter'],
   },
 ];
 

@@ -46,7 +46,13 @@ const { ids, common } = Astro.props;
 
   <p class="tb-error mt-4" id="hash-error" hidden></p>
   <div class="tb-panel mt-3 overflow-hidden" id="hash-results"></div>
-  <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm mt-3" id="hash-more" hidden>Show all algorithms</button>
+  <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+    <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" id="hash-more" hidden>Show all algorithms</button>
+    <div class="flex items-center gap-2" id="hash-shake" hidden>
+      <label for="hash-shake-bits" class="text-xs text-subtle">SHAKE output (bits)</label>
+      <input id="hash-shake-bits" class="tb-input w-28" type="number" min="8" max="8192" step="8" placeholder="256 / 512" />
+    </div>
+  </div>
 </div>
 
 <script>
@@ -67,12 +73,18 @@ const { ids, common } = Astro.props;
   let file: { name: string; base64: string; size: number } | null = null;
   const fresh = latest();
 
+  const shake = $(root, '#hash-shake');
+  const shakeBits = $<HTMLInputElement>(root, '#hash-shake-bits');
+  const hasShake = ids.some((id) => id.startsWith('shake'));
   more.hidden = showAll;
+  shake.hidden = !(showAll && hasShake);
   more.addEventListener('click', () => {
     showAll = true;
     more.hidden = true;
+    shake.hidden = !hasShake;
     update(true);
   });
+  shakeBits.addEventListener('input', () => update());
 
   const mode = () => radio(root, 'hash-mode');
 
@@ -89,7 +101,8 @@ const { ids, common } = Astro.props;
       showError(error, null);
       return;
     }
-    const r = await call('hash', { ...args, algorithms, outputFormat: radio(root, 'hash-out') });
+    const shakeArg = showAll && hasShake && shakeBits.value ? { shakeBits: Number(shakeBits.value) } : {};
+    const r = await call('hash', { ...args, ...shakeArg, algorithms, outputFormat: radio(root, 'hash-out') });
     if (!isLatest()) return;
     showError(error, r.ok ? null : r.error);
     results.hidden = !r.ok;

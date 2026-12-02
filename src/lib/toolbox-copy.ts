@@ -26,7 +26,7 @@ export const toolCopy: Record<string, ToolCopy> = {
     title: 'SHA-256, SHA-3 and MD5 hash generator',
     about: [
       'A hash function turns any input into a short, fixed-size digest. The same input always gives the same digest, and changing one byte changes it completely. Hashes are used to check downloads, spot changed files, and build signatures and identifiers.',
-      'Type text or drop in a file of up to 256 MB, and this page shows its digest under every supported algorithm at once: SHA-256, SHA-512, SHA-3, BLAKE2, Keccak-256, RIPEMD-160, SM3, SHA-1, MD5 and more. Input can be UTF-8 text, hex or Base64, and digests are shown in lowercase hex, uppercase hex or Base64.',
+      'Type text or drop in a file of up to 256 MB, and this page shows its digest under every supported algorithm at once: SHA-256, SHA-512, SHA-3, BLAKE2, Keccak-256, RIPEMD-160, SM3, SHA-1, MD5 and more. Input can be UTF-8 text, hex or Base64, and digests are shown in lowercase hex, uppercase hex or Base64. Under “Show all algorithms” you can also set the output length of SHAKE128 and SHAKE256.',
     ],
     faq: [
       {
@@ -63,10 +63,10 @@ export const toolCopy: Record<string, ToolCopy> = {
     ],
   },
   hmac: {
-    title: 'HMAC-SHA256 generator',
+    title: 'HMAC-SHA256 and keyed BLAKE2 generator',
     about: [
       'An HMAC is a hash of a message mixed with a secret key. Anyone holding the key can recompute it to check that the message came from someone else with the key and was not changed. Webhooks, API request signing and session cookies commonly use HMAC-SHA256.',
-      'Enter a key and a message as text, hex or Base64, pick the hash, and read the HMAC in hex, Base64 or Base64URL.',
+      'Enter a key and a message as text, hex or Base64, pick the hash, and read the HMAC in hex, Base64 or Base64URL. BLAKE2 also has its own keyed mode, defined in RFC 7693, which is faster than HMAC and is offered here at every BLAKE2b and BLAKE2s length.',
     ],
     faq: [
       {
@@ -76,6 +76,10 @@ export const toolCopy: Record<string, ToolCopy> = {
       {
         q: 'Is an HMAC the same as a hash of key + message?',
         a: 'No. Hashing the key and message together is open to length-extension attacks with SHA-256 and similar hashes. HMAC, defined in RFC 2104, hashes in two nested passes to avoid that.',
+      },
+      {
+        q: 'Is keyed BLAKE2 the same as HMAC-BLAKE2?',
+        a: 'No, they give different results. Keyed BLAKE2 feeds the key into the hash’s own parameter block and needs a single pass, while HMAC wraps BLAKE2 in two passes. Use whichever the other side expects.',
       },
       LOCAL,
     ],
@@ -144,6 +148,46 @@ export const toolCopy: Record<string, ToolCopy> = {
       {
         q: 'Is this the same as Base58Check?',
         a: 'No. Base58Check, used for Bitcoin addresses, adds a version byte and a 4-byte checksum before encoding. This page does the plain Base58 step only.',
+      },
+      LOCAL,
+    ],
+  },
+  url: {
+    title: 'URL encode and decode online',
+    about: [
+      'URLs may only contain a small set of characters. Anything else, such as a space, an ampersand or a non-English letter, is written as a percent sign followed by the byte value in hex. This is percent encoding, defined in RFC 3986, and it is what urlencode and encodeURIComponent do.',
+      'Type text on the left to encode it, or paste an encoded string on the right to decode it. There are three styles: strict RFC 3986, the encodeURIComponent style that also keeps ! \' ( ) *, and form data, where a space becomes +.',
+    ],
+    faq: [
+      {
+        q: 'Should a space be %20 or +?',
+        a: 'In a URL path, always %20. In a query string sent by an HTML form (application/x-www-form-urlencoded), a space is written as +. Most servers accept %20 in a query string too.',
+      },
+      {
+        q: 'Why is é encoded as %C3%A9?',
+        a: 'Text is first turned into UTF-8 bytes, and é is two bytes in UTF-8, C3 and A9. Each byte gets its own percent escape.',
+      },
+      {
+        q: 'What is the difference between encodeURI and encodeURIComponent?',
+        a: 'encodeURI leaves characters that have a meaning in a full URL, such as / ? & and =, untouched. encodeURIComponent escapes them, which is what you want for a single query value or path segment. This page encodes like encodeURIComponent or stricter.',
+      },
+      LOCAL,
+    ],
+  },
+  punycode: {
+    title: 'Punycode converter for international domain names',
+    about: [
+      'Domain names can only use ASCII letters, digits and hyphens, so a name like münchen.de is stored as xn--mnchen-3ya.de. The xn-- prefix marks a label written in Punycode, the encoding defined in RFC 3492 that packs Unicode into those characters.',
+      'Type a Unicode domain to see its ASCII form, or paste an xn-- name to read it. Untick “Whole domain name” to convert a single label without the xn-- prefix.',
+    ],
+    faq: [
+      {
+        q: 'Why does my browser show xn-- in the address bar?',
+        a: 'Browsers show the Punycode form when a name mixes scripts or looks like another domain, to protect against look-alike phishing domains.',
+      },
+      {
+        q: 'Does this normalize the name the way browsers do?',
+        a: 'No. Browsers also lower-case and normalize the name (IDNA 2008 or UTS #46 processing) before encoding. This page encodes exactly the characters you type, so type the name in its usual lower-case form.',
       },
       LOCAL,
     ],
@@ -234,6 +278,28 @@ export const toolCopy: Record<string, ToolCopy> = {
       LOCAL,
     ],
   },
+  aes: {
+    title: 'AES encryption and decryption: CBC, CTR, ECB, CCM, XTS',
+    about: [
+      'AES is a block cipher: on its own it encrypts exactly 16 bytes. A mode of operation turns it into something that can encrypt a whole message, and the mode decides how blocks are chained, whether padding is needed and what the IV does.',
+      'Pick a mode, enter a key and IV in hex, and encrypt text, hex or Base64. Paste a ciphertext to decrypt it. CBC, ECB, PCBC and IGE pad the message to whole blocks, with PKCS#7 by default; CTR, CFB and OFB need no padding. CCM adds an authentication tag, as RFC 3610 defines, and XTS is the mode used for disk encryption.',
+    ],
+    faq: [
+      {
+        q: 'Why does my AES-CBC decryption fail or give garbage?',
+        a: 'Usually the key, IV or padding differs from what was used to encrypt. Check that the key is the right length in bytes (not characters), that the IV is the one sent with the message, and that both sides use the same padding, most often PKCS#7. Also make sure the ciphertext is decoded from the right format, hex or Base64.',
+      },
+      {
+        q: 'Which AES mode should I use?',
+        a: 'For new designs, an authenticated mode: AES-GCM (on the Encrypt and decrypt tool) or CCM. Use CBC, CTR and the others to work with existing systems. Avoid ECB, which leaks patterns in the data.',
+      },
+      {
+        q: 'What is PKCS#7 padding?',
+        a: 'It fills the last block with N bytes of value N, so a message that needs 3 more bytes ends in 03 03 03. A message that is already a whole number of blocks gets a full extra block of sixteen 0x10 bytes, so the padding can always be removed without ambiguity.',
+      },
+      LOCAL,
+    ],
+  },
   'ml-kem': {
     title: 'ML-KEM (Kyber) post-quantum key exchange demo',
     about: [
@@ -289,10 +355,10 @@ export const toolCopy: Record<string, ToolCopy> = {
     ],
   },
   totp: {
-    title: 'TOTP code generator for 2FA secrets',
+    title: 'TOTP and HOTP code generator for 2FA secrets',
     about: [
       'TOTP (RFC 6238) is the algorithm behind authenticator apps. The app and the server share a secret, and every 30 seconds both compute an HMAC of the current time step and turn it into a short code.',
-      'Paste a Base32 secret to see the current code and a countdown to the next one. Most services use SHA-1, 6 digits and a 30-second period, and all three can be changed.',
+      'Paste a Base32 secret to see the current code and a countdown to the next one. Most services use SHA-1, 6 digits and a 30-second period, and all three can be changed. HOTP (RFC 4226), the counter-based original that hardware tokens use, is here too: enter a counter to see its code and the next four.',
     ],
     faq: [
       {

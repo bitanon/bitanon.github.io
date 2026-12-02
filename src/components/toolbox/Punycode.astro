@@ -1,0 +1,66 @@
+---
+// Unicode on the left, Punycode on the right; either side updates the other.
+---
+
+<div id="tb-puny" class="grid gap-4">
+  <label class="tb-check w-fit"><input type="checkbox" id="puny-domain" checked />Whole domain name (adds xn-- to each label that needs it)</label>
+  <div class="grid gap-4 md:grid-cols-2">
+    {
+      [
+        { side: 'unicode', label: 'Unicode', value: 'münchen.de' },
+        { side: 'ascii', label: 'Punycode', value: '' },
+      ].map(({ side, label, value }) => (
+        <div class="flex min-w-0 flex-col">
+          <div class="mb-1.5 flex min-h-10 items-center justify-between gap-3">
+            <label for={`puny-${side}`} class="text-sm font-medium text-fg-soft">
+              {label}
+            </label>
+            <span data-copy-from={`puny-${side}`} data-copy-label={label} />
+          </div>
+          <textarea id={`puny-${side}`} class="tb-textarea flex-1" rows="3" spellcheck="false" autocomplete="off">
+            {value}
+          </textarea>
+        </div>
+      ))
+    }
+  </div>
+  <p class="tb-error" id="puny-error" hidden></p>
+</div>
+
+<script>
+  import { $, call, latest, live, showError, wireCopyButtons } from '../../lib/toolbox-client';
+
+  const root = document.getElementById('tb-puny')!;
+  wireCopyButtons(root);
+  const uni = $<HTMLTextAreaElement>(root, '#puny-unicode');
+  const ascii = $<HTMLTextAreaElement>(root, '#puny-ascii');
+  const domain = $<HTMLInputElement>(root, '#puny-domain');
+  const error = $(root, '#puny-error');
+  const fresh = latest();
+  let source: 'unicode' | 'ascii' = 'unicode';
+
+  const update = live(async () => {
+    const isLatest = fresh();
+    const [from, to] = source === 'unicode' ? [uni, ascii] : [ascii, uni];
+    from.classList.remove('tb-bad');
+    const r = await call('punycode', { input: from.value, direction: source === 'unicode' ? 'encode' : 'decode', domain: domain.checked });
+    if (!isLatest()) return;
+    showError(error, r.ok ? null : r.error);
+    if (!r.ok) {
+      from.classList.add('tb-bad');
+      return;
+    }
+    to.value = r.value;
+  });
+  uni.addEventListener('input', () => {
+    source = 'unicode';
+    update();
+  });
+  ascii.addEventListener('input', () => {
+    source = 'ascii';
+    update();
+  });
+  domain.addEventListener('change', () => update(true));
+  uni.value = uni.value.trim();
+  update(true);
+</script>
