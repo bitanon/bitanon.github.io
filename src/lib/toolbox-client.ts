@@ -1,0 +1,144 @@
+// Browser side of the Toolbox: talks to the engine in a Web Worker and holds
+// the small helpers every tool page shares.
+
+export type Result = { ok: boolean; error?: string; [key: string]: any };
+
+let worker: Worker | null = null;
+let seq = 0;
+const pending = new Map<number, (r: Result) => void>();
+
+function engine(): Worker | null {
+  if (worker) return worker;
+  const src = document.querySelector<HTMLElement>('[data-toolbox-worker]')?.dataset.toolboxWorker;
+  if (!src) return null;
+  worker = new Worker(src);
+  worker.onmessage = (e: MessageEvent<{ id: number; result: Result }>) => {
+    pending.get(e.data.id)?.(e.data.result);
+    pending.delete(e.data.id);
+  };
+  worker.onerror = () => {
+    for (const [id, resolve] of pending) resolve({ ok: false, error: 'The Toolbox engine stopped. Reload the page to try again.' });
+    pending.clear();
+    worker = null;
+  };
+  return worker;
+}
+
+/** Runs one engine operation. Never throws: failures come back as `ok: false`. */
+export function call(op: string, args: Record<string, unknown> = {}): Promise<Result> {
+  const w = engine();
+  if (!w) return Promise.resolve({ ok: false, error: 'The Toolbox engine is missing from this build.' });
+  const id = ++seq;
+  return new Promise((resolve) => {
+    pending.set(id, resolve);
+    w.postMessage({ id, op, args });
+  });
+}
+
+/**
+ * Wraps a live tool update so only the newest call's result is used, and calls
+ * are spaced by `ms` while the person types.
+ */
+export function live(run: () => Promise<void>, ms = 120) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return (now = false) => {
+    clearTimeout(timer);
+    if (now) void run();
+    else timer = setTimeout(() => void run(), ms);
+  };
+}
+
+/** A counter that tells a running call whether a newer one has started. */
+export function latest() {
+  let n = 0;
+  return () => {
+    const mine = ++n;
+    return () => mine === n;
+  };
+}
+
+export const $ = <T extends Element = HTMLElement>(root: ParentNode, sel: string) => root.querySelector(sel) as T;
+export const $$ = <T extends Element = HTMLElement>(root: ParentNode, sel: string) => [...root.querySelectorAll(sel)] as T[];
+
+/** The value of the checked radio named `name` inside `root`. */
+export const radio = (root: ParentNode, name: string) => (root.querySelector(`input[name="${name}"]:checked`) as HTMLInputElement | null)?.value ?? '';
+
+export function showError(el: HTMLElement, message?: string | null) {
+  el.textContent = message ?? '';
+  el.hidden = !message;
+}
+
+/** Disables a button and shows a spinner while `work` runs. */
+export async function busy<T>(button: HTMLButtonElement, work: () => Promise<T>): Promise<T> {
+  const label = button.innerHTML;
+  button.disabled = true;
+  button.innerHTML = `<span class="tb-spinner" aria-hidden="true"></span>${button.dataset.busy ?? 'Working…'}`;
+  try {
+    return await work();
+  } finally {
+    button.disabled = false;
+    button.innerHTML = label;
+  }
+}
+
+const COPY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a1 1 0 0 1 1-1h10"></path></svg>';
+const DONE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>';
+
+/** A copy button for `text()`. */
+export function copyButton(label: string, text: () => string): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'tb-copy';
+  b.setAttribute('aria-label', `Copy ${label}`);
+  b.innerHTML = COPY_ICON;
+  b.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(text());
+      b.classList.add('is-done');
+      b.innerHTML = DONE_ICON;
+      setTimeout(() => {
+        b.classList.remove('is-done');
+        b.innerHTML = COPY_ICON;
+      }, 1200);
+    } catch {
+      /* clipboard blocked: nothing to do */
+    }
+  });
+  return b;
+}
+
+/** Fills `list` with label/value rows, each with a copy button (copying `copy` when given, else the value). */
+export function renderRows(list: HTMLElement, rows: { name: string; value: string | null; note?: string; copy?: string }[]) {
+  list.replaceChildren(
+    ...rows.map((r) => {
+      const row = document.createElement('div');
+      row.className = 'tb-out';
+      const name = document.createElement('div');
+      name.className = 'tb-out-name';
+      name.textContent = r.name;
+      const value = document.createElement('div');
+      value.className = 'tb-out-value';
+      if (r.value == null) {
+        value.classList.add('is-muted');
+        value.textContent = r.note ?? '';
+        row.append(name, value);
+      } else {
+        value.textContent = r.value;
+        row.append(name, value, copyButton(r.name, () => r.copy ?? r.value ?? ''));
+      }
+      return row;
+    }),
+  );
+}
+
+/** Wires every `[data-copy-from]` button on the page to copy that element's value or text. */
+export function wireCopyButtons(root: ParentNode = document) {
+  for (const holder of $$(root, '[data-copy-from]')) {
+    const target = () => document.getElementById(holder.dataset.copyFrom!) as HTMLInputElement | HTMLElement | null;
+    const btn = copyButton(holder.dataset.copyLabel ?? 'value', () => {
+      const t = target();
+      return t && 'value' in t ? (t as HTMLInputElement).value : (t?.textContent ?? '');
+    });
+    holder.replaceWith(btn);
+  }
+}

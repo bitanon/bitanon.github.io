@@ -1,0 +1,111 @@
+---
+// Argon2 hash + verify. Defaults follow the OWASP minimum for Argon2id
+// (19 MiB, 2 passes, 1 lane).
+---
+
+<div id="tb-argon2" class="grid gap-6">
+  <form id="argon2-hash" class="grid gap-4">
+    <h2 class="text-base font-semibold text-fg">Hash a password</h2>
+    <div>
+      <label for="argon2-password" class="tb-label">Password</label>
+      <input id="argon2-password" class="tb-input" value="correct horse battery staple" autocomplete="off" spellcheck="false" />
+    </div>
+    <div class="tb-seg w-fit" role="radiogroup" aria-label="Variant">
+      <label><input type="radio" name="argon2-type" value="argon2id" checked /><span>Argon2id</span></label>
+      <label><input type="radio" name="argon2-type" value="argon2i" /><span>Argon2i</span></label>
+      <label><input type="radio" name="argon2-type" value="argon2d" /><span>Argon2d</span></label>
+    </div>
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div>
+        <label for="argon2-memory" class="tb-label">Memory (KiB)</label>
+        <input id="argon2-memory" class="tb-input" type="number" min="8" max="1048576" value="19456" />
+      </div>
+      <div>
+        <label for="argon2-iterations" class="tb-label">Passes</label>
+        <input id="argon2-iterations" class="tb-input" type="number" min="1" max="64" value="2" />
+      </div>
+      <div>
+        <label for="argon2-parallelism" class="tb-label">Lanes</label>
+        <input id="argon2-parallelism" class="tb-input" type="number" min="1" max="16" value="1" />
+      </div>
+      <div>
+        <label for="argon2-length" class="tb-label">Hash bytes</label>
+        <input id="argon2-length" class="tb-input" type="number" min="4" max="1024" value="32" />
+      </div>
+    </div>
+    <div>
+      <label for="argon2-salt" class="tb-label">Salt</label>
+      <input id="argon2-salt" class="tb-input tb-mono" placeholder="Leave empty for 16 random bytes" autocomplete="off" spellcheck="false" />
+      <p class="tb-hint">The defaults are the OWASP minimum for Argon2id: 19 MiB, 2 passes, 1 lane.</p>
+    </div>
+    <div><button type="submit" class="tb-btn" data-busy="Hashing…">Hash password</button></div>
+    <p class="tb-error" id="argon2-error" hidden></p>
+    <div class="tb-panel overflow-hidden" id="argon2-result" hidden></div>
+  </form>
+
+  <div class="border-t border-line-8"></div>
+
+  <form id="argon2-verify" class="grid gap-4">
+    <h2 class="text-base font-semibold text-fg">Verify a password</h2>
+    <div>
+      <label for="argon2-encoded" class="tb-label">Encoded hash</label>
+      <textarea id="argon2-encoded" class="tb-textarea" rows="2" placeholder="$argon2id$v=19$m=19456,t=2,p=1$…" spellcheck="false"></textarea>
+    </div>
+    <div>
+      <label for="argon2-verify-password" class="tb-label">Password</label>
+      <input id="argon2-verify-password" class="tb-input" autocomplete="off" spellcheck="false" />
+    </div>
+    <div><button type="submit" class="tb-btn tb-btn-ghost" data-busy="Checking…">Verify</button></div>
+    <p class="tb-error" id="argon2-verify-error" hidden></p>
+    <p id="argon2-verdict" hidden></p>
+  </form>
+</div>
+
+<script>
+  import { $, busy, call, radio, renderRows, showError } from '../../lib/toolbox-client';
+
+  const root = document.getElementById('tb-argon2')!;
+  const v = (id: string) => $<HTMLInputElement>(root, `#${id}`).value;
+
+  $(root, '#argon2-hash').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const button = $<HTMLButtonElement>(root, '#argon2-hash button[type=submit]');
+    const t0 = performance.now();
+    const r = await busy(button, () =>
+      call('argon2Hash', {
+        password: v('argon2-password'),
+        type: radio(root, 'argon2-type'),
+        memory: v('argon2-memory'),
+        iterations: v('argon2-iterations'),
+        parallelism: v('argon2-parallelism'),
+        length: v('argon2-length'),
+        salt: v('argon2-salt'),
+      }),
+    );
+    const ms = Math.round(performance.now() - t0);
+    showError($(root, '#argon2-error'), r.ok ? null : r.error);
+    const out = $(root, '#argon2-result');
+    out.hidden = !r.ok;
+    if (!r.ok) return;
+    renderRows(out, [
+      { name: 'Encoded (PHC)', value: r.encoded },
+      { name: 'Raw hash (hex)', value: r.hex },
+      { name: 'Time', value: null, note: `${ms.toLocaleString()} ms on this device` },
+    ]);
+    $<HTMLTextAreaElement>(root, '#argon2-encoded').value = r.encoded;
+    $<HTMLInputElement>(root, '#argon2-verify-password').value = v('argon2-password');
+  });
+
+  $(root, '#argon2-verify').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const button = $<HTMLButtonElement>(root, '#argon2-verify button[type=submit]');
+    const verdict = $(root, '#argon2-verdict');
+    verdict.hidden = true;
+    const r = await busy(button, () => call('argon2Verify', { encoded: v('argon2-encoded'), password: v('argon2-verify-password') }));
+    showError($(root, '#argon2-verify-error'), r.ok ? null : r.error);
+    if (!r.ok) return;
+    verdict.hidden = false;
+    verdict.className = r.match ? 'tb-ok' : 'tb-ok tb-bad';
+    verdict.textContent = r.match ? 'Match: this password produces that hash.' : 'No match: this password does not produce that hash.';
+  });
+</script>

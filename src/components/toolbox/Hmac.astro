@@ -1,0 +1,81 @@
+---
+const algorithms = [
+  ['sha256', 'SHA-256'],
+  ['sha512', 'SHA-512'],
+  ['sha384', 'SHA-384'],
+  ['sha224', 'SHA-224'],
+  ['sha3-256', 'SHA3-256'],
+  ['sha3-512', 'SHA3-512'],
+  ['blake2b512', 'BLAKE2b-512'],
+  ['blake2s256', 'BLAKE2s-256'],
+  ['ripemd160', 'RIPEMD-160'],
+  ['sm3', 'SM3'],
+  ['sha1', 'SHA-1'],
+  ['md5', 'MD5'],
+];
+const formats = [
+  ['text', 'Text'],
+  ['hex', 'Hex'],
+  ['base64', 'Base64'],
+];
+---
+
+<div id="tb-hmac" class="grid gap-5">
+  <div class="grid gap-4 sm:grid-cols-[1fr_auto]">
+    <div>
+      <label for="hmac-key" class="tb-label">Secret key</label>
+      <input id="hmac-key" class="tb-input tb-mono" value="key" spellcheck="false" autocomplete="off" />
+    </div>
+    <div>
+      <label for="hmac-key-format" class="tb-label">Key as</label>
+      <select id="hmac-key-format" class="tb-select">{formats.map(([v, l]) => <option value={v}>{l}</option>)}</select>
+    </div>
+  </div>
+  <div>
+    <div class="flex items-end justify-between gap-3">
+      <label for="hmac-message" class="tb-label">Message</label>
+      <select id="hmac-message-format" class="tb-select mb-1.5 w-auto" aria-label="Message as">{formats.map(([v, l]) => <option value={v}>{l}</option>)}</select>
+    </div>
+    <textarea id="hmac-message" class="tb-textarea" rows="4" spellcheck="false">The quick brown fox jumps over the lazy dog</textarea>
+  </div>
+  <div class="flex flex-wrap items-end gap-4">
+    <div>
+      <label for="hmac-algorithm" class="tb-label">Hash</label>
+      <select id="hmac-algorithm" class="tb-select w-auto">{algorithms.map(([v, l]) => <option value={v}>{l}</option>)}</select>
+    </div>
+    <div class="tb-seg" role="radiogroup" aria-label="Output format">
+      <label><input type="radio" name="hmac-out" value="hex" checked /><span>hex</span></label>
+      <label><input type="radio" name="hmac-out" value="base64" /><span>Base64</span></label>
+      <label><input type="radio" name="hmac-out" value="base64url-nopad" /><span>Base64URL</span></label>
+    </div>
+  </div>
+  <p class="tb-error" id="hmac-error" hidden></p>
+  <div class="tb-panel overflow-hidden" id="hmac-result"></div>
+</div>
+
+<script>
+  import { $, $$, call, latest, live, radio, renderRows, showError } from '../../lib/toolbox-client';
+
+  const root = document.getElementById('tb-hmac')!;
+  const v = (id: string) => $<HTMLInputElement>(root, `#${id}`).value;
+  const fresh = latest();
+  const update = live(async () => {
+    const isLatest = fresh();
+    const r = await call('hmac', {
+      key: v('hmac-key'),
+      keyFormat: v('hmac-key-format'),
+      message: v('hmac-message'),
+      messageFormat: v('hmac-message-format'),
+      algorithm: v('hmac-algorithm'),
+      outputFormat: radio(root, 'hmac-out'),
+    });
+    if (!isLatest()) return;
+    showError($(root, '#hmac-error'), r.ok ? null : r.error);
+    $(root, '#hmac-result').hidden = !r.ok;
+    if (r.ok) renderRows($(root, '#hmac-result'), [{ name: r.name, value: r.value }]);
+  });
+  for (const el of $$(root, 'input, textarea, select')) {
+    el.addEventListener(el.tagName === 'SELECT' || (el as HTMLInputElement).type === 'radio' ? 'change' : 'input', () => update());
+  }
+  update(true);
+</script>

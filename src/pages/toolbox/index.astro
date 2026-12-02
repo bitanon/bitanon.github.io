@@ -1,0 +1,148 @@
+---
+import Site from '../../layouts/Site.astro';
+import '../../styles/toolbox.css';
+import { CATEGORIES, engine, libraryProject, toolUrl, tools } from '../../lib/toolbox';
+import { url } from '../../lib/data';
+
+const versions = Object.entries(engine.versions).filter(([, v]) => v);
+---
+
+<Site
+  title="Toolbox"
+  description="Hash, encode, encrypt and generate in your browser. Every tool runs on a Bitanon library tested against official test vectors, and nothing leaves your device."
+  searchTitle="Toolbox"
+>
+  <section class="relative overflow-hidden border-b border-line-6">
+    <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black_25%,transparent_70%)]"></div>
+    <div class="pointer-events-none absolute -top-48 left-1/2 h-[30rem] w-[56rem] -translate-x-1/2 rounded-full glow [--o:0.3] blur-3xl" style="background: radial-gradient(closest-side, rgba(124,108,255,.5), rgba(34,211,238,.25) 60%, transparent)"></div>
+    <div class="rise relative mx-auto max-w-6xl px-4 pt-16 pb-14 text-center sm:px-6 lg:pt-20">
+      <p class="text-sm font-medium text-brand-cyan">Toolbox</p>
+      <h1 class="mx-auto mt-3 max-w-3xl text-4xl font-semibold tracking-tight text-balance text-fg sm:text-5xl">Developer tools you can trust with your data</h1>
+      <p class="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-muted">
+        Hash, encode, encrypt and generate in your browser. Every tool runs on a Bitanon library tested against official test vectors, and nothing you type leaves your device.
+      </p>
+
+      <div class="mx-auto mt-8 max-w-xl">
+        <label for="tool-search" class="sr-only">Search tools</label>
+        <div class="flex h-13 items-center gap-3 rounded-2xl border border-line-12 bg-surface px-4 shadow-lg shadow-shade/20 focus-within:border-brand-violet">
+          <svg class="size-5 shrink-0 text-subtle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+          <input id="tool-search" type="search" autocomplete="off" placeholder="Search tools: sha256, base64, argon2, uuid…" class="min-w-0 flex-1 bg-transparent text-base text-fg outline-none placeholder:text-subtle" />
+          <kbd class="hidden rounded-md border border-line-12 px-2 py-0.5 font-mono text-xs text-subtle sm:block">/</kbd>
+        </div>
+      </div>
+
+      <ul class="mx-auto mt-6 flex max-w-3xl flex-wrap justify-center gap-x-7 gap-y-2 text-sm text-muted">
+        <li class="flex items-center gap-2"><svg class="size-4 text-brand-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>Libraries checked against NIST and RFC vectors</li>
+        <li class="flex items-center gap-2"><svg class="size-4 text-brand-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Runs on your device, nothing uploaded</li>
+        <li class="flex items-center gap-2"><svg class="size-4 text-brand-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"></path></svg>Open source, BSD-3-Clause</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+    <div class="flex flex-wrap gap-2" role="group" aria-label="Filter by category" id="tool-filters">
+      <button type="button" data-cat="" aria-pressed="true" class="tb-filter">All</button>
+      {CATEGORIES.map((c) => <button type="button" data-cat={c} aria-pressed="false" class="tb-filter">{c}</button>)}
+    </div>
+
+    <ul class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" id="tool-grid">
+      {
+        tools.map((t) => {
+          const lib = libraryProject(t.library);
+          return (
+            <li data-cat={t.category} data-search={[t.name, t.summary, t.category, t.library, ...(t.keywords ?? [])].join(' ').toLowerCase()}>
+              <a href={toolUrl(t)} class="card group flex h-full flex-col gap-2.5 p-5 transition hover:-translate-y-0.5 hover:border-line-15">
+                <span class="flex items-center justify-between gap-3">
+                  <span class="font-semibold text-fg">{t.name}</span>
+                  <span class="text-xs text-subtle">{t.category}</span>
+                </span>
+                <span class="flex-1 text-sm leading-relaxed text-muted">{t.summary}</span>
+                <span class="flex items-center justify-between font-mono text-xs">
+                  <span class="text-accent" style={`--accent:${lib?.accent ?? '#8a8a94'}`}>{t.library}</span>
+                  <span class="text-faint transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true">→</span>
+                </span>
+              </a>
+            </li>
+          );
+        })
+      }
+    </ul>
+    <p id="tool-empty" class="mt-10 text-center text-muted" hidden>No tool matches that search.</p>
+
+    <div class="mt-16 grid gap-4 md:grid-cols-3">
+      <div class="card p-6">
+        <h2 class="font-semibold text-fg">Verified, not just tested</h2>
+        <p class="mt-2 text-sm leading-relaxed text-muted">Each library is checked against the test vectors in its specification. Before every deploy, the Toolbox engine re-checks known answers in the exact JavaScript you run.</p>
+      </div>
+      <div class="card p-6">
+        <h2 class="font-semibold text-fg">Private by design</h2>
+        <p class="mt-2 text-sm leading-relaxed text-muted">Everything runs in a Web Worker on your device. There is no server to send your keys, passwords or files to.</p>
+      </div>
+      <div class="card p-6">
+        <h2 class="font-semibold text-fg">The same code in your app</h2>
+        <p class="mt-2 text-sm leading-relaxed text-muted">
+          Every tool names the library behind it and shows the Dart to do the same.
+          {versions.length > 0 && <> This build uses {versions.map(([n, v], i) => <>{i > 0 && (i === versions.length - 1 ? ' and ' : ', ')}<a class="text-fg underline decoration-fg/30 underline-offset-2 hover:decoration-fg" href={url(`${n}/`)}>{n} {v}</a></>)}.</>}
+        </p>
+      </div>
+    </div>
+  </section>
+</Site>
+
+<style>
+  .tb-filter {
+    min-height: 2.5rem;
+    border: 1px solid rgb(var(--line-rgb) / calc(12% + var(--line-lift)));
+    border-radius: 9999px;
+    padding: 0.4rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-body);
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .tb-filter:hover {
+    color: var(--color-fg);
+  }
+  .tb-filter[aria-pressed='true'] {
+    border-color: var(--color-fg);
+    background: var(--color-fg);
+    color: var(--color-canvas);
+  }
+</style>
+
+<script>
+  const search = document.getElementById('tool-search') as HTMLInputElement;
+  const items = [...document.querySelectorAll<HTMLLIElement>('#tool-grid > li')];
+  const filters = [...document.querySelectorAll<HTMLButtonElement>('#tool-filters button')];
+  const empty = document.getElementById('tool-empty')!;
+  let cat = '';
+  const apply = () => {
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const li of items) {
+      const ok = (!cat || li.dataset.cat === cat) && words.every((w) => li.dataset.search!.includes(w));
+      li.hidden = !ok;
+      if (ok) shown++;
+    }
+    empty.hidden = shown > 0;
+  };
+  search.addEventListener('input', apply);
+  search.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') items.find((li) => !li.hidden)?.querySelector('a')?.click();
+  });
+  for (const b of filters) {
+    b.addEventListener('click', () => {
+      cat = b.dataset.cat ?? '';
+      filters.forEach((f) => f.setAttribute('aria-pressed', String(f === b)));
+      apply();
+    });
+  }
+  document.addEventListener('keydown', (e) => {
+    const t = e.target as HTMLElement;
+    if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)) {
+      e.preventDefault();
+      search.focus();
+    }
+  });
+</script>

@@ -1,0 +1,87 @@
+---
+// Live TOTP codes. The example secret is the well-known demo key from many
+// authenticator docs ("Hello!" + 0xDEADBEEF), not a real account.
+---
+
+<div id="tb-totp" class="grid gap-5">
+  <div class="grid gap-4 sm:grid-cols-[1fr_auto]">
+    <div>
+      <label for="totp-secret" class="tb-label">Secret (Base32)</label>
+      <input id="totp-secret" class="tb-input tb-mono" value="JBSWY3DPEHPK3PXP" autocomplete="off" spellcheck="false" />
+    </div>
+    <div class="flex items-end"><button type="button" class="tb-btn tb-btn-ghost w-full" id="totp-new">New secret</button></div>
+  </div>
+  <div class="flex flex-wrap gap-4">
+    <div>
+      <label for="totp-algorithm" class="tb-label">Hash</label>
+      <select id="totp-algorithm" class="tb-select w-auto">
+        <option value="sha1">SHA-1 (most apps)</option>
+        <option value="sha256">SHA-256</option>
+        <option value="sha512">SHA-512</option>
+      </select>
+    </div>
+    <div>
+      <label for="totp-digits" class="tb-label">Digits</label>
+      <select id="totp-digits" class="tb-select w-auto">
+        <option>6</option>
+        <option>7</option>
+        <option>8</option>
+      </select>
+    </div>
+    <div>
+      <label for="totp-period" class="tb-label">Period (s)</label>
+      <input id="totp-period" class="tb-input w-24" type="number" min="1" max="3600" value="30" />
+    </div>
+  </div>
+
+  <p class="tb-error" id="totp-error" hidden></p>
+  <div class="tb-panel flex flex-wrap items-center justify-between gap-4 p-5" id="totp-card">
+    <div>
+      <p class="text-xs font-medium tracking-wide text-subtle uppercase">Current code</p>
+      <output id="totp-code" class="mt-1 block font-mono text-4xl font-semibold tracking-[0.2em] text-fg tabular-nums" aria-live="off"></output>
+    </div>
+    <div class="flex items-center gap-3">
+      <svg class="size-12 -rotate-90" viewBox="0 0 36 36" aria-hidden="true">
+        <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-width="3" class="text-line-10 opacity-20"></circle>
+        <circle id="totp-ring" cx="18" cy="18" r="15" fill="none" stroke="var(--color-brand-green)" stroke-width="3" stroke-linecap="round" stroke-dasharray="94.25" stroke-dashoffset="0"></circle>
+      </svg>
+      <p class="w-16 text-sm text-muted" id="totp-left"></p>
+      <span data-copy-from="totp-code" data-copy-label="code"></span>
+    </div>
+  </div>
+  <p class="tb-hint -mt-3">Codes come from your device clock. If they don’t match your app, check the clock.</p>
+</div>
+
+<script>
+  import { $, call, showError, wireCopyButtons } from '../../lib/toolbox-client';
+
+  const root = document.getElementById('tb-totp')!;
+  wireCopyButtons(root);
+  const v = (id: string) => $<HTMLInputElement>(root, `#${id}`).value;
+  const ring = $(root, '#totp-ring');
+  let busy = false;
+
+  const tick = async () => {
+    if (busy || document.hidden) return;
+    busy = true;
+    const r = await call('totp', { secret: v('totp-secret'), algorithm: v('totp-algorithm'), digits: Number(v('totp-digits')), period: v('totp-period') });
+    busy = false;
+    showError($(root, '#totp-error'), r.ok ? null : r.error);
+    $(root, '#totp-card').hidden = !r.ok;
+    if (!r.ok) return;
+    const code = r.code as string;
+    $(root, '#totp-code').textContent = code;
+    ring.setAttribute('stroke-dashoffset', String(94.25 * (1 - r.remaining / r.period)));
+    $(root, '#totp-left').textContent = `${Math.ceil(r.remaining)} s left`;
+  };
+
+  for (const id of ['totp-secret', 'totp-period']) $(root, `#${id}`).addEventListener('input', tick);
+  for (const id of ['totp-algorithm', 'totp-digits']) $(root, `#${id}`).addEventListener('change', tick);
+  $(root, '#totp-new').addEventListener('click', async () => {
+    const r = await call('random', { length: 20, format: 'base32-nopad' });
+    if (r.ok) $<HTMLInputElement>(root, '#totp-secret').value = r.value;
+    void tick();
+  });
+  void tick();
+  setInterval(tick, 1000);
+</script>

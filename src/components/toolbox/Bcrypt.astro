@@ -1,0 +1,84 @@
+---
+// bcrypt hash + verify. Each step of cost doubles the work.
+---
+
+<div id="tb-bcrypt" class="grid gap-6">
+  <form id="bcrypt-hash" class="grid gap-4">
+    <h2 class="text-base font-semibold text-fg">Hash a password</h2>
+    <div>
+      <label for="bcrypt-password" class="tb-label">Password</label>
+      <input id="bcrypt-password" class="tb-input" value="correct horse battery staple" autocomplete="off" spellcheck="false" />
+      <p class="tb-hint">bcrypt reads at most the first 72 bytes of a password.</p>
+    </div>
+    <div>
+      <label for="bcrypt-cost" class="tb-label">Cost: <span id="bcrypt-cost-value" class="font-mono">10</span> (2<sup id="bcrypt-cost-exp">10</sup> rounds)</label>
+      <input id="bcrypt-cost" type="range" min="4" max="15" value="10" class="w-full max-w-sm accent-[var(--color-brand-violet)]" />
+      <p class="tb-hint">Each step doubles the time. 10 or more is the usual advice.</p>
+    </div>
+    <div><button type="submit" class="tb-btn" data-busy="Hashing…">Hash password</button></div>
+    <p class="tb-error" id="bcrypt-error" hidden></p>
+    <div class="tb-panel overflow-hidden" id="bcrypt-result" hidden></div>
+  </form>
+
+  <div class="border-t border-line-8"></div>
+
+  <form id="bcrypt-verify" class="grid gap-4">
+    <h2 class="text-base font-semibold text-fg">Verify a password</h2>
+    <div>
+      <label for="bcrypt-encoded" class="tb-label">bcrypt hash</label>
+      <input id="bcrypt-encoded" class="tb-input tb-mono" placeholder="$2b$10$…" autocomplete="off" spellcheck="false" />
+    </div>
+    <div>
+      <label for="bcrypt-verify-password" class="tb-label">Password</label>
+      <input id="bcrypt-verify-password" class="tb-input" autocomplete="off" spellcheck="false" />
+    </div>
+    <div><button type="submit" class="tb-btn tb-btn-ghost" data-busy="Checking…">Verify</button></div>
+    <p class="tb-error" id="bcrypt-verify-error" hidden></p>
+    <p id="bcrypt-verdict" hidden></p>
+  </form>
+</div>
+
+<script>
+  import { $, busy, call, renderRows, showError } from '../../lib/toolbox-client';
+
+  const root = document.getElementById('tb-bcrypt')!;
+  const v = (id: string) => $<HTMLInputElement>(root, `#${id}`).value;
+  const cost = $<HTMLInputElement>(root, '#bcrypt-cost');
+  cost.addEventListener('input', () => {
+    $(root, '#bcrypt-cost-value').textContent = cost.value;
+    $(root, '#bcrypt-cost-exp').textContent = cost.value;
+  });
+
+  $(root, '#bcrypt-hash').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const t0 = performance.now();
+    const r = await busy($<HTMLButtonElement>(root, '#bcrypt-hash button[type=submit]'), () =>
+      call('bcryptHash', { password: v('bcrypt-password'), cost: Number(cost.value) }),
+    );
+    const ms = Math.round(performance.now() - t0);
+    showError($(root, '#bcrypt-error'), r.ok ? null : r.error);
+    const out = $(root, '#bcrypt-result');
+    out.hidden = !r.ok;
+    if (!r.ok) return;
+    renderRows(out, [
+      { name: 'Hash', value: r.encoded },
+      { name: 'Time', value: null, note: `${ms.toLocaleString()} ms on this device` },
+    ]);
+    $<HTMLInputElement>(root, '#bcrypt-encoded').value = r.encoded;
+    $<HTMLInputElement>(root, '#bcrypt-verify-password').value = v('bcrypt-password');
+  });
+
+  $(root, '#bcrypt-verify').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const verdict = $(root, '#bcrypt-verdict');
+    verdict.hidden = true;
+    const r = await busy($<HTMLButtonElement>(root, '#bcrypt-verify button[type=submit]'), () =>
+      call('bcryptVerify', { encoded: v('bcrypt-encoded'), password: v('bcrypt-verify-password') }),
+    );
+    showError($(root, '#bcrypt-verify-error'), r.ok ? null : r.error);
+    if (!r.ok) return;
+    verdict.hidden = false;
+    verdict.className = r.match ? 'tb-ok' : 'tb-ok tb-bad';
+    verdict.textContent = r.match ? 'Match: this password produces that hash.' : 'No match: this password does not produce that hash.';
+  });
+</script>

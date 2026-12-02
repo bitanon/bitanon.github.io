@@ -1,0 +1,144 @@
+---
+// Hashes text or a file with many algorithms at once. Used by the hash and
+// checksum tools. `common` shows only the first N rows until "Show all".
+interface Props {
+  ids: string[];
+  common?: number;
+}
+const { ids, common } = Astro.props;
+---
+
+<div id="tb-hash" data-ids={ids.join(',')} data-common={common ?? ids.length}>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="tb-seg" role="radiogroup" aria-label="Input">
+      <label><input type="radio" name="hash-mode" value="text" checked /><span>Text</span></label>
+      <label><input type="radio" name="hash-mode" value="file" /><span>File</span></label>
+    </div>
+    <div class="flex items-center gap-2">
+      <label for="hash-in-format" class="text-xs whitespace-nowrap text-subtle">Input as</label>
+      <select id="hash-in-format" class="tb-select w-auto">
+        <option value="text">UTF-8 text</option>
+        <option value="hex">Hex</option>
+        <option value="base64">Base64</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="mt-4" data-mode="text">
+    <label for="hash-input" class="sr-only">Text to hash</label>
+    <textarea id="hash-input" class="tb-textarea" rows="4" placeholder="Type or paste anything" spellcheck="false">hello world</textarea>
+  </div>
+  <div class="mt-4" data-mode="file" hidden>
+    <label class="tb-drop block cursor-pointer" id="hash-drop">
+      <input id="hash-file" type="file" class="sr-only" />
+      <span id="hash-file-label">Drop a file here, or click to choose one. Files up to 256 MB.</span>
+    </label>
+  </div>
+
+  <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+    <p class="text-sm text-muted" id="hash-meta" aria-live="polite"></p>
+    <div class="tb-seg" role="radiogroup" aria-label="Output format">
+      <label><input type="radio" name="hash-out" value="hex" checked /><span>hex</span></label>
+      <label><input type="radio" name="hash-out" value="HEX" /><span>HEX</span></label>
+      <label><input type="radio" name="hash-out" value="base64" /><span>Base64</span></label>
+    </div>
+  </div>
+
+  <p class="tb-error mt-4" id="hash-error" hidden></p>
+  <div class="tb-panel mt-3 overflow-hidden" id="hash-results"></div>
+  <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm mt-3" id="hash-more" hidden>Show all algorithms</button>
+</div>
+
+<script>
+  import { $, $$, call, latest, live, radio, renderRows, showError } from '../../lib/toolbox-client';
+
+  const root = document.getElementById('tb-hash')!;
+  const ids = root.dataset.ids!.split(',');
+  const common = Number(root.dataset.common);
+  const input = $<HTMLTextAreaElement>(root, '#hash-input');
+  const inFormat = $<HTMLSelectElement>(root, '#hash-in-format');
+  const fileInput = $<HTMLInputElement>(root, '#hash-file');
+  const drop = $(root, '#hash-drop');
+  const meta = $(root, '#hash-meta');
+  const error = $(root, '#hash-error');
+  const results = $(root, '#hash-results');
+  const more = $<HTMLButtonElement>(root, '#hash-more');
+  let showAll = common >= ids.length;
+  let file: { name: string; base64: string; size: number } | null = null;
+  const fresh = latest();
+
+  more.hidden = showAll;
+  more.addEventListener('click', () => {
+    showAll = true;
+    more.hidden = true;
+    update(true);
+  });
+
+  const mode = () => radio(root, 'hash-mode');
+
+  const run = async () => {
+    const isLatest = fresh();
+    const algorithms = showAll ? ids : ids.slice(0, common);
+    const args =
+      mode() === 'file'
+        ? file && { input: file.base64, inputFormat: 'base64' }
+        : { input: input.value, inputFormat: inFormat.value };
+    if (!args) {
+      results.hidden = true;
+      meta.textContent = '';
+      showError(error, null);
+      return;
+    }
+    const r = await call('hash', { ...args, algorithms, outputFormat: radio(root, 'hash-out') });
+    if (!isLatest()) return;
+    showError(error, r.ok ? null : r.error);
+    results.hidden = !r.ok;
+    if (!r.ok) return;
+    const size = `${r.bytes.toLocaleString()} byte${r.bytes === 1 ? '' : 's'}`;
+    meta.textContent = mode() === 'file' && file ? `${file.name} · ${size}` : size;
+    renderRows(results, r.results);
+  };
+  const update = live(run);
+
+  for (const el of $$<HTMLInputElement>(root, 'input[name="hash-mode"]')) {
+    el.addEventListener('change', () => {
+      for (const p of $$(root, '[data-mode]')) p.hidden = p.dataset.mode !== mode();
+      inFormat.disabled = mode() === 'file';
+      update(true);
+    });
+  }
+  for (const el of $$<HTMLInputElement>(root, 'input[name="hash-out"]')) el.addEventListener('change', () => update(true));
+  input.addEventListener('input', () => update());
+  inFormat.addEventListener('change', () => update(true));
+
+  const toBase64 = (buf: ArrayBuffer) => {
+    const bytes = new Uint8Array(buf);
+    let s = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(s);
+  };
+  const load = async (f: File | undefined) => {
+    if (!f) return;
+    if (f.size > 256 * 1024 * 1024) {
+      showError(error, 'That file is over 256 MB. Try a smaller one.');
+      return;
+    }
+    $(root, '#hash-file-label').textContent = `${f.name} (click or drop to change)`;
+    meta.textContent = 'Reading…';
+    file = { name: f.name, size: f.size, base64: toBase64(await f.arrayBuffer()) };
+    update(true);
+  };
+  fileInput.addEventListener('change', () => load(fileInput.files?.[0]));
+  drop.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    drop.classList.add('is-over');
+  });
+  drop.addEventListener('dragleave', () => drop.classList.remove('is-over'));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    drop.classList.remove('is-over');
+    load(e.dataTransfer?.files[0]);
+  });
+
+  update(true);
+</script>

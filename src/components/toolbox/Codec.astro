@@ -1,0 +1,134 @@
+---
+// Two panes that convert into each other as you type. Each side picks its
+// format from its own list.
+interface Props {
+  left: string[];
+  right: string[];
+  leftLabel?: string;
+  rightLabel?: string;
+}
+const { left, right, leftLabel = 'Input', rightLabel = 'Output' } = Astro.props;
+
+const LABELS: Record<string, string> = {
+  text: 'UTF-8 text',
+  hex: 'Hex',
+  HEX: 'Hex (upper case)',
+  binary: 'Binary',
+  octal: 'Octal',
+  decimal: 'Decimal bytes',
+  base64: 'Base64',
+  base64url: 'Base64URL',
+  'base64-nopad': 'Base64, no padding',
+  'base64url-nopad': 'Base64URL, no padding',
+  base32: 'Base32 (RFC 4648)',
+  'base32-lower': 'Base32, lower case',
+  'base32-nopad': 'Base32, no padding',
+  'base32-hex': 'base32hex',
+  'base32-crockford': 'Crockford Base32',
+  'base32-z': 'z-base-32',
+  base58: 'Base58 (Bitcoin)',
+  'base58-flickr': 'Base58 (Flickr)',
+  'base58-ripple': 'Base58 (Ripple)',
+  base85: 'Base85 (ASCII85)',
+  z85: 'Z85',
+  base62: 'Base62',
+  base36: 'Base36',
+  base45: 'Base45',
+};
+---
+
+<div id="tb-codec" class="grid gap-4 md:grid-cols-2">
+  {
+    [
+      { side: 'left', formats: left, label: leftLabel },
+      { side: 'right', formats: right, label: rightLabel },
+    ].map(({ side, formats, label }) => (
+      <div class="flex min-w-0 flex-col">
+        <div class="mb-1.5 flex min-h-10 items-center justify-between gap-3">
+          <label for={`codec-${side}`} class="text-sm font-medium text-fg-soft">
+            {label}
+          </label>
+          <div class="flex items-center gap-1">
+            {formats.length > 1 ? (
+              <select id={`codec-${side}-format`} class="tb-select w-auto" aria-label={`${label} format`}>
+                {formats.map((f) => (
+                  <option value={f}>{LABELS[f] ?? f}</option>
+                ))}
+              </select>
+            ) : (
+              <>
+                <input type="hidden" id={`codec-${side}-format`} value={formats[0]} />
+                <span class="text-xs text-subtle">{LABELS[formats[0]]}</span>
+              </>
+            )}
+            <span data-copy-from={`codec-${side}`} data-copy-label={label} />
+          </div>
+        </div>
+        <textarea id={`codec-${side}`} class="tb-textarea flex-1" rows="8" spellcheck="false" autocomplete="off" />
+        <p class="tb-hint" id={`codec-${side}-meta`} aria-live="polite" />
+      </div>
+    ))
+  }
+  <p class="tb-error md:col-span-2" id="codec-error" hidden></p>
+</div>
+
+<script>
+  import { $, call, latest, live, showError, wireCopyButtons } from '../../lib/toolbox-client';
+
+  const root = document.getElementById('tb-codec')!;
+  wireCopyButtons(root);
+  const pane = (side: 'left' | 'right') => ({
+    text: $<HTMLTextAreaElement>(root, `#codec-${side}`),
+    format: $<HTMLSelectElement | HTMLInputElement>(root, `#codec-${side}-format`),
+    meta: $(root, `#codec-${side}-meta`),
+  });
+  const L = pane('left');
+  const R = pane('right');
+  const error = $(root, '#codec-error');
+  const fresh = latest();
+  let source: 'left' | 'right' = 'left';
+
+  const run = async () => {
+    const isLatest = fresh();
+    const [from, to] = source === 'left' ? [L, R] : [R, L];
+    from.text.classList.remove('tb-bad');
+    if (!from.text.value) {
+      to.text.value = '';
+      L.meta.textContent = R.meta.textContent = '';
+      showError(error, null);
+      return;
+    }
+    const r = await call('convert', { input: from.text.value, from: from.format.value, to: to.format.value });
+    if (!isLatest()) return;
+    showError(error, r.ok ? null : r.error);
+    if (!r.ok) {
+      from.text.classList.add('tb-bad');
+      return;
+    }
+    to.text.value = r.value;
+    const bytes = `${r.bytes.toLocaleString()} byte${r.bytes === 1 ? '' : 's'}`;
+    from.meta.textContent = `${from.text.value.length.toLocaleString()} characters · ${bytes}`;
+    to.meta.textContent = `${r.value.length.toLocaleString()} characters`;
+  };
+  const update = live(run);
+
+  L.text.addEventListener('input', () => {
+    source = 'left';
+    update();
+  });
+  R.text.addEventListener('input', () => {
+    source = 'right';
+    update();
+  });
+  L.format.addEventListener('change', () => {
+    source = 'right';
+    update(true);
+  });
+  R.format.addEventListener('change', () => {
+    source = 'left';
+    update(true);
+  });
+
+  L.text.value = L.format.value === 'text' ? 'Hello, Bitanon!' : '';
+  update(true);
+</script>

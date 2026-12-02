@@ -3,17 +3,18 @@
   "type": "module",
   "version": "0.1.0",
   "private": true,
-  "description": "bitanon.dev — home of bitanon open-source projects, with docs synced from each project.",
+  "description": "bitanon.dev \u2014 home of bitanon open-source projects, with docs synced from each project.",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "sync": "node scripts/sync.mjs",
-    "dev": "npm run sync && astro dev",
+    "dev": "npm run sync && npm run toolbox && astro dev",
     "apidocs": "node scripts/apidocs.mjs",
-    "build": "npm run sync && npm run apidocs && astro build",
+    "build": "npm run sync && npm run apidocs && npm run toolbox && astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "toolbox": "node scripts/toolbox.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.7",

@@ -1,0 +1,90 @@
+---
+// Random bytes or passwords from the platform's secure source (hashlib's
+// randomBytes / randomString, backed by crypto.getRandomValues in browsers).
+---
+
+<div id="tb-random" class="grid gap-5">
+  <div class="tb-seg w-fit" role="radiogroup" aria-label="Kind">
+    <label><input type="radio" name="rnd-kind" value="password" checked /><span>Password</span></label>
+    <label><input type="radio" name="rnd-kind" value="bytes" /><span>Bytes or key</span></label>
+  </div>
+
+  <div class="flex flex-wrap items-end gap-4">
+    <div>
+      <label for="rnd-length" class="tb-label" id="rnd-length-label">Characters</label>
+      <input id="rnd-length" class="tb-input w-28" type="number" min="1" max="4096" value="20" />
+    </div>
+    <div data-kind="bytes" hidden>
+      <label for="rnd-format" class="tb-label">Format</label>
+      <select id="rnd-format" class="tb-select w-auto">
+        <option value="hex">Hex</option>
+        <option value="base64">Base64</option>
+        <option value="base64url-nopad">Base64URL</option>
+        <option value="base32">Base32</option>
+        <option value="base58">Base58</option>
+      </select>
+    </div>
+    <div class="flex flex-wrap gap-x-4" data-kind="password">
+      <label class="tb-check"><input type="checkbox" id="rnd-lower" checked />a–z</label>
+      <label class="tb-check"><input type="checkbox" id="rnd-upper" checked />A–Z</label>
+      <label class="tb-check"><input type="checkbox" id="rnd-numeric" checked />0–9</label>
+      <label class="tb-check"><input type="checkbox" id="rnd-symbols" />Symbols</label>
+    </div>
+  </div>
+
+  <p class="tb-error" id="rnd-error" hidden></p>
+  <div class="tb-panel flex items-center gap-3 p-4">
+    <output id="rnd-out" class="min-w-0 flex-1 font-mono text-base break-all text-fg" aria-live="polite"></output>
+    <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" id="rnd-again" aria-label="Generate another">
+      <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"></path></svg>
+    </button>
+    <span data-copy-from="rnd-out" data-copy-label="value"></span>
+  </div>
+  <p class="tb-hint -mt-3" id="rnd-entropy"></p>
+</div>
+
+<script>
+  import { $, $$, call, latest, live, radio, showError, wireCopyButtons } from '../../lib/toolbox-client';
+
+  const root = document.getElementById('tb-random')!;
+  wireCopyButtons(root);
+  const kind = () => radio(root, 'rnd-kind');
+  const checked = (id: string) => $<HTMLInputElement>(root, `#${id}`).checked;
+  const length = $<HTMLInputElement>(root, '#rnd-length');
+  const fresh = latest();
+
+  const run = async () => {
+    const isLatest = fresh();
+    const args =
+      kind() === 'bytes'
+        ? { kind: 'bytes', length: length.value, format: $<HTMLSelectElement>(root, '#rnd-format').value }
+        : { kind: 'password', length: length.value, lower: checked('rnd-lower'), upper: checked('rnd-upper'), numeric: checked('rnd-numeric'), symbols: checked('rnd-symbols') };
+    const r = await call('random', args);
+    if (!isLatest()) return;
+    showError($(root, '#rnd-error'), r.ok ? null : r.error);
+    $(root, '#rnd-out').textContent = r.ok ? r.value : '';
+    const n = Number(length.value) || 0;
+    let bits = 0;
+    if (kind() === 'bytes') bits = n * 8;
+    else {
+      // Size of the alphabet randomString draws from for these sets.
+      const size = (checked('rnd-lower') ? 26 : 0) + (checked('rnd-upper') ? 26 : 0) + (checked('rnd-numeric') ? 10 : 0) + (checked('rnd-symbols') ? 32 : 0);
+      bits = size ? Math.floor(n * Math.log2(size)) : 0;
+    }
+    $(root, '#rnd-entropy').textContent = r.ok ? `About ${bits.toLocaleString()} bits of entropy.` : '';
+  };
+  const update = live(run);
+
+  for (const el of $$<HTMLInputElement>(root, 'input[name="rnd-kind"]')) {
+    el.addEventListener('change', () => {
+      for (const p of $$(root, '[data-kind]')) p.hidden = p.dataset.kind !== kind();
+      $(root, '#rnd-length-label').textContent = kind() === 'bytes' ? 'Bytes' : 'Characters';
+      length.value = kind() === 'bytes' ? '32' : '20';
+      update(true);
+    });
+  }
+  for (const el of $$(root, 'input[type=checkbox], select')) el.addEventListener('change', () => update(true));
+  length.addEventListener('input', () => update());
+  $(root, '#rnd-again').addEventListener('click', () => update(true));
+  update(true);
+</script>

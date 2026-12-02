@@ -1,0 +1,152 @@
+---
+// AEAD encrypt and decrypt. Key and nonce are hex; an empty nonce on encrypt
+// means a fresh random one, which the result shows.
+---
+
+<div id="tb-encrypt" class="grid gap-5">
+  <div class="tb-seg w-fit" role="radiogroup" aria-label="Algorithm">
+    <label><input type="radio" name="enc-algo" value="aes-gcm" checked /><span>AES-256-GCM</span></label>
+    <label><input type="radio" name="enc-algo" value="chacha20-poly1305" /><span>ChaCha20-Poly1305</span></label>
+    <label><input type="radio" name="enc-algo" value="xchacha20-poly1305" /><span>XChaCha20-Poly1305</span></label>
+  </div>
+
+  <div>
+    <div class="flex items-end justify-between gap-3">
+      <label for="enc-key" class="tb-label">Key (hex)</label>
+      <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm mb-1.5" id="enc-key-random">New random key</button>
+    </div>
+    <input id="enc-key" class="tb-input tb-mono" autocomplete="off" spellcheck="false" />
+    <p class="tb-hint" id="enc-key-hint">32 bytes. AES-GCM also takes 16 or 24.</p>
+  </div>
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div>
+      <div class="flex items-end justify-between gap-3">
+        <label for="enc-nonce" class="tb-label">Nonce (hex)</label>
+        <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm mb-1.5" id="enc-nonce-random">New nonce</button>
+      </div>
+      <input id="enc-nonce" class="tb-input tb-mono" placeholder="Empty: a random nonce each time" autocomplete="off" spellcheck="false" />
+      <p class="tb-hint" id="enc-nonce-hint">12 bytes. Never reuse a nonce with the same key.</p>
+    </div>
+    <div>
+      <label for="enc-aad" class="tb-label mt-[0.4rem]">Associated data (optional)</label>
+      <input id="enc-aad" class="tb-input" placeholder="Authenticated, not encrypted" autocomplete="off" spellcheck="false" />
+      <p class="tb-hint">Text that must match on decrypt, such as a header.</p>
+    </div>
+  </div>
+
+  <div class="tb-seg w-fit" role="radiogroup" aria-label="Direction">
+    <label><input type="radio" name="enc-dir" value="encrypt" checked /><span>Encrypt</span></label>
+    <label><input type="radio" name="enc-dir" value="decrypt" /><span>Decrypt</span></label>
+  </div>
+
+  <form class="grid gap-4" data-dir="encrypt" id="enc-form">
+    <div>
+      <label for="enc-plain" class="tb-label">Plaintext</label>
+      <textarea id="enc-plain" class="tb-textarea" rows="4" spellcheck="false">Meet me at the usual place at ten.</textarea>
+    </div>
+    <div><button type="submit" class="tb-btn">Encrypt</button></div>
+    <p class="tb-error" id="enc-error" hidden></p>
+    <div id="enc-result" hidden>
+      <div class="tb-panel overflow-hidden" id="enc-rows"></div>
+      <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm mt-3" id="enc-to-decrypt">Try decrypting it</button>
+    </div>
+  </form>
+
+  <form class="grid gap-4" data-dir="decrypt" id="dec-form" hidden>
+    <div>
+      <label for="dec-cipher" class="tb-label">Ciphertext (hex)</label>
+      <textarea id="dec-cipher" class="tb-textarea" rows="3" spellcheck="false"></textarea>
+    </div>
+    <div>
+      <label for="dec-tag" class="tb-label">Tag (hex)</label>
+      <input id="dec-tag" class="tb-input tb-mono" autocomplete="off" spellcheck="false" />
+      <p class="tb-hint">Change any character of the ciphertext or tag to see tampering caught.</p>
+    </div>
+    <div><button type="submit" class="tb-btn">Decrypt</button></div>
+    <p class="tb-error" id="dec-error" hidden></p>
+    <div class="tb-panel overflow-hidden" id="dec-rows" hidden></div>
+  </form>
+</div>
+
+<script>
+  import { $, $$, call, radio, renderRows, showError } from '../../lib/toolbox-client';
+
+  const root = document.getElementById('tb-encrypt')!;
+  const input = (id: string) => $<HTMLInputElement>(root, `#${id}`);
+  const algo = () => radio(root, 'enc-algo');
+  const nonceSize = () => (algo() === 'xchacha20-poly1305' ? 24 : 12);
+
+  const random = async (n: number) => {
+    const r = await call('random', { length: n, format: 'hex' });
+    return r.ok ? (r.value as string) : '';
+  };
+  const newKey = async () => (input('enc-key').value = await random(32));
+  const newNonce = async () => (input('enc-nonce').value = await random(nonceSize()));
+  $(root, '#enc-key-random').addEventListener('click', newKey);
+  $(root, '#enc-nonce-random').addEventListener('click', newNonce);
+
+  for (const el of $$<HTMLInputElement>(root, 'input[name="enc-algo"]')) {
+    el.addEventListener('change', () => {
+      $(root, '#enc-key-hint').textContent = algo() === 'aes-gcm' ? '32 bytes. AES-GCM also takes 16 or 24.' : '32 bytes.';
+      $(root, '#enc-nonce-hint').textContent = `${nonceSize()} bytes.${nonceSize() === 24 ? ' Long enough to pick at random safely.' : ' Never reuse a nonce with the same key.'}`;
+      const nonce = input('enc-nonce').value.replace(/\s/g, '');
+      if (nonce && nonce.length !== nonceSize() * 2) input('enc-nonce').value = '';
+    });
+  }
+  const direction = (d: string) => {
+    for (const f of $$(root, '[data-dir]')) f.hidden = f.dataset.dir !== d;
+    for (const r of $$<HTMLInputElement>(root, 'input[name="enc-dir"]')) r.checked = r.value === d;
+  };
+  for (const el of $$<HTMLInputElement>(root, 'input[name="enc-dir"]')) el.addEventListener('change', () => direction(el.value));
+
+  let last: Record<string, string> | null = null;
+  $(root, '#enc-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const r = await call('aeadEncrypt', {
+      algorithm: algo(),
+      key: input('enc-key').value,
+      nonce: input('enc-nonce').value,
+      aad: input('enc-aad').value,
+      plaintext: $<HTMLTextAreaElement>(root, '#enc-plain').value,
+    });
+    showError($(root, '#enc-error'), r.ok ? null : r.error);
+    $(root, '#enc-result').hidden = !r.ok;
+    if (!r.ok) return;
+    last = r as unknown as Record<string, string>;
+    renderRows($(root, '#enc-rows'), [
+      { name: 'Ciphertext', value: r.ciphertext },
+      { name: 'Tag', value: r.tag },
+      { name: 'Nonce', value: r.nonce },
+      { name: 'Nonce ‖ ct ‖ tag', value: r.combined },
+    ]);
+  });
+  $(root, '#enc-to-decrypt').addEventListener('click', () => {
+    if (!last) return;
+    input('enc-nonce').value = last.nonce;
+    input('dec-cipher').value = last.ciphertext;
+    input('dec-tag').value = last.tag;
+    direction('decrypt');
+  });
+
+  $(root, '#dec-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const r = await call('aeadDecrypt', {
+      algorithm: algo(),
+      key: input('enc-key').value,
+      nonce: input('enc-nonce').value,
+      aad: input('enc-aad').value,
+      ciphertext: input('dec-cipher').value,
+      tag: input('dec-tag').value,
+    });
+    showError($(root, '#dec-error'), r.ok ? null : r.error);
+    const rows = $(root, '#dec-rows');
+    rows.hidden = !r.ok;
+    if (!r.ok) return;
+    renderRows(rows, [
+      { name: 'Plaintext', value: r.text, note: 'Not valid UTF-8 text; see the hex below.' },
+      { name: 'Plaintext (hex)', value: r.hex },
+    ]);
+  });
+
+  void newKey();
+</script>
