@@ -4,6 +4,10 @@
 ---
 
 <div id="tb-totp" class="grid gap-5">
+  <div class="tb-seg w-fit" role="radiogroup" aria-label="Kind">
+    <label><input type="radio" name="otp-kind" value="totp" checked /><span>TOTP (time)</span></label>
+    <label><input type="radio" name="otp-kind" value="hotp" /><span>HOTP (counter)</span></label>
+  </div>
   <div class="grid gap-4 sm:grid-cols-[1fr_auto]">
     <div>
       <label for="totp-secret" class="tb-label">Secret (Base32)</label>
@@ -28,14 +32,19 @@
         <option>8</option>
       </select>
     </div>
-    <div>
+    <div data-otp="hotp" hidden>
+      <label for="hotp-counter" class="tb-label">Counter</label>
+      <input id="hotp-counter" class="tb-input w-32" type="number" min="0" value="0" />
+    </div>
+    <div data-otp="totp">
       <label for="totp-period" class="tb-label">Period (s)</label>
       <input id="totp-period" class="tb-input w-24" type="number" min="1" max="3600" value="30" />
     </div>
   </div>
 
   <p class="tb-error" id="totp-error" hidden></p>
-  <div class="tb-panel flex flex-wrap items-center justify-between gap-4 p-5" id="totp-card">
+  <div class="tb-panel overflow-hidden" id="hotp-card" data-otp="hotp" hidden></div>
+  <div class="tb-panel flex flex-wrap items-center justify-between gap-4 p-5" id="totp-card" data-otp="totp">
     <div>
       <p class="text-xs font-medium tracking-wide text-subtle uppercase">Current code</p>
       <output id="totp-code" class="mt-1 block font-mono text-4xl font-semibold tracking-[0.2em] text-fg tabular-nums" aria-live="off"></output>
@@ -53,7 +62,7 @@
 </div>
 
 <script>
-  import { $, call, showError, wireCopyButtons } from '../../lib/toolbox-client';
+  import { $, $$, call, radio, renderRows, showError, wireCopyButtons } from '../../lib/toolbox-client';
 
   const root = document.getElementById('tb-totp')!;
   wireCopyButtons(root);
@@ -61,7 +70,23 @@
   const ring = $(root, '#totp-ring');
   let busy = false;
 
+  const kind = () => radio(root, 'otp-kind');
+  const hotp = async () => {
+    const r = await call('hotp', { secret: v('totp-secret'), algorithm: v('totp-algorithm'), digits: Number(v('totp-digits')), counter: v('hotp-counter'), count: 5 });
+    showError($(root, '#totp-error'), r.ok ? null : r.error);
+    $(root, '#hotp-card').hidden = !r.ok;
+    if (r.ok) renderRows($(root, '#hotp-card'), (r.codes as { counter: number; code: string }[]).map((c) => ({ name: `Counter ${c.counter.toLocaleString()}`, value: c.code })));
+  };
+  for (const el of $$<HTMLInputElement>(root, 'input[name="otp-kind"]')) {
+    el.addEventListener('change', () => {
+      for (const p of $$(root, '[data-otp]')) p.hidden = p.dataset.otp !== kind();
+      void tick();
+    });
+  }
+  $(root, '#hotp-counter').addEventListener('input', () => void hotp());
+
   const tick = async () => {
+    if (kind() !== 'totp') return void (await hotp());
     if (busy || document.hidden) return;
     busy = true;
     const r = await call('totp', { secret: v('totp-secret'), algorithm: v('totp-algorithm'), digits: Number(v('totp-digits')), period: v('totp-period') });
@@ -83,5 +108,5 @@
     void tick();
   });
   void tick();
-  setInterval(tick, 1000);
+  setInterval(() => kind() === 'totp' && tick(), 1000);
 </script>

@@ -17,6 +17,8 @@ import MlKem from '../../components/toolbox/MlKem.astro';
 import Uuid from '../../components/toolbox/Uuid.astro';
 import Random from '../../components/toolbox/Random.astro';
 import Totp from '../../components/toolbox/Totp.astro';
+import Punycode from '../../components/toolbox/Punycode.astro';
+import Aes from '../../components/toolbox/Aes.astro';
 
 export function getStaticPaths() {
   return tools.map((tool) => ({ params: { tool: tool.id }, props: { tool } }));
@@ -37,6 +39,7 @@ const codecs: Record<string, { left: string[]; right: string[]; leftLabel?: stri
   base32: { left: text.slice(0, 2), right: ['base32', 'base32-lower', 'base32-nopad', 'base32-hex', 'base32-crockford', 'base32-z'], rightLabel: 'Base32' },
   hex: { left: ['text'], right: ['hex', 'HEX', 'binary', 'octal', 'decimal'], rightLabel: 'Bytes' },
   base58: { left: text.slice(0, 2), right: ['base58', 'base58-flickr', 'base58-ripple'], rightLabel: 'Base58' },
+  url: { left: ['text'], right: ['percent', 'percent-component', 'percent-form'], leftLabel: 'Text', rightLabel: 'URL-encoded' },
   converter: {
     left: ['text', 'hex', 'base64', 'base32', 'base58', 'base85', 'z85', 'base62', 'base36', 'base45', 'binary'],
     right: ['base85', 'z85', 'base62', 'base36', 'base45', 'base58', 'base64', 'base64url', 'base32', 'hex', 'binary', 'octal', 'text'],
@@ -44,7 +47,12 @@ const codecs: Record<string, { left: string[]; right: string[]; leftLabel?: stri
     rightLabel: 'To',
   },
 };
-const hashIds = ['sha256', 'sha512', 'sha3-256', 'blake2b512', 'keccak256', 'sha1', 'md5', 'sha384', 'sha224', 'sha512-256', 'sha512-224', 'sha3-512', 'sha3-384', 'sha3-224', 'shake128', 'shake256', 'keccak512', 'blake2b256', 'blake2s256', 'ripemd160', 'sm3', 'md4'];
+const hashIds = [
+  ...['sha256', 'sha512', 'sha3-256', 'blake2b512', 'keccak256', 'sha1', 'md5'],
+  ...['sha384', 'sha224', 'sha512-256', 'sha512-224', 'sha3-512', 'sha3-384', 'sha3-224', 'shake128', 'shake256'],
+  ...['keccak512', 'keccak384', 'keccak224', 'blake2b384', 'blake2b256', 'blake2b160', 'blake2s256', 'blake2s224', 'blake2s160', 'blake2s128'],
+  ...['ripemd160', 'ripemd128', 'ripemd256', 'ripemd320', 'sm3', 'md4', 'md2'],
+];
 const checksumIds = ['crc32', 'crc16', 'crc64', 'adler32', 'xxh32', 'xxh64', 'xxh3', 'xxh128'];
 ---
 
@@ -80,6 +88,8 @@ const checksumIds = ['crc32', 'crc16', 'crc64', 'adler32', 'xxh32', 'xxh64', 'xx
         {tool.id === 'uuid' && <Uuid />}
         {tool.id === 'random' && <Random />}
         {tool.id === 'totp' && <Totp />}
+        {tool.id === 'punycode' && <Punycode />}
+        {tool.id === 'aes' && <Aes />}
       </div>
 
       <aside class="grid min-w-0 gap-4">

@@ -1,0 +1,203 @@
+---
+// AES in the classic modes. GCM lives on the "Encrypt and decrypt" tool.
+const modes = [
+  ['cbc', 'CBC'],
+  ['ctr', 'CTR'],
+  ['ecb', 'ECB'],
+  ['cfb', 'CFB (128-bit)'],
+  ['cfb8', 'CFB8'],
+  ['ofb', 'OFB'],
+  ['ccm', 'CCM (authenticated)'],
+  ['xts', 'XTS (disk encryption)'],
+  ['pcbc', 'PCBC'],
+  ['ige', 'IGE'],
+];
+const paddings = [
+  ['pkcs7', 'PKCS#7'],
+  ['ansi', 'ANSI X9.23'],
+  ['byte', 'ISO/IEC 7816-4'],
+  ['zero', 'Zero bytes'],
+  ['none', 'None'],
+];
+---
+
+<div id="tb-aes" class="grid gap-5">
+  <div class="flex flex-wrap items-end gap-4">
+    <div>
+      <label for="aes-mode" class="tb-label">Mode</label>
+      <select id="aes-mode" class="tb-select w-auto">{modes.map(([v, l]) => <option value={v}>{l}</option>)}</select>
+    </div>
+    <div id="aes-padding-field">
+      <label for="aes-padding" class="tb-label">Padding</label>
+      <select id="aes-padding" class="tb-select w-auto">{paddings.map(([v, l]) => <option value={v}>{l}</option>)}</select>
+    </div>
+    <div id="aes-tag-field" hidden>
+      <label for="aes-tag" class="tb-label">Tag bytes</label>
+      <select id="aes-tag" class="tb-select w-auto">{[16, 14, 12, 10, 8, 6, 4].map((n) => <option>{n}</option>)}</select>
+    </div>
+  </div>
+  <p class="-mt-2 text-sm text-muted" id="aes-about"></p>
+
+  <div>
+    <div class="flex items-end justify-between gap-3">
+      <label for="aes-key" class="tb-label">Key (hex)</label>
+      <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm mb-1.5" id="aes-key-random">New random key</button>
+    </div>
+    <input id="aes-key" class="tb-input tb-mono" autocomplete="off" spellcheck="false" />
+    <p class="tb-hint" id="aes-key-hint"></p>
+  </div>
+  <div id="aes-iv-field">
+    <div class="flex items-end justify-between gap-3">
+      <label for="aes-iv" class="tb-label" id="aes-iv-label">IV (hex)</label>
+      <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm mb-1.5" id="aes-iv-random">New random IV</button>
+    </div>
+    <input id="aes-iv" class="tb-input tb-mono" placeholder="Empty: a random one each time you encrypt" autocomplete="off" spellcheck="false" />
+    <p class="tb-hint" id="aes-iv-hint"></p>
+  </div>
+  <div id="aes-aad-field" hidden>
+    <label for="aes-aad" class="tb-label">Associated data (optional)</label>
+    <input id="aes-aad" class="tb-input" placeholder="Authenticated, not encrypted" autocomplete="off" spellcheck="false" />
+  </div>
+
+  <div class="tb-seg w-fit" role="radiogroup" aria-label="Direction">
+    <label><input type="radio" name="aes-dir" value="encrypt" checked /><span>Encrypt</span></label>
+    <label><input type="radio" name="aes-dir" value="decrypt" /><span>Decrypt</span></label>
+  </div>
+
+  <form class="grid gap-4" id="aes-form">
+    <div>
+      <div class="flex items-end justify-between gap-3">
+        <label for="aes-input" class="tb-label" id="aes-input-label">Plaintext</label>
+        <select id="aes-input-format" class="tb-select mb-1.5 w-auto" aria-label="Input format">
+          <option value="text">Text</option>
+          <option value="hex">Hex</option>
+          <option value="base64">Base64</option>
+        </select>
+      </div>
+      <textarea id="aes-input" class="tb-textarea" rows="4" spellcheck="false">Attack at dawn.</textarea>
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+      <button type="submit" class="tb-btn" id="aes-go">Encrypt</button>
+      <div class="flex items-center gap-2">
+        <label for="aes-output-format" class="text-xs text-subtle">Output as</label>
+        <select id="aes-output-format" class="tb-select w-auto">
+          <option value="hex">Hex</option>
+          <option value="base64">Base64</option>
+        </select>
+      </div>
+    </div>
+    <p class="tb-error" id="aes-error" hidden></p>
+    <div id="aes-result" hidden>
+      <div class="tb-panel overflow-hidden" id="aes-rows"></div>
+      <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm mt-3" id="aes-swap">Try decrypting it</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  import { $, $$, call, radio, renderRows, showError } from '../../lib/toolbox-client';
+
+  const root = document.getElementById('tb-aes')!;
+  const el = <T extends HTMLElement = HTMLInputElement>(id: string) => $<T>(root, `#${id}`);
+  const mode = () => el<HTMLSelectElement>('aes-mode').value;
+  const dir = () => radio(root, 'aes-dir');
+
+  const ABOUT: Record<string, string> = {
+    cbc: 'The most common mode in older systems. Needs a random IV for every message and padding to whole blocks.',
+    ctr: 'Turns AES into a stream cipher: no padding, and encrypt and decrypt are the same. Never reuse a counter with the same key.',
+    ecb: 'Encrypts each block on its own, so equal blocks give equal ciphertext and patterns show through. Only for compatibility.',
+    cfb: 'A stream mode that feeds back the previous ciphertext block. No padding needed.',
+    cfb8: 'CFB one byte at a time, as some older protocols use. No padding needed.',
+    ofb: 'A stream mode whose keystream does not depend on the data. No padding needed.',
+    ccm: 'Counter mode plus a CBC-MAC tag, as used in Wi-Fi (WPA2) and Bluetooth. Detects tampering.',
+    xts: 'For disk and storage encryption: the tweak is usually the sector number. Takes two AES keys joined together, and at least 16 bytes of data.',
+    pcbc: 'A CBC variant where an error spreads to every later block. Used by Kerberos v4.',
+    ige: 'Infinite Garble Extension, used by Telegram’s MTProto. Takes a 32-byte IV.',
+  };
+  const usesPadding = (m: string) => ['ecb', 'cbc', 'pcbc', 'ige'].includes(m);
+  const ivBytes = (m: string) => (m === 'ecb' ? 0 : m === 'ccm' ? 13 : m === 'ige' ? 32 : 16);
+  const keyBytes = (m: string) => (m === 'xts' ? 64 : 32);
+
+  const random = async (n: number) => {
+    const r = await call('random', { length: n, format: 'hex' });
+    return r.ok ? (r.value as string) : '';
+  };
+  const newKey = async () => (el('aes-key').value = await random(keyBytes(mode())));
+  el('aes-key-random').addEventListener('click', newKey);
+  el('aes-iv-random').addEventListener('click', async () => (el('aes-iv').value = await random(ivBytes(mode()))));
+
+  const refresh = () => {
+    const m = mode();
+    const what = m === 'ccm' ? 'Nonce' : m === 'xts' ? 'Tweak' : 'IV';
+    el('aes-about').textContent = ABOUT[m];
+    el('aes-padding-field').hidden = !usesPadding(m);
+    el('aes-tag-field').hidden = m !== 'ccm';
+    el('aes-aad-field').hidden = m !== 'ccm';
+    el('aes-iv-field').hidden = m === 'ecb';
+    el('aes-iv-label').textContent = `${what} (hex)`;
+    el('aes-iv-random').textContent = `New random ${what.toLowerCase()}`;
+    el('aes-iv-hint').textContent =
+      m === 'ccm' ? '7 to 13 bytes; 13 is common. Never reuse a nonce with the same key.' : m === 'ige' ? '32 bytes.' : m === 'xts' ? '16 bytes, often the sector number.' : '16 bytes.';
+    el('aes-key-hint').textContent = m === 'xts' ? '32, 48 or 64 bytes: two AES keys joined (64 bytes for AES-256-XTS).' : '16, 24 or 32 bytes for AES-128, AES-192 or AES-256.';
+    const key = el('aes-key').value.replace(/\s/g, '');
+    const xtsKey = [64, 96, 128].includes(key.length);
+    if (key && (m === 'xts') !== xtsKey) void newKey();
+    const iv = el('aes-iv').value.replace(/\s/g, '');
+    if (iv && iv.length !== ivBytes(m) * 2 && !(m === 'ccm' && iv.length >= 14 && iv.length <= 26)) el('aes-iv').value = '';
+    el('aes-result').hidden = true;
+  };
+  el('aes-mode').addEventListener('change', refresh);
+
+  const direction = (d: string) => {
+    for (const r of $$<HTMLInputElement>(root, 'input[name="aes-dir"]')) r.checked = r.value === d;
+    el('aes-go').textContent = d === 'encrypt' ? 'Encrypt' : 'Decrypt';
+    el('aes-input-label').textContent = d === 'encrypt' ? 'Plaintext' : 'Ciphertext';
+    el('aes-swap').hidden = d === 'decrypt';
+    const fmt = el<HTMLSelectElement>('aes-input-format');
+    if (d === 'decrypt' && fmt.value === 'text') fmt.value = 'hex';
+    el('aes-result').hidden = true;
+    showError(el('aes-error'), null);
+  };
+  for (const r of $$<HTMLInputElement>(root, 'input[name="aes-dir"]')) r.addEventListener('change', () => direction(r.value));
+
+  let last: { value: string; iv?: string; format: string } | null = null;
+  el('aes-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const outFormat = el<HTMLSelectElement>('aes-output-format').value;
+    const r = await call('aes', {
+      mode: mode(),
+      direction: dir(),
+      key: el('aes-key').value,
+      iv: el('aes-iv').value,
+      padding: el<HTMLSelectElement>('aes-padding').value,
+      tagSize: Number(el<HTMLSelectElement>('aes-tag').value),
+      aad: el('aes-aad').value,
+      input: el<HTMLTextAreaElement>('aes-input').value,
+      inputFormat: el<HTMLSelectElement>('aes-input-format').value,
+      outputFormat: outFormat,
+    });
+    showError(el('aes-error'), r.ok ? null : r.error);
+    el('aes-result').hidden = !r.ok;
+    if (!r.ok) return;
+    const rows: { name: string; value: string | null; note?: string }[] = [];
+    if (dir() === 'encrypt') {
+      rows.push({ name: mode() === 'ccm' ? 'Ciphertext ‖ tag' : 'Ciphertext', value: r.value });
+      if (r.iv) rows.push({ name: mode() === 'ccm' ? 'Nonce' : mode() === 'xts' ? 'Tweak' : 'IV', value: r.iv });
+      last = { value: r.value, iv: r.iv, format: outFormat };
+    } else {
+      rows.push({ name: 'Plaintext', value: r.text, note: 'Not valid UTF-8 text; see the bytes below.' });
+      rows.push({ name: `Plaintext (${outFormat})`, value: r.value });
+    }
+    renderRows(el('aes-rows'), rows);
+  });
+  el('aes-swap').addEventListener('click', () => {
+    if (!last) return;
+    if (last.iv) el('aes-iv').value = last.iv;
+    el<HTMLTextAreaElement>('aes-input').value = last.value;
+    direction('decrypt');
+    el<HTMLSelectElement>('aes-input-format').value = last.format;
+  });
+
+  refresh();
+  void newKey();
+</script>
