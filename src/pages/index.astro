@@ -3,6 +3,7 @@ import Site from '../layouts/Site.astro';
 import ProjectMark from '../components/ProjectMark.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import HeroOrbit from '../components/HeroOrbit.astro';
+import { homeGraph } from '../lib/schema';
 import {
   KIND_LABELS,
   KIND_PLURALS,
@@ -74,7 +75,7 @@ const principles = [
 ];
 ---
 
-<Site>
+<Site jsonLd={homeGraph(Astro.site)}>
   <!-- Hero -->
   <section class="relative overflow-hidden">
     <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]"></div>

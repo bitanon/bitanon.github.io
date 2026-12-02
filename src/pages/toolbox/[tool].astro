@@ -5,6 +5,7 @@ import '../../styles/toolbox.css';
 import { engine, libraryProject, toolUrl, tools, toolsIn, workerUrl, type Tool } from '../../lib/toolbox';
 import { url } from '../../lib/data';
 import { toolCopy } from '../../lib/toolbox-copy';
+import { toolGraph } from '../../lib/schema';
 import Hash from '../../components/toolbox/Hash.astro';
 import Hmac from '../../components/toolbox/Hmac.astro';
 import Codec from '../../components/toolbox/Codec.astro';
@@ -47,7 +48,7 @@ const hashIds = ['sha256', 'sha512', 'sha3-256', 'blake2b512', 'keccak256', 'sha
 const checksumIds = ['crc32', 'crc16', 'crc64', 'adler32', 'xxh32', 'xxh64', 'xxh3', 'xxh128'];
 ---
 
-<Site title={copy.title} description={tool.description} accent={lib?.accent} searchTitle={`${tool.name} · Toolbox`}>
+<Site title={copy.title} description={tool.description} accent={lib?.accent} searchTitle={`${tool.name} · Toolbox`} jsonLd={toolGraph(tool, copy.faq, Astro.site)}>
   <div class="tb-line mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-6 lg:pt-10" data-toolbox-worker={workerUrl ?? undefined}>
     <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-sm text-subtle">
       <a href={url('toolbox/')} class="hover:text-fg">Toolbox</a>
