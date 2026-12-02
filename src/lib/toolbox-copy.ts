@@ -367,7 +367,7 @@ export const toolCopy: Record<string, ToolCopy> = {
       },
       {
         q: 'Why doesn’t my code match?',
-        a: 'Codes depend on the time, so first press “Check my clock”. It compares your device clock with bitanon.dev, and if they differ by more than a couple of seconds you can use the corrected time. Then check that the hash, digits and period match what the service uses.',
+        a: 'Check that the hash, digits and period match what the service uses. Codes depend on the time, so this page reads the current time from bitanon.dev instead of trusting your device clock, and says if your device is off. If your authenticator app’s codes are wrong, its device clock is probably off.',
       },
       LOCAL,
     ],
