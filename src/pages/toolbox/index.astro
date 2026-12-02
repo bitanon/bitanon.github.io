@@ -4,14 +4,12 @@ import '../../styles/toolbox.css';
 import { CATEGORIES, engine, libraryProject, toolUrl, tools } from '../../lib/toolbox';
 import { url } from '../../lib/data';
 
+const description =
+  'Hash, encode, encrypt and generate in your browser. Every tool runs on a Bitanon library tested against official test vectors, and nothing leaves your device.';
 const versions = Object.entries(engine.versions).filter(([, v]) => v);
 ---
 
-<Site
-  title="Toolbox"
-  description="Hash, encode, encrypt and generate in your browser. Every tool runs on a Bitanon library tested against official test vectors, and nothing leaves your device."
-  searchTitle="Toolbox"
->
+<Site title="Toolbox: hash, encode and encrypt in your browser" {description} searchTitle="Toolbox">
   <section class="relative overflow-hidden border-b border-line-6">
     <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black_25%,transparent_70%)]"></div>
     <div class="pointer-events-none absolute -top-48 left-1/2 h-[30rem] w-[56rem] -translate-x-1/2 rounded-full glow [--o:0.3] blur-3xl" style="background: radial-gradient(closest-side, rgba(124,108,255,.5), rgba(34,211,238,.25) 60%, transparent)"></div>
