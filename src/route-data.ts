@@ -13,6 +13,8 @@ const links = (entries: Entry[]): Link[] => entries.flatMap((e) => (e.type === '
 export const onRequest = defineRouteMiddleware((context) => {
   const route = context.locals.starlightRoute;
   addSocialCard(route, context.site);
+  // The 404 page is served for every missing URL; keep it out of search results.
+  if (route.entry.id.startsWith('404')) route.head.push({ tag: 'meta', attrs: { name: 'robots', content: 'noindex' } });
   const project = projects.find((p) => route.id === p.slug || route.id.startsWith(`${p.slug}/`));
   if (!project) return;
   const group = route.sidebar.find((e) => e.type === 'group' && e.label === project.name);
