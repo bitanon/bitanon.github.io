@@ -66,6 +66,8 @@ async function projectState(project) {
 }
 
 const state = Object.fromEntries(await Promise.all(projects.map(projectState)));
+// The Toolbox engine (scripts/toolbox.mjs) is built from this repo's HEAD.
+state['toolbox-engine'] = (await gh('bitanon/toolbox/commits/HEAD', { optional: true }))?.sha ?? null;
 const json = JSON.stringify(state, null, 2) + '\n';
 
 const outAt = process.argv.indexOf('--out');

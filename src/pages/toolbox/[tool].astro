@@ -1,0 +1,148 @@
+---
+import { Code } from 'astro:components';
+import Site from '../../layouts/Site.astro';
+import '../../styles/toolbox.css';
+import { engine, libraryProject, toolUrl, tools, toolsIn, workerUrl, type Tool } from '../../lib/toolbox';
+import { url } from '../../lib/data';
+import Hash from '../../components/toolbox/Hash.astro';
+import Hmac from '../../components/toolbox/Hmac.astro';
+import Codec from '../../components/toolbox/Codec.astro';
+import Argon2 from '../../components/toolbox/Argon2.astro';
+import Bcrypt from '../../components/toolbox/Bcrypt.astro';
+import Kdf from '../../components/toolbox/Kdf.astro';
+import Encrypt from '../../components/toolbox/Encrypt.astro';
+import MlKem from '../../components/toolbox/MlKem.astro';
+import Uuid from '../../components/toolbox/Uuid.astro';
+import Random from '../../components/toolbox/Random.astro';
+import Totp from '../../components/toolbox/Totp.astro';
+
+export function getStaticPaths() {
+  return tools.map((tool) => ({ params: { tool: tool.id }, props: { tool } }));
+}
+
+const { tool } = Astro.props as { tool: Tool };
+const lib = libraryProject(tool.library);
+const version = engine.versions[tool.library];
+const related = toolsIn(tool.category).filter((t) => t.id !== tool.id);
+const others = tools.filter((t) => t.category !== tool.category && t.library === tool.library).slice(0, Math.max(0, 3 - related.length));
+const more = [...related, ...others].slice(0, 3);
+
+const text = ['text', 'hex', 'base64'];
+const codecs: Record<string, { left: string[]; right: string[]; leftLabel?: string; rightLabel?: string }> = {
+  base64: { left: text.slice(0, 2), right: ['base64', 'base64url', 'base64-nopad', 'base64url-nopad'], rightLabel: 'Base64' },
+  base32: { left: text.slice(0, 2), right: ['base32', 'base32-lower', 'base32-nopad', 'base32-hex', 'base32-crockford', 'base32-z'], rightLabel: 'Base32' },
+  hex: { left: ['text'], right: ['hex', 'HEX', 'binary', 'octal', 'decimal'], rightLabel: 'Bytes' },
+  base58: { left: text.slice(0, 2), right: ['base58', 'base58-flickr', 'base58-ripple'], rightLabel: 'Base58' },
+  converter: {
+    left: ['text', 'hex', 'base64', 'base32', 'base58', 'base85', 'z85', 'base62', 'base36', 'base45', 'binary'],
+    right: ['base85', 'z85', 'base62', 'base36', 'base45', 'base58', 'base64', 'base64url', 'base32', 'hex', 'binary', 'octal', 'text'],
+    leftLabel: 'From',
+    rightLabel: 'To',
+  },
+};
+const hashIds = ['sha256', 'sha512', 'sha3-256', 'blake2b512', 'keccak256', 'sha1', 'md5', 'sha384', 'sha224', 'sha512-256', 'sha512-224', 'sha3-512', 'sha3-384', 'sha3-224', 'shake128', 'shake256', 'keccak512', 'blake2b256', 'blake2s256', 'ripemd160', 'sm3', 'md4'];
+const checksumIds = ['crc32', 'crc16', 'crc64', 'adler32', 'xxh32', 'xxh64', 'xxh3', 'xxh128'];
+---
+
+<Site title={tool.name} description={tool.description} accent={lib?.accent} searchTitle={`${tool.name} · Toolbox`}>
+  <div class="tb-line mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-6 lg:pt-10" data-toolbox-worker={workerUrl ?? undefined}>
+    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-sm text-subtle">
+      <a href={url('toolbox/')} class="hover:text-fg">Toolbox</a>
+      <span aria-hidden="true">/</span>
+      <span>{tool.category}</span>
+    </nav>
+    <h1 class="mt-3 text-3xl font-semibold tracking-tight text-fg sm:text-4xl">{tool.name}</h1>
+    <p class="mt-3 max-w-3xl text-base leading-relaxed text-muted">{tool.description}</p>
+
+    {
+      !workerUrl && (
+        <p class="tb-error mt-6">
+          This build of the site has no Toolbox engine, so the tools can’t run. {engine.error ? `(${engine.error})` : ''}
+        </p>
+      )
+    }
+
+    <div class="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div class="tb-panel min-w-0 p-4 sm:p-6">
+        {tool.id === 'hash' && <Hash ids={hashIds} common={7} />}
+        {tool.id === 'checksum' && <Hash ids={checksumIds} />}
+        {tool.id === 'hmac' && <Hmac />}
+        {codecs[tool.id] && <Codec {...codecs[tool.id]} />}
+        {tool.id === 'argon2' && <Argon2 />}
+        {tool.id === 'bcrypt' && <Bcrypt />}
+        {tool.id === 'kdf' && <Kdf />}
+        {tool.id === 'encrypt' && <Encrypt />}
+        {tool.id === 'ml-kem' && <MlKem />}
+        {tool.id === 'uuid' && <Uuid />}
+        {tool.id === 'random' && <Random />}
+        {tool.id === 'totp' && <Totp />}
+      </div>
+
+      <aside class="grid min-w-0 gap-4">
+        <div class="tb-panel p-5">
+          <p class="flex items-center gap-2 text-sm font-semibold text-fg">
+            <svg class="size-4 text-brand-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>
+            Verified library
+          </p>
+          <p class="mt-2 text-sm leading-relaxed text-muted">
+            Runs on <a href={url(`${tool.library}/`)} class="font-mono text-accent hover:underline" style={`--accent:${lib?.accent}`}>{tool.library}{version ? ` ${version}` : ''}</a>,
+            {tool.specs.length > 0 ? ' checked against the test vectors in:' : ' with known-answer checks before every deploy.'}
+          </p>
+          {
+            tool.specs.length > 0 && (
+              <ul class="mt-3 flex flex-wrap gap-2">
+                {tool.specs.map((s) => (
+                  <li>
+                    <a href={s.href} class="inline-flex rounded-md border border-line-12 px-2 py-1 text-xs text-body hover:border-line-15 hover:text-fg">{s.label}</a>
+                  </li>
+                ))}
+              </ul>
+            )
+          }
+        </div>
+
+        <div class="tb-panel min-w-0 overflow-hidden">
+          <p class="px-5 pt-4 text-sm font-semibold text-fg">Do the same in Dart</p>
+          <div class="tb-code px-5 pt-2 pb-4 text-xs">
+            <Code code={tool.dart} lang="dart" themes={{ light: 'github-light-default', dark: 'github-dark-default' }} defaultColor={false} wrap />
+          </div>
+        </div>
+
+        <div class="tb-panel p-5">
+          <p class="flex items-center gap-2 text-sm font-semibold text-fg">
+            <svg class="size-4 text-brand-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+            Stays on your device
+          </p>
+          <p class="mt-2 text-sm leading-relaxed text-muted">The work happens in a Web Worker in this tab. Nothing you type or drop in is sent anywhere.</p>
+        </div>
+      </aside>
+    </div>
+
+    {
+      more.length > 0 && (
+        <section class="mt-14">
+          <h2 class="text-lg font-semibold text-fg">More tools</h2>
+          <ul class="mt-4 grid gap-3 sm:grid-cols-3">
+            {more.map((t) => (
+              <li>
+                <a href={toolUrl(t)} class="card flex h-full flex-col gap-1.5 p-4 transition hover:-translate-y-0.5 hover:border-line-15">
+                  <span class="font-semibold text-fg">{t.name}</span>
+                  <span class="text-sm text-muted">{t.summary}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </div>
+</Site>
+
+<style>
+  .tb-code :global(pre) {
+    margin: 0;
+    background: transparent !important;
+    font-family: var(--font-mono);
+    line-height: 1.6;
+  }
+</style>

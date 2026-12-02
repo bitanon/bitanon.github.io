@@ -58,6 +58,7 @@ const Tag = docs ? 'div' : 'header';
 
     <div class="sh-right">
       <SiteSearch />
+      <a href={url('toolbox/')} class="sh-link sh-wide" aria-current={current.includes('/toolbox/') ? 'page' : undefined}>Toolbox</a>
       <a href={site.pubPublisher} class="sh-link sh-wide">pub.dev</a>
       <ThemeToggle />
       <a href={site.github} aria-label="Bitanon on GitHub" class="sh-icon">
@@ -93,6 +94,7 @@ const Tag = docs ? 'div' : 'header';
         </ul>
         <div class="sh-mobile-rule" />
         <ul>
+          <li><a href={url('toolbox/')} class="sh-mobile-link" aria-current={current.includes('/toolbox/') ? 'true' : undefined}>Toolbox <span aria-hidden="true" class="sh-mobile-meta">Tools in your browser</span></a></li>
           <li><a href={site.pubPublisher} class="sh-mobile-link">pub.dev <span aria-hidden="true" class="sh-mobile-meta">↗</span></a></li>
           <li><a href={site.github} class="sh-mobile-link">GitHub <span aria-hidden="true" class="sh-mobile-meta">↗</span></a></li>
         </ul>

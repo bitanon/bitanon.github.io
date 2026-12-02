@@ -1,0 +1,90 @@
+---
+const versions = [
+  ['4', 'v4'],
+  ['7', 'v7'],
+  ['1', 'v1'],
+  ['6', 'v6'],
+  ['5', 'v5'],
+  ['3', 'v3'],
+];
+---
+
+<div id="tb-uuid" class="grid gap-5">
+  <div class="tb-seg w-fit" role="radiogroup" aria-label="Version">
+    {versions.map(([v, label], i) => <label><input type="radio" name="uuid-version" value={v} checked={i === 0} /><span>{label}</span></label>)}
+  </div>
+  <p class="-mt-2 text-sm text-muted" id="uuid-about">Random.</p>
+
+  <div class="grid gap-4 sm:grid-cols-[12rem_1fr]" id="uuid-named" hidden>
+    <div>
+      <label for="uuid-namespace" class="tb-label">Namespace</label>
+      <select id="uuid-namespace" class="tb-select">
+        <option value="dns">DNS</option>
+        <option value="url">URL</option>
+        <option value="oid">OID</option>
+        <option value="x500">X.500</option>
+      </select>
+    </div>
+    <div>
+      <label for="uuid-name" class="tb-label">Name</label>
+      <input id="uuid-name" class="tb-input" value="bitanon.dev" autocomplete="off" spellcheck="false" />
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-end gap-3" id="uuid-bulk">
+    <div>
+      <label for="uuid-count" class="tb-label">How many</label>
+      <input id="uuid-count" class="tb-input w-28" type="number" min="1" max="100" value="5" />
+    </div>
+    <button type="button" class="tb-btn" id="uuid-go">Generate</button>
+  </div>
+
+  <p class="tb-error" id="uuid-error" hidden></p>
+  <div class="relative">
+    <label for="uuid-out" class="sr-only">UUIDs</label>
+    <textarea id="uuid-out" class="tb-textarea" rows="6" readonly></textarea>
+    <span class="absolute top-2 right-2" data-copy-from="uuid-out" data-copy-label="UUIDs"></span>
+  </div>
+</div>
+
+<script>
+  import { $, $$, call, live, radio, showError, wireCopyButtons } from '../../lib/toolbox-client';
+
+  const root = document.getElementById('tb-uuid')!;
+  wireCopyButtons(root);
+  const about: Record<string, string> = {
+    '4': 'Random.',
+    '7': 'Time-ordered: sorts by creation time, good for database keys.',
+    '1': 'Time and a random node id.',
+    '6': 'Like v1, reordered so it sorts by time.',
+    '5': 'The SHA-1 of a namespace and a name. Same input, same UUID.',
+    '3': 'The MD5 of a namespace and a name. Same input, same UUID.',
+  };
+  const out = $<HTMLTextAreaElement>(root, '#uuid-out');
+  const named = () => ['3', '5'].includes(radio(root, 'uuid-version'));
+
+  const run = async () => {
+    const r = await call('uuid', {
+      version: Number(radio(root, 'uuid-version')),
+      count: $<HTMLInputElement>(root, '#uuid-count').value,
+      namespace: $<HTMLSelectElement>(root, '#uuid-namespace').value,
+      name: $<HTMLInputElement>(root, '#uuid-name').value,
+    });
+    showError($(root, '#uuid-error'), r.ok ? null : r.error);
+    if (r.ok) out.value = (r.values as string[]).join('\n');
+  };
+  const update = live(run);
+
+  for (const el of $$<HTMLInputElement>(root, 'input[name="uuid-version"]')) {
+    el.addEventListener('change', () => {
+      $(root, '#uuid-about').textContent = about[el.value];
+      $(root, '#uuid-named').hidden = !named();
+      $(root, '#uuid-bulk').hidden = named();
+      update(true);
+    });
+  }
+  $(root, '#uuid-go').addEventListener('click', () => update(true));
+  $(root, '#uuid-name').addEventListener('input', () => update());
+  $(root, '#uuid-namespace').addEventListener('change', () => update(true));
+  update(true);
+</script>

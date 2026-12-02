@@ -12,3 +12,6 @@ src/data/generated/
 
 # Written by the deploy workflow (scripts/fingerprint.mjs)
 public/sync-state.json
+
+# Written by scripts/toolbox.mjs
+public/toolbox/engine.*.js

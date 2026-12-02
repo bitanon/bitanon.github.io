@@ -1,0 +1,60 @@
+---
+// One ML-KEM exchange, shown as the three steps of FIPS 203.
+---
+
+<div id="tb-mlkem" class="grid gap-5">
+  <div class="flex flex-wrap items-center gap-3">
+    <div class="tb-seg" role="radiogroup" aria-label="Parameter set">
+      <label><input type="radio" name="kem-level" value="512" /><span>ML-KEM-512</span></label>
+      <label><input type="radio" name="kem-level" value="768" checked /><span>ML-KEM-768</span></label>
+      <label><input type="radio" name="kem-level" value="1024" /><span>ML-KEM-1024</span></label>
+    </div>
+    <button type="button" class="tb-btn" id="kem-run" data-busy="Running…">Run a key exchange</button>
+  </div>
+  <p class="tb-error" id="kem-error" hidden></p>
+
+  <ol class="grid gap-4" id="kem-steps" hidden>
+    <li class="tb-panel p-4">
+      <p class="text-sm font-semibold text-fg"><span class="text-subtle">1.</span> Alice makes a key pair</p>
+      <p class="mt-1 text-sm text-muted">She keeps the decapsulation key (<span id="kem-dk-size"></span> bytes) and publishes the encapsulation key.</p>
+      <div class="mt-3 overflow-hidden rounded-lg border border-line-8" id="kem-ek"></div>
+    </li>
+    <li class="tb-panel p-4">
+      <p class="text-sm font-semibold text-fg"><span class="text-subtle">2.</span> Bob encapsulates a secret to it</p>
+      <p class="mt-1 text-sm text-muted">He gets a 32-byte shared secret and a ciphertext to send back.</p>
+      <div class="mt-3 overflow-hidden rounded-lg border border-line-8" id="kem-bob"></div>
+    </li>
+    <li class="tb-panel p-4">
+      <p class="text-sm font-semibold text-fg"><span class="text-subtle">3.</span> Alice decapsulates the ciphertext</p>
+      <p class="mt-1 text-sm text-muted">With her private key she recovers the same secret. Nobody else can.</p>
+      <div class="mt-3 overflow-hidden rounded-lg border border-line-8" id="kem-alice"></div>
+      <p class="mt-3" id="kem-verdict"></p>
+    </li>
+  </ol>
+</div>
+
+<script>
+  import { $, busy, call, radio, renderRows, showError } from '../../lib/toolbox-client';
+
+  const root = document.getElementById('tb-mlkem')!;
+  const short = (hex: string) => `${hex.slice(0, 48)}…${hex.slice(-16)}  (${hex.length / 2} bytes)`;
+
+  const run = async () => {
+    const r = await busy($<HTMLButtonElement>(root, '#kem-run'), () => call('mlkem', { level: Number(radio(root, 'kem-level')) }));
+    showError($(root, '#kem-error'), r.ok ? null : r.error);
+    $(root, '#kem-steps').hidden = !r.ok;
+    if (!r.ok) return;
+    $(root, '#kem-dk-size').textContent = r.decapsulationKeySize.toLocaleString();
+    renderRows($(root, '#kem-ek'), [{ name: 'Encapsulation key', value: short(r.encapsulationKey), copy: r.encapsulationKey }]);
+    renderRows($(root, '#kem-bob'), [
+      { name: 'Ciphertext', value: short(r.ciphertext), copy: r.ciphertext },
+      { name: 'Bob’s secret', value: r.bobSecret },
+    ]);
+    renderRows($(root, '#kem-alice'), [{ name: 'Alice’s secret', value: r.aliceSecret }]);
+    const v = $(root, '#kem-verdict');
+    v.className = r.match ? 'tb-ok' : 'tb-ok tb-bad';
+    v.textContent = r.match ? `Both sides now hold the same secret, using ${r.name}.` : 'The secrets differ. That should never happen; please report it.';
+  };
+  $(root, '#kem-run').addEventListener('click', run);
+  void run();
+</script>

@@ -1,0 +1,137 @@
+---
+// scrypt and PBKDF2. The salt is shown and editable, because a derived key is
+// useless without it.
+---
+
+<form id="tb-kdf" class="grid gap-4">
+  <div class="tb-seg w-fit" role="radiogroup" aria-label="Function">
+    <label><input type="radio" name="kdf-algo" value="scrypt" checked /><span>scrypt</span></label>
+    <label><input type="radio" name="kdf-algo" value="pbkdf2" /><span>PBKDF2</span></label>
+  </div>
+  <div>
+    <label for="kdf-password" class="tb-label">Password</label>
+    <input id="kdf-password" class="tb-input" value="password" autocomplete="off" spellcheck="false" />
+  </div>
+  <div class="grid gap-4 sm:grid-cols-[1fr_auto_auto]">
+    <div>
+      <label for="kdf-salt" class="tb-label">Salt</label>
+      <input id="kdf-salt" class="tb-input tb-mono" value="NaCl" autocomplete="off" spellcheck="false" />
+    </div>
+    <div>
+      <label for="kdf-salt-format" class="tb-label">Salt as</label>
+      <select id="kdf-salt-format" class="tb-select">
+        <option value="text">Text</option>
+        <option value="hex">Hex</option>
+        <option value="base64">Base64</option>
+      </select>
+    </div>
+    <div class="flex items-end"><button type="button" id="kdf-salt-random" class="tb-btn tb-btn-ghost w-full">Random salt</button></div>
+  </div>
+
+  <div class="grid grid-cols-2 gap-4 sm:grid-cols-4" data-algo="scrypt">
+    <div>
+      <label for="kdf-n" class="tb-label">N (cost)</label>
+      <select id="kdf-n" class="tb-select">
+        {[10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map((e) => <option value={2 ** e} selected={e === 14}>{`2^${e} (${(2 ** e).toLocaleString('en-US')})`}</option>)}
+      </select>
+    </div>
+    <div>
+      <label for="kdf-r" class="tb-label">r (block size)</label>
+      <input id="kdf-r" class="tb-input" type="number" min="1" max="64" value="8" />
+    </div>
+    <div>
+      <label for="kdf-p" class="tb-label">p (parallel)</label>
+      <input id="kdf-p" class="tb-input" type="number" min="1" max="16" value="1" />
+    </div>
+    <div>
+      <label for="kdf-length-s" class="tb-label">Key bytes</label>
+      <input id="kdf-length-s" class="tb-input" type="number" min="1" max="1024" value="32" />
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 gap-4 sm:grid-cols-3" data-algo="pbkdf2" hidden>
+    <div>
+      <label for="kdf-hash" class="tb-label">HMAC hash</label>
+      <select id="kdf-hash" class="tb-select">
+        <option value="sha256">SHA-256</option>
+        <option value="sha512">SHA-512</option>
+        <option value="sha384">SHA-384</option>
+        <option value="sha3-256">SHA3-256</option>
+        <option value="sha1">SHA-1</option>
+      </select>
+    </div>
+    <div>
+      <label for="kdf-iterations" class="tb-label">Iterations</label>
+      <input id="kdf-iterations" class="tb-input" type="number" min="1" max="10000000" value="600000" />
+    </div>
+    <div>
+      <label for="kdf-length-p" class="tb-label">Key bytes</label>
+      <input id="kdf-length-p" class="tb-input" type="number" min="1" max="1024" value="32" />
+    </div>
+  </div>
+  <p class="tb-hint -mt-2" id="kdf-hint">scrypt with N = 2^14, r = 8, p = 1 needs about 16 MiB of memory.</p>
+
+  <div><button type="submit" class="tb-btn" data-busy="Deriving…">Derive key</button></div>
+  <p class="tb-error" id="kdf-error" hidden></p>
+  <div class="tb-panel overflow-hidden" id="kdf-result" hidden></div>
+</form>
+
+<script>
+  import { $, $$, busy, call, radio, renderRows, showError } from '../../lib/toolbox-client';
+
+  const root = document.getElementById('tb-kdf')!;
+  const v = (id: string) => $<HTMLInputElement>(root, `#${id}`).value;
+  const algo = () => radio(root, 'kdf-algo');
+
+  const hint = () => {
+    const el = $(root, '#kdf-hint');
+    if (algo() === 'pbkdf2') {
+      el.textContent = 'OWASP suggests 600,000 iterations for PBKDF2-HMAC-SHA256 and 210,000 for SHA-512.';
+    } else {
+      const mib = (128 * Number(v('kdf-n')) * Number(v('kdf-r') || 0)) / 1048576;
+      el.textContent = `scrypt with these settings needs about ${mib.toLocaleString(undefined, { maximumFractionDigits: 1 })} MiB of memory.`;
+    }
+  };
+  for (const el of $$<HTMLInputElement>(root, 'input[name="kdf-algo"]')) {
+    el.addEventListener('change', () => {
+      for (const p of $$(root, '[data-algo]')) p.hidden = p.dataset.algo !== algo();
+      $(root, '#kdf-result').hidden = true;
+      hint();
+    });
+  }
+  $(root, '#kdf-n').addEventListener('change', hint);
+  $(root, '#kdf-r').addEventListener('input', hint);
+
+  $(root, '#kdf-salt-random').addEventListener('click', async () => {
+    const r = await call('random', { length: 16, format: 'hex' });
+    if (!r.ok) return;
+    $<HTMLInputElement>(root, '#kdf-salt').value = r.value;
+    $<HTMLSelectElement>(root, '#kdf-salt-format').value = 'hex';
+  });
+
+  root.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const out = $(root, '#kdf-result');
+    const error = $(root, '#kdf-error');
+    if (!v('kdf-salt')) {
+      showError(error, 'Enter a salt, or pick a random one. You need the same salt to derive the same key again.');
+      return;
+    }
+    const common = { password: v('kdf-password'), salt: v('kdf-salt'), saltFormat: v('kdf-salt-format') };
+    const args =
+      algo() === 'scrypt'
+        ? { ...common, n: Number(v('kdf-n')), r: v('kdf-r'), p: v('kdf-p'), length: v('kdf-length-s') }
+        : { ...common, algorithm: v('kdf-hash'), iterations: v('kdf-iterations'), length: v('kdf-length-p') };
+    const t0 = performance.now();
+    const r = await busy($<HTMLButtonElement>(root, 'button[type=submit]'), () => call(algo(), args));
+    const ms = Math.round(performance.now() - t0);
+    showError(error, r.ok ? null : r.error);
+    out.hidden = !r.ok;
+    if (!r.ok) return;
+    renderRows(out, [
+      { name: 'Key (hex)', value: r.hex },
+      { name: 'Key (Base64)', value: r.base64 },
+      { name: 'Time', value: null, note: `${ms.toLocaleString()} ms on this device` },
+    ]);
+  });
+</script>
