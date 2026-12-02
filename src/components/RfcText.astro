@@ -1,0 +1,11 @@
+---
+// Renders a plain string with every RFC mention linked to the Datatracker.
+import { rfcParts } from '../lib/rfc.mjs';
+
+interface Props {
+  text: string;
+}
+const parts = rfcParts(Astro.props.text);
+---
+
+{parts.map((p) => (typeof p === 'string' ? p : <a href={p.href} class="text-fg underline decoration-fg/30 underline-offset-2 hover:decoration-fg">{p.text}</a>))}

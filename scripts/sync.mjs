@@ -19,6 +19,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
 import { collections, projects, site } from '../projects.config.mjs';
+import { linkRfcsInMarkdown, markedRfc } from '../src/lib/rfc.mjs';
+
+// Every RFC mention links to the Datatracker, in all HTML built here.
+marked.use(markedRfc);
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cacheDir = path.join(root, '.cache', 'repos');
@@ -182,7 +186,7 @@ function rewriteLinks(md, ctx) {
     if (isImage) return `https://raw.githubusercontent.com/${repo}/${branch}/${resolved}`;
     return `https://github.com/${repo}/blob/${branch}/${resolved}${hash ? `#${hash}` : ''}`;
   };
-  return md
+  return linkRfcsInMarkdown(md)
     .replace(/(!?)\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(\s+"[^"]*")?\s*\)/g, (m, bang, text, url, title = '') =>
       `${bang}[${text}](${fix(url, !!bang)}${title})`,
     )

@@ -6,6 +6,7 @@ import { engine, libraryProject, toolUrl, tools, toolsIn, workerUrl, type Tool }
 import { url } from '../../lib/data';
 import { toolCopy } from '../../lib/toolbox-copy';
 import { toolGraph } from '../../lib/schema';
+import RfcText from '../../components/RfcText.astro';
 import Hash from '../../components/toolbox/Hash.astro';
 import Hmac from '../../components/toolbox/Hmac.astro';
 import Codec from '../../components/toolbox/Codec.astro';
@@ -64,7 +65,7 @@ const checksumIds = ['crc32', 'crc16', 'crc64', 'adler32', 'xxh32', 'xxh64', 'xx
       <span>{tool.category}</span>
     </nav>
     <h1 class="mt-3 text-3xl font-semibold tracking-tight text-fg sm:text-4xl">{tool.name}</h1>
-    <p class="mt-3 max-w-3xl text-base leading-relaxed text-muted">{tool.description}</p>
+    <p class="mt-3 max-w-3xl text-base leading-relaxed text-muted"><RfcText text={tool.description} /></p>
 
     {
       !workerUrl && (
@@ -135,7 +136,7 @@ const checksumIds = ['crc32', 'crc16', 'crc64', 'adler32', 'xxh32', 'xxh64', 'xx
     <div class="mt-14 grid gap-10 lg:grid-cols-2 lg:gap-14">
       <section>
         <h2 class="text-lg font-semibold text-fg">About this tool</h2>
-        {copy.about.map((para) => <p class="mt-3 text-[0.95rem] leading-relaxed text-muted">{para}</p>)}
+        {copy.about.map((para) => <p class="mt-3 text-[0.95rem] leading-relaxed text-muted"><RfcText text={para} /></p>)}
       </section>
       <section>
         <h2 class="text-lg font-semibold text-fg">Questions</h2>
@@ -144,7 +145,7 @@ const checksumIds = ['crc32', 'crc16', 'crc64', 'adler32', 'xxh32', 'xxh64', 'xx
             copy.faq.map((f) => (
               <div class="border-b border-line-6 py-3.5 last:border-b-0">
                 <dt class="font-medium text-fg">{f.q}</dt>
-                <dd class="mt-1.5 text-[0.95rem] leading-relaxed text-muted">{f.a}</dd>
+                <dd class="mt-1.5 text-[0.95rem] leading-relaxed text-muted"><RfcText text={f.a} /></dd>
               </div>
             ))
           }

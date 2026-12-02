@@ -2,6 +2,7 @@
 // runs them is built by scripts/toolbox.mjs from toolbox/ (Dart).
 import generated from '../data/generated/toolbox.json';
 import { projects, url } from './data';
+import { rfcUrl } from './rfc.mjs';
 
 export type ToolCategory = 'Hash' | 'Encode' | 'Passwords' | 'Encrypt' | 'Generate';
 export type Library = 'convertlib' | 'hashlib' | 'cipherlib';
@@ -29,7 +30,7 @@ export interface Tool {
 
 export const CATEGORIES: ToolCategory[] = ['Hash', 'Encode', 'Passwords', 'Encrypt', 'Generate'];
 
-const RFC = (n: number) => ({ label: `RFC ${n}`, href: `https://www.rfc-editor.org/rfc/rfc${n}` });
+const RFC = (n: number) => ({ label: `RFC ${n}`, href: rfcUrl(n) });
 const FIPS = (n: string, href: string) => ({ label: `FIPS ${n}`, href });
 
 export const tools: Tool[] = [
