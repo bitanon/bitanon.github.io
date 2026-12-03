@@ -1,0 +1,188 @@
+---
+// /toolbox/cli/: the `bitanon` command and its MCP server. The tool reference
+// comes from the command itself (scripts/toolbox.mjs reads its MCP tool list
+// into toolbox.json), so it follows the engine repo without edits here.
+import { Code } from 'astro:components';
+import Site from '../../layouts/Site.astro';
+import '../../styles/toolbox.css';
+import { engine, type CliTool } from '../../lib/toolbox';
+import { url } from '../../lib/data';
+import RfcText from '../../components/RfcText.astro';
+
+const cli = engine.cli ?? null;
+const repo = 'https://github.com/bitanon/toolbox';
+const releases = `${repo}/releases/latest`;
+const description =
+  'The Bitanon Toolbox on your machine: the bitanon command hashes, encodes, encrypts and generates from a terminal, and bitanon mcp offers the same tools to AI agents over MCP. Free, open source, and offline.';
+const themes = { light: 'github-light-default', dark: 'github-dark-default' } as const;
+
+const usage = `bitanon hash abc
+# ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+
+bitanon hash --file archive.zip --algorithm sha256,blake2b256
+echo -n "hello" | bitanon convert --to base64
+bitanon argon2-hash "correct horse battery staple"
+bitanon aead-encrypt "secret" --key $(bitanon random --length 32)
+bitanon uuid --version 7 --count 3
+bitanon totp --secret JBSWY3DPEHPK3PXP
+
+bitanon help              # every tool
+bitanon help aes          # one tool's options`;
+
+const install = `# Linux and macOS: unpack, then put it on your PATH
+tar -xzf bitanon-*-linux-x64.tar.gz
+sudo mv bitanon-*/bitanon /usr/local/bin/
+
+# Or, with the Dart SDK installed
+dart pub global activate --source git ${repo}`;
+
+const desktop = `{
+  "mcpServers": {
+    "bitanon": { "command": "/usr/local/bin/bitanon", "args": ["mcp"] }
+  }
+}`;
+const claudeCode = `claude mcp add bitanon -- /usr/local/bin/bitanon mcp`;
+
+const platforms = [
+  ['Linux', 'x64 and arm64'],
+  ['macOS', 'Apple silicon and Intel'],
+  ['Windows', 'x64'],
+];
+
+/** `inputFormat` -> `--input-format`. */
+const flag = (name: string) => `--${name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
+// The byte formats: the choice list of every *Format parameter.
+const formats = cli?.tools.flatMap((t) => Object.entries(t.inputSchema.properties)).find(([n]) => n.endsWith('Format'))?.[1].enum;
+const isFormats = (c: string[]) => !!formats && c.length === formats.length && c.every((x, i) => x === formats[i]);
+const options = (t: CliTool) =>
+  Object.entries(t.inputSchema.properties).map(([name, p]) => {
+    const choices = p.enum ?? p.items?.enum;
+    const def = p.default === undefined ? null : Array.isArray(p.default) ? p.default.join(',') : String(p.default);
+    return {
+      flag: p.type === 'boolean' ? `${flag(name)}, --no-${flag(name).slice(2)}` : flag(name),
+      required: t.inputSchema.required?.includes(name) ?? false,
+      description: p.description,
+      def,
+      choices: choices && !isFormats(choices) ? choices : null,
+      anyFormat: !!choices && isFormats(choices),
+    };
+  });
+---
+
+<Site title="bitanon command and MCP server" {description} searchTitle="bitanon CLI and MCP server">
+  <div class="tb-line mx-auto max-w-4xl px-4 pt-8 pb-16 sm:px-6 lg:pt-10">
+    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-sm text-subtle">
+      <a href={url('toolbox/')} class="hover:text-fg">Toolbox</a>
+      <span aria-hidden="true">/</span>
+      <span>Command line and MCP</span>
+    </nav>
+    <h1 class="mt-3 text-3xl font-semibold tracking-tight text-fg sm:text-4xl">The Toolbox in your terminal and your AI agent</h1>
+    <p class="mt-3 max-w-3xl text-base leading-relaxed text-muted">
+      <code class="font-mono text-fg">bitanon</code> runs every <a href={url('toolbox/')} class="text-fg underline decoration-fg/30 underline-offset-2 hover:decoration-fg">Toolbox</a> tool from the command line, and{' '}
+      <code class="font-mono text-fg">bitanon mcp</code> offers them to AI agents as an MCP server. It is the same engine as the web pages, on the same{' '}
+      <a href={url('convertlib/')} class="text-fg underline decoration-fg/30 underline-offset-2 hover:decoration-fg">convertlib</a>,{' '}
+      <a href={url('hashlib/')} class="text-fg underline decoration-fg/30 underline-offset-2 hover:decoration-fg">hashlib</a> and{' '}
+      <a href={url('cipherlib/')} class="text-fg underline decoration-fg/30 underline-offset-2 hover:decoration-fg">cipherlib</a> libraries, compiled to a single native binary. It works offline and makes no network requests.
+    </p>
+
+    <section class="mt-10" aria-labelledby="install">
+      <h2 id="install" class="text-xl font-semibold text-fg">Install</h2>
+      <p class="mt-2 text-sm leading-relaxed text-muted">
+        Download the binary for your system from the <a href={releases} class="text-fg underline decoration-fg/30 underline-offset-2 hover:decoration-fg">latest release</a>. Each release lists SHA-256 checksums in <code class="font-mono">SHA256SUMS</code>.
+      </p>
+      <ul class="mt-4 grid gap-3 sm:grid-cols-3">
+        {
+          platforms.map(([os, arch]) => (
+            <li>
+              <a href={releases} class="card flex h-full flex-col gap-1 p-4 transition hover:border-line-15">
+                <span class="font-semibold text-fg">{os}</span>
+                <span class="text-sm text-muted">{arch}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="tb-panel tb-code mt-4 overflow-hidden px-5 py-4 text-sm">
+        <Code code={install} lang="sh" themes={themes} defaultColor={false} wrap />
+      </div>
+    </section>
+
+    <section class="mt-12" aria-labelledby="usage">
+      <h2 id="usage" class="text-xl font-semibold text-fg">Use it</h2>
+      <div class="tb-panel tb-code mt-4 overflow-hidden px-5 py-4 text-sm">
+        <Code code={usage} lang="sh" themes={themes} defaultColor={false} wrap />
+      </div>
+      <ul class="mt-4 grid gap-2 text-sm leading-relaxed text-muted">
+        <li>Data comes from the argument, <code class="font-mono text-fg">--file &lt;path&gt;</code> or standard input. Files and standard input are read byte for byte, so <code class="font-mono text-fg">bitanon hash &lt; file</code> gives the same answer as <code class="font-mono text-fg">sha256sum</code>. Set the format flag (for example <code class="font-mono text-fg">--from base64</code>) to read them as text instead.</li>
+        <li><code class="font-mono text-fg">--json</code> prints the full result as JSON, for scripts.</li>
+        <li>Exit codes: 0 on success, 1 when a tool fails or a password does not match, 2 for a usage mistake.</li>
+      </ul>
+    </section>
+
+    <section class="mt-12" aria-labelledby="mcp">
+      <h2 id="mcp" class="text-xl font-semibold text-fg">MCP server for AI agents</h2>
+      <p class="mt-2 text-sm leading-relaxed text-muted">
+        Language models are bad at computing hashes, encodings and keys in their heads. <code class="font-mono text-fg">bitanon mcp</code> speaks the{' '}
+        <a href="https://modelcontextprotocol.io" class="text-fg underline decoration-fg/30 underline-offset-2 hover:decoration-fg">Model Context Protocol</a> over standard input and output, so an agent can call the same tested code instead. Every tool is read-only: the server reads no files and makes no network requests.
+      </p>
+      <p class="mt-4 text-sm font-semibold text-fg">Claude Desktop, Cursor and other clients</p>
+      <p class="mt-1 text-sm text-muted">Add it to the client's MCP configuration (<code class="font-mono">claude_desktop_config.json</code> for Claude Desktop), with the path where you put the binary:</p>
+      <div class="tb-panel tb-code mt-3 overflow-hidden px-5 py-4 text-sm">
+        <Code code={desktop} lang="json" themes={themes} defaultColor={false} wrap />
+      </div>
+      <p class="mt-4 text-sm font-semibold text-fg">Claude Code</p>
+      <div class="tb-panel tb-code mt-3 overflow-hidden px-5 py-4 text-sm">
+        <Code code={claudeCode} lang="sh" themes={themes} defaultColor={false} wrap />
+      </div>
+    </section>
+
+    <section class="mt-12" aria-labelledby="tools">
+      <h2 id="tools" class="text-xl font-semibold text-fg">Tools{cli && <span class="ml-2 text-sm font-normal text-subtle">bitanon {cli.version}</span>}</h2>
+      {
+        cli ? (
+          <>
+            <p class="mt-2 text-sm text-muted">The same names work as commands and as MCP tools. Options are flags on the command line and arguments over MCP.</p>
+            <div class="mt-4 grid gap-3">
+              {cli.tools.map((t) => (
+                <details class="tb-panel group p-0" id={`tool-${t.name}`}>
+                  <summary class="flex cursor-pointer list-none flex-wrap items-baseline gap-x-3 gap-y-1 px-5 py-4">
+                    <code class="font-mono font-semibold text-fg">{t.name}</code>
+                    <span class="min-w-0 flex-1 text-sm text-muted"><RfcText text={t.description} /></span>
+                    <span class="text-faint transition group-open:rotate-90" aria-hidden="true">›</span>
+                  </summary>
+                  <dl class="grid gap-3 border-t border-line-6 px-5 py-4 text-sm">
+                    {options(t).map((o) => (
+                      <div class="grid gap-1 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
+                        <dt class="font-mono text-xs break-words text-fg sm:pt-0.5">{o.flag}</dt>
+                        <dd class="text-muted">
+                          <RfcText text={o.description} />
+                          {o.required && <span class="ml-1 text-fg">Required.</span>}
+                          {o.def !== null && <span class="ml-1">Default: <code class="font-mono text-body">{o.def}</code>.</span>}
+                          {o.choices && <span class="mt-1 block font-mono text-xs text-subtle">{o.choices.join(' · ')}</span>}
+                          {o.anyFormat && <span class="mt-1 block text-xs text-subtle">Any of the formats below.</span>}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </details>
+              ))}
+            </div>
+            {formats && (
+              <p class="mt-6 text-sm leading-relaxed text-muted">
+                <span class="font-semibold text-fg">Formats:</span> <span class="font-mono text-xs">{formats.join(' · ')}</span>
+              </p>
+            )}
+          </>
+        ) : (
+          <p class="mt-2 text-sm text-muted">
+            Run <code class="font-mono text-fg">bitanon help</code> for the list of tools, or see the <a href={repo} class="text-fg underline decoration-fg/30 underline-offset-2 hover:decoration-fg">README</a>.
+          </p>
+        )
+      }
+    </section>
+
+    <p class="mt-12 text-sm text-subtle">
+      Source: <a href={repo} class="text-body hover:text-fg">github.com/bitanon/toolbox</a>, BSD-3-Clause.
+    </p>
+  </div>
+</Site>

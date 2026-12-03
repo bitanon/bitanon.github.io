@@ -351,5 +351,22 @@ export const toolUrl = (t: Tool) => url(`toolbox/${t.id}/`);
 /** The library's project entry (for its accent colour and page link). */
 export const libraryProject = (l: Library) => projects.find((p) => p.slug === l);
 
-export const engine = generated as { engine: string | null; versions: Partial<Record<Library, string | null>>; sdk?: string; error?: string };
+/** A tool of the `bitanon` command, as its MCP server lists it. */
+export interface CliTool {
+  name: string;
+  title?: string;
+  description: string;
+  inputSchema: {
+    properties: Record<string, { type: string; description: string; enum?: string[]; default?: unknown; items?: { enum?: string[] } }>;
+    required?: string[];
+  };
+}
+
+export const engine = generated as {
+  engine: string | null;
+  versions: Partial<Record<Library, string | null>>;
+  sdk?: string;
+  error?: string;
+  cli?: { version: string; tools: CliTool[] } | null;
+};
 export const workerUrl = engine.engine ? url(`toolbox/worker.js?engine=${engine.engine}`) : null;
