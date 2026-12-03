@@ -68,6 +68,14 @@ const versions = Object.entries(engine.versions).filter(([, v]) => v);
     </ul>
     <p id="tool-empty" class="mt-10 text-center text-muted" hidden>No tool matches that search.</p>
 
+    <a href={url('toolbox/cli/')} class="card group mt-12 flex flex-wrap items-center justify-between gap-3 p-5 transition hover:border-line-15">
+      <span>
+        <span class="block font-semibold text-fg">On the command line and for AI agents</span>
+        <span class="mt-1 block text-sm text-muted">The same tools as a native <code class="font-mono">bitanon</code> command, and as an MCP server with <code class="font-mono">bitanon mcp</code>.</span>
+      </span>
+      <span class="text-faint transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true">→</span>
+    </a>
+
     <div class="mt-16 grid gap-4 md:grid-cols-3">
       <div class="card p-6">
         <h2 class="font-semibold text-fg">Verified, not just tested</h2>

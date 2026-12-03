@@ -11,6 +11,10 @@
 // public/toolbox/engine.<hash>.js, and src/data/generated/toolbox.json tells
 // the pages its file name and the library versions inside it.
 //
+// When the engine repo has the `bitanon` command (bin/bitanon.dart), its tool
+// list is read from `bitanon mcp` (the MCP tools/list answer) into
+// toolbox.json too, for the reference on /toolbox/cli/.
+//
 // The output is cached in .cache/toolbox/ by source, versions and SDK, so a
 // rebuild without changes skips the work. Without a Dart SDK this is a
 // warning locally (the Toolbox pages say the engine is missing) but a hard
@@ -90,7 +94,7 @@ const versions = Object.fromEntries(
 
 // Cache key: engine sources + resolved versions + SDK.
 const hash = createHash('sha256');
-for (const dir of ['lib', 'web', 'test']) {
+for (const dir of ['lib', 'web', 'test', 'bin'].filter((d) => fs.existsSync(path.join(pkg, d)))) {
   for (const f of fs.readdirSync(path.join(pkg, dir), { recursive: true }).sort()) {
     const p = path.join(pkg, dir, String(f));
     if (fs.statSync(p).isFile()) hash.update(`${dir}/${f}\n`).update(fs.readFileSync(p));
@@ -99,6 +103,7 @@ for (const dir of ['lib', 'web', 'test']) {
 hash.update(fs.readFileSync(path.join(pkg, 'pubspec.yaml'))).update(JSON.stringify(versions)).update(sdk);
 const key = hash.digest('hex').slice(0, 12);
 const cached = path.join(cacheDir, `engine.${key}.js`);
+const cachedCli = path.join(cacheDir, `cli.${key}.json`);
 
 if (fs.existsSync(cached)) {
   log(`engine up to date (${key})`);
@@ -127,6 +132,26 @@ if (fs.existsSync(cached)) {
   }
 }
 
+// The `bitanon` command's tools, as its MCP server lists them.
+let cli = null;
+if (fs.existsSync(path.join(pkg, 'bin', 'bitanon.dart'))) {
+  if (!fs.existsSync(cachedCli)) {
+    log('reading the bitanon command\'s tool list');
+    const input = [
+      { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'bitanon.dev', version: '1' } } },
+      { jsonrpc: '2.0', id: 2, method: 'tools/list' },
+    ].map((m) => JSON.stringify(m)).join('\n') + '\n';
+    try {
+      const out = dart(['run', 'bin/bitanon.dart', 'mcp'], { input, stdio: ['pipe', 'pipe', 'pipe'] });
+      const [init, list] = out.trim().split('\n').map((l) => JSON.parse(l));
+      fs.writeFileSync(cachedCli, JSON.stringify({ version: init.result.serverInfo.version, tools: list.result.tools }));
+    } catch (e) {
+      fail(`bitanon mcp failed:\n${e.stdout || ''}${e.stderr || e.message}`);
+    }
+  }
+  cli = JSON.parse(fs.readFileSync(cachedCli, 'utf8'));
+}
+
 // Publish under a content-addressed name, so browsers never mix an old engine
 // with new pages.
 fs.mkdirSync(publicDir, { recursive: true });
@@ -135,5 +160,5 @@ for (const f of fs.readdirSync(publicDir)) {
 }
 const engine = `engine.${key}.js`;
 fs.copyFileSync(cached, path.join(publicDir, engine));
-writeData({ engine, versions, sdk: sdk.replace(/^Dart SDK version: /, '').split(' ')[0] });
+writeData({ engine, versions, sdk: sdk.replace(/^Dart SDK version: /, '').split(' ')[0], cli });
 log(`wrote public/toolbox/${engine} (${Math.round(fs.statSync(cached).size / 1024)} KB)`);
