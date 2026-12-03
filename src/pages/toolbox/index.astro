@@ -68,12 +68,36 @@ const versions = Object.entries(engine.versions).filter(([, v]) => v);
     </ul>
     <p id="tool-empty" class="mt-10 text-center text-muted" hidden>No tool matches that search.</p>
 
-    <a href={url('toolbox/cli/')} class="card group mt-12 flex flex-wrap items-center justify-between gap-3 p-5 transition hover:border-line-15">
-      <span>
-        <span class="block font-semibold text-fg">On the command line and for AI agents</span>
-        <span class="mt-1 block text-sm text-muted">The same tools as a native <code class="font-mono">bitanon</code> command, and as an MCP server with <code class="font-mono">bitanon mcp</code>.</span>
-      </span>
-      <span class="text-faint transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true">→</span>
+    <a href={url('toolbox/cli/')} class="cli-banner group relative mt-14 block overflow-hidden rounded-3xl border border-line-12 p-6 transition hover:border-line-15 sm:p-8 lg:p-10">
+      <div class="bg-grid pointer-events-none absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_left,black_10%,transparent_70%)]" aria-hidden="true"></div>
+      <div class="cli-glow pointer-events-none absolute -top-32 -left-24 h-80 w-[36rem] rounded-full blur-3xl" aria-hidden="true"></div>
+      <div class="relative grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
+        <div>
+          <span class="inline-flex size-12 items-center justify-center rounded-2xl border border-line-12 bg-surface text-brand-violet shadow-lg shadow-shade/20">
+            <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="3"></rect><path d="m7 9.5 3 2.5-3 2.5M12.5 15h4.5"></path></svg>
+          </span>
+          <p class="mt-5 text-sm font-medium text-brand-cyan">Command line and MCP</p>
+          <h2 class="mt-2 text-2xl font-semibold tracking-tight text-balance text-fg sm:text-3xl">On the command line and for AI agents</h2>
+          <p class="mt-3 max-w-xl text-base leading-relaxed text-muted">
+            The same tools as a native <code class="font-mono text-fg">bitanon</code> command, and as an MCP server with <code class="font-mono text-fg">bitanon mcp</code>. Linux, macOS and Windows, offline.
+          </p>
+          <span class="mt-6 inline-flex items-center gap-2 rounded-full bg-fg px-5 py-2.5 text-sm font-semibold text-canvas transition group-hover:gap-3">
+            Install the command <span aria-hidden="true">→</span>
+          </span>
+        </div>
+        <div class="cli-term overflow-hidden rounded-2xl border shadow-2xl shadow-shade/30" aria-hidden="true">
+          <div class="flex items-center gap-1.5 border-b px-4 py-3">
+            <span class="size-2.5 rounded-full bg-[#ff5f57]"></span><span class="size-2.5 rounded-full bg-[#febc2e]"></span><span class="size-2.5 rounded-full bg-[#28c840]"></span>
+            <span class="ml-3 font-mono text-xs opacity-60">bitanon</span>
+          </div>
+          <pre class="overflow-hidden px-4 py-4 font-mono text-[0.8rem] leading-6"><span class="t-p">$</span> bitanon hash abc
+<span class="t-o">ba7816bf8f01cfea414140de5dae2223…</span>
+<span class="t-p">$</span> bitanon uuid --version 7
+<span class="t-o">019ae4c2-7d1e-7b3a-9f04-…</span>
+<span class="t-p">$</span> bitanon convert hello --to base64
+<span class="t-c">aGVsbG8=</span></pre>
+        </div>
+      </div>
     </a>
 
     <div class="mt-16 grid gap-4 md:grid-cols-3">
@@ -97,6 +121,32 @@ const versions = Object.entries(engine.versions).filter(([, v]) => v);
 </Site>
 
 <style>
+  .cli-banner {
+    background:
+      linear-gradient(135deg, rgb(124 108 255 / 0.12), rgb(34 211 238 / 0.06) 55%, transparent),
+      var(--color-surface);
+  }
+  .cli-glow {
+    background: radial-gradient(closest-side, rgb(124 108 255 / 0.35), rgb(34 211 238 / 0.15) 60%, transparent);
+  }
+  /* A terminal stays dark in both themes. */
+  .cli-term {
+    background: #0b0b10;
+    border-color: rgb(255 255 255 / 0.1);
+    color: #e4e4e7;
+  }
+  .cli-term > div {
+    border-color: rgb(255 255 255 / 0.08);
+  }
+  .cli-term .t-p {
+    color: #8f82ff;
+  }
+  .cli-term .t-o {
+    color: #a1a1aa;
+  }
+  .cli-term .t-c {
+    color: #22d3ee;
+  }
   .tb-filter {
     min-height: 2.5rem;
     border: 1px solid rgb(var(--line-rgb) / calc(12% + var(--line-lift)));
