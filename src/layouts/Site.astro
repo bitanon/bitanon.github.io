@@ -2,6 +2,7 @@
 import '../styles/site.css';
 import { Font, Image } from 'astro:assets';
 import logo from '../assets/logo.png';
+import Analytics from '../components/Analytics.astro';
 import ThemeScript from '../components/ThemeScript.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import { generatedAt, projects, site, url, formatDate } from '../lib/data';
@@ -59,6 +60,7 @@ const ogImage = new URL(url(ogImagePath(key in siteCards() ? key : 'index')), As
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:image:alt" content={fullTitle} />
     <meta name="generator" content={Astro.generator} />
+    <Analytics />
     {jsonLd && <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />}
   </head>
   <body class="min-h-screen">

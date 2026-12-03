@@ -111,4 +111,9 @@ export const site = {
   github: 'https://github.com/bitanon',
   pubPublisher: 'https://pub.dev/publishers/bitanon.dev/packages',
   founder: { name: 'Sudipto Chandra', url: 'https://dipu.bitanon.dev' },
+  // Cloudflare Web Analytics site token (dashboard > Analytics & Logs > Web
+  // Analytics, site bitanon.dev, manual JS snippet). Cookie-free, so no
+  // consent banner. Rendered by src/components/Analytics.astro on every page
+  // of production builds; leave empty to turn analytics off.
+  cloudflareAnalyticsToken: '005fe4332f8646668b4d27dd5f76fe5a',
 };
