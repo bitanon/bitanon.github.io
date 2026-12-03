@@ -27,6 +27,7 @@ export function homeGraph(origin: URL | undefined): JsonLd {
         logo: abs('apple-touch-icon.png', origin),
         description: site.description,
         sameAs: [site.github, site.pubPublisher],
+        founder: { '@type': 'Person', name: site.founder.name, url: site.founder.url },
       },
       {
         '@type': 'WebSite',

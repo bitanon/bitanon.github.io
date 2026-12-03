@@ -110,4 +110,5 @@ export const site = {
     'Bitanon builds open-source software: focused libraries, tools and apps that are checked against the specs, benchmarked in the open, and maintained for the long run.',
   github: 'https://github.com/bitanon',
   pubPublisher: 'https://pub.dev/publishers/bitanon.dev/packages',
+  founder: { name: 'Sudipto Chandra', url: 'https://dipu.bitanon.dev' },
 };
