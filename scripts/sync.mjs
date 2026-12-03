@@ -6,13 +6,14 @@
 //      a local checkout when LOCAL_REPOS_DIR is set (handy for previews).
 //   2. Fetches version / likes / pub points / downloads / platforms from pub.dev
 //      (registry 'pub'), or the latest GitHub release (registry 'none').
-//   3. Optionally fetches stars from the GitHub API (soft-fails).
+//   3. Fetches stars from the GitHub API. Usage stats (likes, pub points,
+//      downloads, stars) soft-fail: the build goes on and the site hides them.
 //   4. Writes Starlight pages to src/content/docs/<slug>/ and the overview data
 //      to src/data/generated/projects.json.
 //   5. Turns each released CHANGELOG entry (dated by its pub.dev or GitHub
 //      release) into a blog post in src/data/generated/releases.json.
 //
-// Hard failures (missing README, pub.dev down) abort the build on purpose, so a
+// Hard failures (missing README, pub.dev package API down) abort the build on purpose, so a
 // broken sync never replaces the last good deployment.
 
 import { execFileSync } from 'node:child_process';
@@ -457,7 +458,8 @@ async function syncProject(project) {
   const ghHeaders = githubToken ? { authorization: `Bearer ${githubToken}` } : {};
   const [pub, score, gh, ghReleases] = await Promise.all([
     onPub ? fetchJson(`https://pub.dev/api/packages/${pkg}`) : null,
-    onPub ? fetchJson(`https://pub.dev/api/packages/${pkg}/score`) : null,
+    // Score only feeds stats and platform tags, so it may fail without harm.
+    onPub ? fetchJson(`https://pub.dev/api/packages/${pkg}/score`, { optional: true }) : null,
     fetchJson(`https://api.github.com/repos/${project.repo}`, { optional: true, headers: ghHeaders }),
     onPub
       ? null
@@ -472,6 +474,7 @@ async function syncProject(project) {
     pubspec: { description: project.tagline || gh?.description || '' },
   };
   const tags = score?.tags || [];
+  const stat = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
   const platforms = project.platforms || tags.filter((t) => t.startsWith('platform:')).map((t) => t.slice(9));
   const outDir = path.join(docsOut, project.slug);
   fs.rmSync(outDir, { recursive: true, force: true });
@@ -645,10 +648,10 @@ async function syncProject(project) {
     pub: onPub ? {
       url: `https://pub.dev/packages/${pkg}`,
       docs: `https://pub.dev/documentation/${pkg}/latest/`,
-      likes: score.likeCount,
-      points: score.grantedPoints,
-      maxPoints: score.maxPoints,
-      downloads30d: score.downloadCount30Days,
+      likes: stat(score?.likeCount),
+      points: stat(score?.grantedPoints),
+      maxPoints: stat(score?.maxPoints),
+      downloads30d: stat(score?.downloadCount30Days),
       platforms,
       wasm: tags.includes('is:wasm-ready'),
       flutter: tags.includes('sdk:flutter'),
@@ -658,8 +661,8 @@ async function syncProject(project) {
       url: `https://github.com/${project.repo}`,
       branch,
       sha,
-      stars: gh?.stargazers_count ?? null,
-      forks: gh?.forks_count ?? null,
+      stars: stat(gh?.stargazers_count),
+      forks: stat(gh?.forks_count),
       openIssues: gh?.open_issues_count ?? null,
     },
     introHtml: renderHtml(rewriteLinks(intro.split(/\n\s*\n/)[0] || '', overviewCtx)),
