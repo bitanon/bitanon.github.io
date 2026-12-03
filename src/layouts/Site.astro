@@ -17,8 +17,10 @@ interface Props {
   searchTitle?: string;
   /** schema.org structured data (see src/lib/schema.ts). */
   jsonLd?: JsonLd;
+  /** The page has its own social card even though siteCards() doesn't list it (blog posts). */
+  ownCard?: boolean;
 }
-const { title, description = site.description, accent = '#7c6cff', searchTitle, jsonLd } = Astro.props;
+const { title, description = site.description, accent = '#7c6cff', searchTitle, jsonLd, ownCard = false } = Astro.props;
 // The home page tab shows the brand name alone.
 const fullTitle = title ? `${title} · ${site.title}` : site.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -26,7 +28,7 @@ const current = Astro.url.pathname;
 // Social preview card rendered by src/pages/og/[...key].png.ts; pages without
 // their own card share the home page's.
 const key = ogKey(current, import.meta.env.BASE_URL);
-const ogImage = new URL(url(ogImagePath(key in siteCards() ? key : 'index')), Astro.site);
+const ogImage = new URL(url(ogImagePath(ownCard || key in siteCards() ? key : 'index')), Astro.site);
 ---
 
 <!doctype html>
@@ -42,6 +44,7 @@ const ogImage = new URL(url(ogImagePath(key in siteCards() ? key : 'index')), As
     <link rel="canonical" href={canonical} />
     <link rel="icon" href={url('favicon.png')} type="image/png" />
     <link rel="apple-touch-icon" href={url('apple-touch-icon.png')} />
+    <link rel="alternate" type="application/rss+xml" title={`${site.title} blog`} href={url('blog/rss.xml')} />
     <meta name="theme-color" content="#07080c" />
     <script is:inline>
       document.documentElement.dataset.theme === 'light' && document.querySelector('meta[name="theme-color"]').setAttribute('content', '#fafafb');
@@ -93,6 +96,8 @@ const ogImage = new URL(url(ogImagePath(key in siteCards() ? key : 'index')), As
             <li><a class="text-muted hover:text-fg" href={url('#projects')}>All projects</a></li>
             <li><a class="text-muted hover:text-fg" href={url('benchmarks/')}>Benchmarks</a></li>
             <li><a class="text-muted hover:text-fg" href={url('toolbox/')}>Toolbox</a></li>
+            <li><a class="text-muted hover:text-fg" href={url('blog/')}>Blog</a></li>
+            <li><a class="text-muted hover:text-fg" href={url('blog/rss.xml')}>RSS feed</a></li>
           </ul>
         </div>
         <div>

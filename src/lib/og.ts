@@ -25,7 +25,7 @@ export const ogKey = (pathname: string, base = '/') =>
 export type OgCard =
   | { kind: 'home' }
   | { kind: 'project'; project: Project }
-  | { kind: 'page'; project?: Project; eyebrow: string; title: string; description?: string; stat?: { value: string; label: string } };
+  | { kind: 'page'; project?: Project; eyebrow: string; title: string; description?: string; stat?: { value: string; label: string }; note?: string };
 
 // ------------------------------------------------------------------ assets --
 
@@ -286,9 +286,11 @@ function pageCard(card: Extract<OgCard, { kind: 'page' }>, key: string, logo: st
         h('div', { style: { fontSize: 44, fontWeight: 800, color: accent, letterSpacing: -1 } }, card.stat.value),
         h('div', { style: { fontSize: 24, color: C.muted, whiteSpace: 'nowrap' } }, card.stat.label),
       )
-    : p?.version
-      ? chip(`${p.name} v${p.version}`, accent, { mono: true, solid: true })
-      : undefined;
+    : card.note
+      ? chip(card.note, accent, { solid: true })
+      : p?.version
+        ? chip(`${p.name} v${p.version}`, accent, { mono: true, solid: true })
+        : undefined;
   return frame(accent, body, { left, path: key === 'index' ? '' : `/${key}/` }, logo);
 }
 
@@ -305,6 +307,13 @@ export async function renderOgImage(card: OgCard, key: string): Promise<Buffer> 
 export function siteCards(): Record<string, OgCard> {
   const cards: Record<string, OgCard> = {
     index: { kind: 'home' },
+    blog: {
+      kind: 'page',
+      eyebrow: 'Blog',
+      title: 'News and release notes',
+      description: 'What is new across Bitanon, with a post for every release.',
+      note: 'RSS feed: bitanon.dev/blog/rss.xml',
+    },
     benchmarks: {
       kind: 'page',
       eyebrow: 'Benchmarks',

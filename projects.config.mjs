@@ -110,6 +110,9 @@ export const site = {
     'Bitanon builds open-source software: focused libraries, tools and apps that are checked against the specs, benchmarked in the open, and maintained for the long run.',
   github: 'https://github.com/bitanon',
   pubPublisher: 'https://pub.dev/publishers/bitanon.dev/packages',
+  // Every CHANGELOG release published on or after this date gets a post on
+  // /blog/ (see scripts/sync.mjs). Hand-written posts live in src/content/blog/.
+  blog: { releasesSince: '2026-01-01' },
   founder: { name: 'Sudipto Chandra', url: 'https://dipu.bitanon.dev' },
   // Cloudflare Web Analytics site token (dashboard > Analytics & Logs > Web
   // Analytics, site bitanon.dev, manual JS snippet). Cookie-free, so no

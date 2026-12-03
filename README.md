@@ -24,6 +24,12 @@ and pulls live stats from pub.dev, then generates:
   canonical URLs point at pub.dev, and library and top-level symbol pages are
   in the site search. Needs a Dart SDK on `PATH`; without one, local builds
   link to pub.dev instead (CI fails)
+- `/blog/` — news and release notes, with an RSS feed at `/blog/rss.xml`.
+  Every CHANGELOG release published on or after `site.blog.releasesSince` gets
+  a post, dated by its pub.dev (or GitHub) release. Hand-written posts are
+  markdown files in `src/content/blog/` with `title`, `description`, `date`
+  and optional `project` front matter; `draft: true` posts show only in
+  `npm run dev` or a build with `SHOW_DRAFTS=1` (`src/lib/blog.ts`)
 - `/og/<page>.png` — a 1200×630 social preview card for every page above,
   rendered with Satori and sharp (`src/lib/og.ts`, `src/pages/og/[...key].png.ts`)
   and wired into the `og:image` / `twitter:image` tags

@@ -1,0 +1,133 @@
+---
+import Site from '../../layouts/Site.astro';
+import ProjectMark from '../../components/ProjectMark.astro';
+import { KIND_LABEL, getPosts } from '../../lib/blog';
+import { formatDate, projects, url } from '../../lib/data';
+import { blogGraph } from '../../lib/schema';
+
+const posts = await getPosts();
+const description = 'News from Bitanon and release notes for every project, as they ship. Follow along with the RSS feed.';
+// Filters: articles, then every project that has a post, in registry order.
+const withPosts = projects.filter((p) => posts.some((x) => x.project?.slug === p.slug));
+const hasArticles = posts.some((p) => p.kind === 'article');
+const years = [...new Set(posts.map((p) => p.date.getUTCFullYear()))];
+---
+
+<Site title="Blog" {description} searchTitle="Blog" jsonLd={blogGraph(posts.slice(0, 20), description, Astro.site)}>
+  <section class="relative overflow-hidden border-b border-line-6">
+    <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black_25%,transparent_70%)]"></div>
+    <div class="pointer-events-none absolute -top-48 left-1/2 h-[30rem] w-[56rem] -translate-x-1/2 rounded-full glow [--o:0.3] blur-3xl" style="background: radial-gradient(closest-side, rgba(124,108,255,.5), rgba(34,211,238,.25) 60%, transparent)"></div>
+    <div class="rise relative mx-auto max-w-6xl px-4 pt-16 pb-14 sm:px-6 lg:pt-20">
+      <p class="text-sm font-medium text-brand-cyan">Blog</p>
+      <h1 class="mt-3 max-w-3xl text-4xl font-semibold tracking-tight text-balance text-fg sm:text-5xl">News and release notes</h1>
+      <p class="mt-5 max-w-2xl text-lg leading-relaxed text-muted">
+        What's new across Bitanon. Every release gets a post with its notes, straight from the project's changelog.
+      </p>
+      <div class="mt-8 flex flex-wrap items-center gap-3">
+        <a href={url('blog/rss.xml')} class="inline-flex h-10 items-center gap-2 rounded-full bg-fg px-4 text-sm font-medium text-canvas transition hover:opacity-90">
+          <svg class="size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="18" r="2"></circle><path d="M4 10.5a9.5 9.5 0 0 1 9.5 9.5h-2.6A6.9 6.9 0 0 0 4 13.1v-2.6Zm0-6A15.5 15.5 0 0 1 19.5 20h-2.6A12.9 12.9 0 0 0 4 7.1V4.5Z"></path></svg>
+          RSS feed
+        </a>
+        <span class="text-sm text-subtle">{posts.length} posts</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+    <div class="flex flex-wrap gap-2" role="group" aria-label="Filter posts" id="post-filters">
+      <button type="button" data-filter="" aria-pressed="true" class="bl-filter">All</button>
+      {hasArticles && <button type="button" data-filter="article" aria-pressed="false" class="bl-filter">Articles</button>}
+      {
+        withPosts.map((p) => (
+          <button type="button" data-filter={p.slug} aria-pressed="false" class="bl-filter">
+            <span class="size-2 rounded-full" style={`background:${p.accent}`} aria-hidden="true" />
+            {p.name}
+          </button>
+        ))
+      }
+    </div>
+
+    <div id="post-list">
+      {
+        years.map((year) => (
+          <section class="bl-year mt-12 first:mt-10">
+            <h2 class="font-mono text-sm text-subtle">{year}</h2>
+            <ul class="mt-4 grid gap-3">
+              {posts
+                .filter((p) => p.date.getUTCFullYear() === year)
+                .map((p) => (
+                  <li data-tags={[p.kind, p.project?.slug].filter(Boolean).join(' ')}>
+                    <a href={url(`blog/${p.slug}/`)} class="card group grid gap-x-6 gap-y-3 p-5 transition hover:-translate-y-0.5 hover:border-line-15 sm:grid-cols-[7.5rem_minmax(0,1fr)_auto] sm:items-center">
+                      <time datetime={p.date.toISOString()} class="font-mono text-xs text-subtle">{formatDate(p.date)}</time>
+                      <span class="flex min-w-0 items-start gap-4">
+                        {p.project && <ProjectMark glyph={p.project.glyph} accent={p.project.accent} size="sm" />}
+                        <span class="min-w-0">
+                          <span class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                            <span class="font-semibold text-fg">{p.title}</span>
+                            <span class="rounded-full border border-line-10 px-2 py-0.5 text-[0.7rem] text-subtle">{KIND_LABEL[p.kind]}</span>
+                            {p.draft && <span class="rounded-full bg-[#f5a524]/15 px-2 py-0.5 text-[0.7rem] font-medium text-[#b7791f] dark:text-[#f5a524]">Draft</span>}
+                          </span>
+                          <span class="mt-1 line-clamp-2 block text-sm leading-relaxed text-muted">{p.description}</span>
+                        </span>
+                      </span>
+                      <span class="hidden text-faint transition group-hover:translate-x-0.5 group-hover:text-fg sm:block" aria-hidden="true">→</span>
+                    </a>
+                  </li>
+                ))}
+            </ul>
+          </section>
+        ))
+      }
+    </div>
+    {posts.length === 0 && <p class="mt-10 text-center text-muted">No posts yet.</p>}
+  </section>
+</Site>
+
+<style>
+  .bl-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    border: 1px solid rgb(var(--line-rgb) / calc(12% + var(--line-lift)));
+    border-radius: 9999px;
+    padding: 0.4rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-body);
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .bl-filter:hover {
+    color: var(--color-fg);
+  }
+  .bl-filter[aria-pressed='true'] {
+    border-color: var(--color-fg);
+    background: var(--color-fg);
+    color: var(--color-canvas);
+  }
+</style>
+
+<script>
+  // Filter by kind or project. The choice is kept in the URL (?show=hashlib)
+  // so a filtered list can be linked.
+  const filters = [...document.querySelectorAll<HTMLButtonElement>('#post-filters button')];
+  const items = [...document.querySelectorAll<HTMLLIElement>('#post-list li')];
+  const years = [...document.querySelectorAll<HTMLElement>('.bl-year')];
+  const apply = (tag: string) => {
+    filters.forEach((f) => f.setAttribute('aria-pressed', String((f.dataset.filter ?? '') === tag)));
+    for (const li of items) li.hidden = !!tag && !li.dataset.tags!.split(' ').includes(tag);
+    for (const y of years) y.hidden = !y.querySelector('li:not([hidden])');
+  };
+  for (const b of filters) {
+    b.addEventListener('click', () => {
+      const tag = b.dataset.filter ?? '';
+      apply(tag);
+      const u = new URL(location.href);
+      tag ? u.searchParams.set('show', tag) : u.searchParams.delete('show');
+      history.replaceState(null, '', u);
+    });
+  }
+  const initial = new URLSearchParams(location.search).get('show');
+  if (initial && filters.some((f) => f.dataset.filter === initial)) apply(initial);
+</script>

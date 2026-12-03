@@ -209,6 +209,29 @@
   @apply my-4 border-l-2 border-line-15 pl-4 text-muted;
 }
 
+/* Blog posts: full articles need headings, images and rules too. */
+.prose-post h2 {
+  @apply mt-12 mb-4 text-2xl font-semibold tracking-tight text-fg;
+}
+.prose-post h3 {
+  @apply mt-10;
+}
+.prose-post > :first-child {
+  @apply mt-0;
+}
+.prose-post li > ul {
+  @apply my-1.5;
+}
+.prose-post img {
+  @apply my-6 rounded-xl border border-line-7;
+}
+.prose-post hr {
+  @apply my-10 border-line-8;
+}
+.prose-post strong {
+  @apply font-semibold text-fg;
+}
+
 /* Gentle entrance animation; respects reduced motion. */
 @keyframes rise {
   from {
