@@ -29,25 +29,18 @@ bitanon totp --secret JBSWY3DPEHPK3PXP
 bitanon help              # every tool
 bitanon help aes          # one tool's options`;
 
-const install = `# Linux and macOS: unpack, then put it on your PATH
-tar -xzf bitanon-*-linux-x64.tar.gz
-sudo mv bitanon-*/bitanon /usr/local/bin/
-
-# Or, with the Dart SDK installed
-dart pub global activate --source git ${repo}`;
+const raw = 'https://raw.githubusercontent.com/bitanon/toolbox/main';
+const installSh = `curl -fsSL ${raw}/install.sh | sh`;
+const installPs = `irm ${raw}/install.ps1 | iex`;
+const installDart = `dart pub global activate --source git ${repo}`;
 
 const desktop = `{
   "mcpServers": {
-    "bitanon": { "command": "/usr/local/bin/bitanon", "args": ["mcp"] }
+    "bitanon": { "command": "/home/you/.local/bin/bitanon", "args": ["mcp"] }
   }
 }`;
-const claudeCode = `claude mcp add bitanon -- /usr/local/bin/bitanon mcp`;
+const claudeCode = `claude mcp add bitanon -- ~/.local/bin/bitanon mcp`;
 
-const platforms = [
-  ['Linux', 'x64 and arm64'],
-  ['macOS', 'Apple silicon and Intel'],
-  ['Windows', 'x64'],
-];
 
 /** `inputFormat` -> `--input-format`. */
 const flag = (name: string) => `--${name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
@@ -87,23 +80,20 @@ const options = (t: CliTool) =>
 
     <section class="mt-10" aria-labelledby="install">
       <h2 id="install" class="text-xl font-semibold text-fg">Install</h2>
-      <p class="mt-2 text-sm leading-relaxed text-muted">
-        Download the binary for your system from the <a href={releases} class="text-fg underline decoration-fg/30 underline-offset-2 hover:decoration-fg">latest release</a>. Each release lists SHA-256 checksums in <code class="font-mono">SHA256SUMS</code>.
+      <p class="mt-2 text-sm font-semibold text-fg">Linux and macOS</p>
+      <div class="tb-panel tb-code mt-2 overflow-hidden px-5 py-4 text-sm">
+        <Code code={installSh} lang="sh" themes={themes} defaultColor={false} wrap />
+      </div>
+      <p class="mt-4 text-sm font-semibold text-fg">Windows (PowerShell)</p>
+      <div class="tb-panel tb-code mt-2 overflow-hidden px-5 py-4 text-sm">
+        <Code code={installPs} lang="powershell" themes={themes} defaultColor={false} wrap />
+      </div>
+      <p class="mt-4 text-sm leading-relaxed text-muted">
+        The installer downloads the binary for your system (Linux x64 or arm64, macOS on Apple silicon or Intel, Windows x64) from the{' '}
+        <a href={releases} class="text-fg underline decoration-fg/30 underline-offset-2 hover:decoration-fg">latest release</a>, checks it against the release's SHA-256 checksums, and puts it in <code class="font-mono text-fg">~/.local/bin</code> (on Windows, <code class="font-mono text-fg">%LOCALAPPDATA%\bitanon\bin</code>, added to your PATH). You can also download a binary yourself, or install from source with the Dart SDK:
       </p>
-      <ul class="mt-4 grid gap-3 sm:grid-cols-3">
-        {
-          platforms.map(([os, arch]) => (
-            <li>
-              <a href={releases} class="card flex h-full flex-col gap-1 p-4 transition hover:border-line-15">
-                <span class="font-semibold text-fg">{os}</span>
-                <span class="text-sm text-muted">{arch}</span>
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-      <div class="tb-panel tb-code mt-4 overflow-hidden px-5 py-4 text-sm">
-        <Code code={install} lang="sh" themes={themes} defaultColor={false} wrap />
+      <div class="tb-panel tb-code mt-3 overflow-hidden px-5 py-4 text-sm">
+        <Code code={installDart} lang="sh" themes={themes} defaultColor={false} wrap />
       </div>
     </section>
 
