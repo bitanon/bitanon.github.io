@@ -1,10 +1,13 @@
 ---
 // Starlight's default <head>, plus the self-hosted fonts: @font-face rules,
-// metric-matched fallbacks and preload links (see `fonts` in astro.config.mjs).
+// metric-matched fallbacks and preload links (see `fonts` in astro.config.mjs),
+// and the analytics beacon.
 import Default from '@astrojs/starlight/components/Head.astro';
 import { Font } from 'astro:assets';
+import Analytics from '../Analytics.astro';
 ---
 
 <Font cssVariable="--font-inter" preload />
 <Font cssVariable="--font-jetbrains-mono" preload />
 <Default><slot /></Default>
+<Analytics />

@@ -1,0 +1,14 @@
+---
+// Cloudflare Web Analytics beacon: counts visits without cookies or personal
+// data, so no consent banner is needed. One token in projects.config.mjs
+// (`site.cloudflareAnalyticsToken`) covers every page: the custom pages and
+// toolbox (Site.astro), the docs (starlight/Head.astro) and the API reference
+// (api-shell, lifted into each `dart doc` page). Production builds only, so
+// local dev and previews don't count as visits.
+import { site } from '../../projects.config.mjs';
+
+const token: string = site.cloudflareAnalyticsToken ?? '';
+const beacon = import.meta.env.PROD && token ? JSON.stringify({ token }) : null;
+---
+
+{beacon && <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={beacon}></script>}

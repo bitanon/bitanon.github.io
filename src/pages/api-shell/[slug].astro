@@ -5,6 +5,7 @@
 // The styles below map dartdoc's own CSS variables and layout onto the site's
 // palette, type and header.
 import { Font } from 'astro:assets';
+import Analytics from '../../components/Analytics.astro';
 import ThemeScript from '../../components/ThemeScript.astro';
 import SiteHeader from '../../components/SiteHeader.astro';
 import { projects, url, type Project } from '../../lib/data';
@@ -30,6 +31,7 @@ const { project: p } = Astro.props as { project: Project };
     <script is:inline>
       document.documentElement.dataset.theme === 'light' && document.querySelector('meta[name="theme-color"]').setAttribute('content', '#fafafb');
     </script>
+    <Analytics />
   </head>
   <body>
     <a href="#dartdoc-main-content" class="api-skip">Skip to content</a>
