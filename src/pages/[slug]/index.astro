@@ -13,6 +13,7 @@ import {
   formatDate,
   hasBenchmarks,
   projects,
+  site,
   timeAgo,
   url,
   usedBy,
@@ -109,6 +110,13 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
             <span class="min-w-0 flex-1 truncate font-mono text-xs">{p.github.url.replace('https://github.com/', '')}</span>
             <span class="text-faint transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true">↗</span>
           </a>
+          {site.sponsor && (
+            <a href={site.sponsor} class="group mt-3 flex items-center gap-3 text-sm text-body transition hover:text-fg">
+              <svg viewBox="0 0 24 24" class="size-5 shrink-0 transition group-hover:text-[#db61a2]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.25s-7.5-4.6-7.5-10.1A4.15 4.15 0 0 1 8.65 6c1.4 0 2.6.7 3.35 1.85A4.03 4.03 0 0 1 15.35 6a4.15 4.15 0 0 1 4.15 4.15c0 5.5-7.5 10.1-7.5 10.1Z" /></svg>
+              <span class="min-w-0 flex-1 truncate text-xs">Sponsor on GitHub</span>
+              <span class="text-faint transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true">↗</span>
+            </a>
+          )}
         </div>
       </div>
     </div>

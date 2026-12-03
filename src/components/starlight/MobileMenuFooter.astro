@@ -27,6 +27,7 @@ const id = Astro.locals.starlightRoute.id;
   <ul class="outside">
     <li><a href={site.pubPublisher}>pub.dev <span aria-hidden="true" class="meta">↗</span></a></li>
     <li><a href={site.github}>GitHub <span aria-hidden="true" class="meta">↗</span></a></li>
+    {site.sponsor && <li><a href={site.sponsor}>Sponsor <span aria-hidden="true" class="meta">↗</span></a></li>}
   </ul>
 </div>
 
