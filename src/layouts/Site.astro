@@ -105,6 +105,7 @@ const ogImage = new URL(url(ogImagePath(ownCard || key in siteCards() ? key : 'i
           <ul class="mt-4 space-y-2.5 text-sm">
             <li><a class="text-muted hover:text-fg" href={site.github}>GitHub</a></li>
             <li><a class="text-muted hover:text-fg" href={site.pubPublisher}>pub.dev publisher</a></li>
+            {site.sponsor && <li><a class="text-muted hover:text-fg" href={site.sponsor}>Sponsor on GitHub</a></li>}
           </ul>
         </div>
       </div>

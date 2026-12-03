@@ -114,6 +114,10 @@ export const site = {
   // /blog/ (see scripts/sync.mjs). Hand-written posts live in src/content/blog/.
   blog: { releasesSince: '2026-01-01' },
   founder: { name: 'Sudipto Chandra', url: 'https://dipu.bitanon.dev' },
+  // GitHub Sponsors profile that funds Bitanon's work (the org has no
+  // Sponsors profile of its own). Linked from the header, footer and project
+  // pages; leave empty to hide every sponsor link.
+  sponsor: 'https://github.com/sponsors/dipu-bd',
   // Cloudflare Web Analytics site token (dashboard > Analytics & Logs > Web
   // Analytics, site bitanon.dev, manual JS snippet). Cookie-free, so no
   // consent banner. Rendered by src/components/Analytics.astro on every page
