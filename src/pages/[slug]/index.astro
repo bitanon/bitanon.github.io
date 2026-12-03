@@ -5,13 +5,14 @@ import ProjectMark from '../../components/ProjectMark.astro';
 import CopyCommand from '../../components/CopyCommand.astro';
 import BenchChart from '../../components/BenchChart.astro';
 import PlatformIcon from '../../components/PlatformIcon.astro';
+import StatIcon from '../../components/StatIcon.astro';
 import {
   PLATFORM_LABELS,
   apiReference,
-  compact,
   dependsOn,
   formatDate,
   hasBenchmarks,
+  projectStats,
   projects,
   timeAgo,
   url,
@@ -26,6 +27,7 @@ export function getStaticPaths() {
 
 const { project: p } = Astro.props as { project: Project };
 const api = apiReference(p);
+const stats = projectStats(p);
 const deps = dependsOn(p);
 const dependents = usedBy(p);
 const docs = [
@@ -79,23 +81,13 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
           </div>
           {p.published && <p class="mt-1 text-xs text-subtle">Published {formatDate(p.published)} · {timeAgo(p.published)}</p>}
           {p.install && <div class="mt-5"><CopyCommand command={p.install} /></div>}
-          {p.pub && (<dl class="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 border-t border-line-6 pt-6">
-            <div>
-              <dt class="text-xs text-subtle">pub points</dt>
-              <dd class="mt-1 text-xl font-semibold text-fg tabular-nums">{p.pub.points}<span class="text-sm font-normal text-subtle">/{p.pub.maxPoints}</span></dd>
-            </div>
-            <div>
-              <dt class="text-xs text-subtle">Likes</dt>
-              <dd class="mt-1 text-xl font-semibold text-fg tabular-nums">{compact(p.pub.likes)}</dd>
-            </div>
-            <div>
-              <dt class="text-xs text-subtle">Downloads (30 days)</dt>
-              <dd class="mt-1 text-xl font-semibold text-fg tabular-nums">{compact(p.pub.downloads30d)}</dd>
-            </div>
-            <div>
-              <dt class="text-xs text-subtle">{p.github.stars != null ? 'GitHub stars' : 'Dart SDK'}</dt>
-              <dd class="mt-1 text-xl font-semibold text-fg tabular-nums">{p.github.stars != null ? compact(p.github.stars) : p.sdk?.split(' ')[0]}</dd>
-            </div>
+          {stats.length > 0 && (<dl class="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 border-t border-line-6 pt-6">
+            {stats.map((s) => (
+              <div class="group/stat relative -m-2 rounded-lg p-2 transition hover:bg-fg/[0.04]">
+                <dt class="flex items-center gap-1.5 text-xs text-subtle"><StatIcon stat={s.id} class="size-3.5 shrink-0 text-faint transition group-hover/stat:text-muted" />{s.label}</dt>
+                <dd class="mt-1 text-xl font-semibold text-fg tabular-nums"><a href={s.href} target="_blank" rel="noopener" title={s.title} class="outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-brand-violet">{s.value}{s.suffix && <span class="text-sm font-normal text-subtle">{s.suffix}</span>}</a></dd>
+              </div>
+            ))}
           </dl>)}
           {p.platforms.length > 0 && (<div class="mt-6 border-t border-line-6 pt-5">
             <p class="text-xs text-subtle">Runs on</p>

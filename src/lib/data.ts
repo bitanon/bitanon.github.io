@@ -134,3 +134,44 @@ export function benchSummary(p: Project, column = 0) {
     headToHead: p.benchmarks.headToHead,
   };
 }
+
+export type StatId = 'downloads' | 'likes' | 'points' | 'stars';
+export interface Stat {
+  id: StatId;
+  /** Full label, e.g. "Downloads (30 days)". */
+  label: string;
+  /** Formatted number, e.g. "12.3K". */
+  value: string;
+  /** Optional suffix shown in a lighter weight, e.g. "/160". */
+  suffix?: string;
+  /** One sentence for tooltips and screen readers. */
+  title: string;
+  /** Where the number comes from. */
+  href: string;
+}
+
+/**
+ * Usage stats synced from pub.dev and GitHub at build time. A stat whose API
+ * failed during the sync is null in the data and left out here, so pages
+ * simply hide it.
+ */
+export function projectStats(p: Project): Stat[] {
+  const stats: Stat[] = [];
+  const pub = p.pub;
+  if (pub?.downloads30d != null)
+    stats.push({ id: 'downloads', label: 'Downloads (30 days)', value: compact(pub.downloads30d), title: `${pub.downloads30d.toLocaleString('en')} downloads on pub.dev in the last 30 days`, href: pub.url });
+  if (pub?.likes != null)
+    stats.push({ id: 'likes', label: 'Likes', value: compact(pub.likes), title: `${pub.likes.toLocaleString('en')} likes on pub.dev`, href: pub.url });
+  if (pub?.points != null)
+    stats.push({
+      id: 'points',
+      label: 'pub points',
+      value: String(pub.points),
+      suffix: pub.maxPoints != null ? `/${pub.maxPoints}` : undefined,
+      title: `${pub.points}${pub.maxPoints != null ? ` of ${pub.maxPoints}` : ''} pub points`,
+      href: `${pub.url}/score`,
+    });
+  if (p.github.stars != null)
+    stats.push({ id: 'stars', label: 'GitHub stars', value: compact(p.github.stars), title: `${p.github.stars.toLocaleString('en')} stars on GitHub`, href: `${p.github.url}/stargazers` });
+  return stats;
+}

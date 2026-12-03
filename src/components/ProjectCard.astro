@@ -1,6 +1,7 @@
 ---
 import ProjectMark from './ProjectMark.astro';
-import { KIND_LABELS, STATUS_LABELS, benchSummary, compact, fmtX, languageColor, url, type Project } from '../lib/data';
+import StatIcon from './StatIcon.astro';
+import { KIND_LABELS, STATUS_LABELS, benchSummary, fmtX, languageColor, projectStats, url, type Project } from '../lib/data';
 
 interface Props {
   project: Project;
@@ -9,6 +10,8 @@ const { project: p } = Astro.props;
 const href = url(`${p.slug}/`);
 // One standout number from the project's own benchmarks, if it has any.
 const bench = benchSummary(p, 0);
+// pub.dev and GitHub numbers from the last sync; missing ones are left out.
+const stats = projectStats(p);
 const facets = [`kind:${p.kind}`, ...p.languages.map((l) => `lang:${l}`), ...p.tags.map((t) => `tag:${t}`)].join('|');
 ---
 
@@ -73,24 +76,20 @@ const facets = [`kind:${p.kind}`, ...p.languages.map((l) => `lang:${l}`), ...p.t
 
   <div class="mt-6 flex items-center gap-4 border-t border-line-6 pt-4 text-xs text-subtle">
     {
-      p.pub?.downloads30d != null && (
-        <span>
-          <strong class="font-semibold text-fg-soft tabular-nums">{compact(p.pub.downloads30d)}</strong> downloads/mo
-        </span>
-      )
-    }
-    {
-      p.github.stars != null && (
-        <span>
-          <strong class="font-semibold text-fg-soft tabular-nums">{compact(p.github.stars)}</strong> stars
-        </span>
-      )
-    }
-    {
-      p.platforms.length > 0 && (
-        <span>
-          <strong class="font-semibold text-fg-soft tabular-nums">{p.platforms.length}</strong> platforms
-        </span>
+      stats.length > 0 && (
+        <ul class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5" aria-label="Usage">
+          {stats.map((s) => (
+            <li class="inline-flex items-center gap-1.5" title={s.title}>
+              <StatIcon stat={s.id} class="size-3.5 shrink-0 text-faint" />
+              <span>
+                <strong class="font-semibold text-fg-soft tabular-nums">{s.value}</strong>
+                {s.id === 'downloads' && <span aria-hidden="true">/mo</span>}
+                {s.id === 'points' && <span aria-hidden="true"> pts</span>}
+                <span class="sr-only">{s.label}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
       )
     }
     <span class="ml-auto text-faint transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true">→</span>
