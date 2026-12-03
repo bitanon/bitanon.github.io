@@ -1,0 +1,103 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { render } from 'astro:content';
+import Site from '../../layouts/Site.astro';
+import ProjectMark from '../../components/ProjectMark.astro';
+import { getPosts, type Post } from '../../lib/blog';
+import { formatDate, url } from '../../lib/data';
+import { postGraph } from '../../lib/schema';
+
+export const getStaticPaths = (async () => {
+  const posts = await getPosts();
+  // Posts are newest first: "newer" is the one before, "older" the one after.
+  return posts.map((post, i) => ({ params: { slug: post.slug }, props: { post, newer: posts[i - 1], older: posts[i + 1] } }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  post: Post;
+  newer?: Post;
+  older?: Post;
+}
+const { post, newer, older } = Astro.props;
+const p = post.project;
+const Content = post.entry ? (await render(post.entry)).Content : null;
+const eyebrow = post.kind === 'release' ? `${p?.name ?? ''} release` : p ? `${p.name} · Article` : 'Article';
+---
+
+<Site title={post.title} description={post.description} accent={p?.accent} searchTitle={post.title} ownCard jsonLd={postGraph(post, Astro.site)}>
+  <article class="relative">
+    <div class="pointer-events-none absolute inset-x-0 top-0 h-[26rem] overflow-hidden">
+      <div class="absolute -top-56 left-1/2 h-[30rem] w-[56rem] -translate-x-1/2 rounded-full glow [--o:0.22] blur-3xl" style={`background: radial-gradient(closest-side, ${p?.accent ?? '#7c6cff'}, transparent)`}></div>
+    </div>
+    <div class="relative mx-auto max-w-3xl px-4 pt-12 sm:px-6 lg:pt-16">
+      <nav aria-label="Breadcrumb" class="text-sm text-subtle">
+        <a href={url('blog/')} class="hover:text-fg">Blog</a>
+        <span class="mx-2 text-faint">/</span>
+        <span class="text-body">{post.title}</span>
+      </nav>
+
+      <header class="rise mt-8 border-b border-line-6 pb-8">
+        <div class="flex items-center gap-4">
+          {p && <ProjectMark glyph={p.glyph} accent={p.accent} size="md" />}
+          <p class="text-xs font-medium tracking-wider uppercase text-accent" style={p ? `--accent:${p.accent}` : '--accent:#8f82ff'}>{eyebrow}</p>
+        </div>
+        <h1 class="mt-5 text-4xl font-semibold tracking-tight text-balance text-fg sm:text-5xl">{post.title}</h1>
+        {post.kind === 'article' && <p class="mt-4 text-lg leading-relaxed text-muted">{post.description}</p>}
+        <p class="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-subtle">
+          <time datetime={post.date.toISOString()}>{formatDate(post.date)}</time>
+          {
+            post.draft && (
+              <span class="rounded-full bg-[#f5a524]/15 px-2 py-0.5 text-xs font-medium text-[#b7791f] dark:text-[#f5a524]">Draft, not published</span>
+            )
+          }
+        </p>
+      </header>
+
+      <div class="prose-site prose-post mt-8 !text-base">
+        {Content ? <Content /> : <Fragment set:html={post.html} />}
+      </div>
+
+      {
+        post.kind === 'release' && p && (
+          <aside class="card mt-12 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+            <div class="min-w-0">
+              <p class="font-semibold text-fg">Get {p.name} {post.version}</p>
+              {p.install && <code class="mt-1.5 block truncate font-mono text-sm text-muted">{p.install}</code>}
+            </div>
+            <div class="flex flex-wrap gap-2 text-sm">
+              <a href={url(`${p.slug}/`)} class="rounded-full border border-line-12 px-3.5 py-1.5 text-body hover:text-fg">Overview</a>
+              <a href={url(`${p.slug}/changelog/`)} class="rounded-full border border-line-12 px-3.5 py-1.5 text-body hover:text-fg">Changelog</a>
+              {post.links?.registry && <a href={post.links.registry} class="rounded-full border border-line-12 px-3.5 py-1.5 text-body hover:text-fg">pub.dev ↗</a>}
+            </div>
+          </aside>
+        )
+      }
+
+      <nav aria-label="More posts" class="mt-12 grid gap-3 sm:grid-cols-2">
+        {
+          older ? (
+            <a href={url(`blog/${older.slug}/`)} class="card group p-5 transition hover:border-line-15">
+              <span class="text-xs text-subtle">← Older</span>
+              <span class="mt-1 block font-medium text-fg">{older.title}</span>
+            </a>
+          ) : (
+            <span />
+          )
+        }
+        {
+          newer && (
+            <a href={url(`blog/${newer.slug}/`)} class="card group p-5 text-right transition hover:border-line-15">
+              <span class="text-xs text-subtle">Newer →</span>
+              <span class="mt-1 block font-medium text-fg">{newer.title}</span>
+            </a>
+          )
+        }
+      </nav>
+      <p class="mt-8 text-center text-sm text-subtle">
+        <a href={url('blog/')} class="hover:text-fg">All posts</a>
+        <span class="mx-2 text-faint">·</span>
+        <a href={url('blog/rss.xml')} class="hover:text-fg">RSS feed</a>
+      </p>
+    </div>
+  </article>
+</Site>

@@ -56,6 +56,7 @@ const Tag = docs ? 'div' : 'header';
       </div>
     </details>
     <a href={url('toolbox/')} class:list={['sh-link sh-wide', { 'is-current': current.includes('/toolbox/') }]} aria-current={current.includes('/toolbox/') ? 'page' : undefined}>Toolbox</a>
+    <a href={url('blog/')} class:list={['sh-link sh-wide', { 'is-current': current.includes('/blog/') }]} aria-current={current.includes('/blog/') ? 'page' : undefined}>Blog</a>
 
     <div class="sh-right">
       <SiteSearch />
@@ -95,6 +96,7 @@ const Tag = docs ? 'div' : 'header';
         <div class="sh-mobile-rule" />
         <ul>
           <li><a href={url('toolbox/')} class="sh-mobile-link" aria-current={current.includes('/toolbox/') ? 'true' : undefined}>Toolbox <span aria-hidden="true" class="sh-mobile-meta">Tools in your browser</span></a></li>
+          <li><a href={url('blog/')} class="sh-mobile-link" aria-current={current.includes('/blog/') ? 'true' : undefined}>Blog <span aria-hidden="true" class="sh-mobile-meta">News and releases</span></a></li>
           <li><a href={site.pubPublisher} class="sh-mobile-link">pub.dev <span aria-hidden="true" class="sh-mobile-meta">↗</span></a></li>
           <li><a href={site.github} class="sh-mobile-link">GitHub <span aria-hidden="true" class="sh-mobile-meta">↗</span></a></li>
         </ul>

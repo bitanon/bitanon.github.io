@@ -5,6 +5,7 @@
 import type { Faq } from './toolbox-copy';
 import type { Tool } from './toolbox';
 import { site, url, type Project } from './data';
+import type { Post } from './blog';
 
 export type JsonLd = Record<string, unknown>;
 
@@ -122,5 +123,55 @@ export function toolboxGraph(tools: Tool[], description: string, origin: URL | u
     url: page,
     publisher: publisher(origin),
     hasPart: tools.map((t) => ({ '@type': 'WebApplication', '@id': `${abs(`toolbox/${t.id}/`, origin)}#app`, name: t.name, url: abs(`toolbox/${t.id}/`, origin) })),
+  };
+}
+
+const blogId = (origin: URL | undefined) => `${abs('blog/', origin)}#blog`;
+
+/** The blog index: the Blog and its latest posts. */
+export function blogGraph(posts: Post[], description: string, origin: URL | undefined): JsonLd {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Blog',
+    '@id': blogId(origin),
+    name: `${site.title} blog`,
+    description,
+    url: abs('blog/', origin),
+    publisher: publisher(origin),
+    blogPost: posts.map((p) => ({
+      '@type': 'BlogPosting',
+      headline: p.title,
+      url: abs(`blog/${p.slug}/`, origin),
+      datePublished: p.date.toISOString(),
+    })),
+  };
+}
+
+/** One blog post (an article or a release's notes) and its breadcrumbs. */
+export function postGraph(post: Post, origin: URL | undefined): JsonLd {
+  const page = abs(`blog/${post.slug}/`, origin);
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BlogPosting',
+        '@id': `${page}#post`,
+        headline: post.title,
+        description: post.description,
+        url: page,
+        mainEntityOfPage: page,
+        datePublished: post.date.toISOString(),
+        image: abs(`og/blog/${post.slug}.png`, origin),
+        isPartOf: { '@id': blogId(origin) },
+        ...(post.project ? { about: { '@type': 'SoftwareSourceCode', name: post.project.name, url: abs(`${post.project.slug}/`, origin) } } : {}),
+        author: publisher(origin),
+        publisher: publisher(origin),
+      },
+      breadcrumbs(origin, [
+        [site.title, ''],
+        ['Blog', 'blog/'],
+        [post.title, `blog/${post.slug}/`],
+      ]),
+    ],
   };
 }

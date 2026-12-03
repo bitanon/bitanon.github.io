@@ -3,7 +3,7 @@
   "type": "module",
   "version": "0.1.0",
   "private": true,
-  "description": "bitanon.dev \u2014 home of bitanon open-source projects, with docs synced from each project.",
+  "description": "bitanon.dev — home of bitanon open-source projects, with docs synced from each project.",
   "engines": {
     "node": ">=22"
   },
@@ -17,6 +17,7 @@
     "toolbox": "node scripts/toolbox.mjs"
   },
   "dependencies": {
+    "@astrojs/rss": "^4.0.20",
     "@astrojs/sitemap": "^3.7.7",
     "@astrojs/starlight": "^0.43.2",
     "@astrojs/starlight-tailwind": "^5.0.0",

@@ -9,6 +9,8 @@
 //   3. Optionally fetches stars from the GitHub API (soft-fails).
 //   4. Writes Starlight pages to src/content/docs/<slug>/ and the overview data
 //      to src/data/generated/projects.json.
+//   5. Turns each released CHANGELOG entry (dated by its pub.dev or GitHub
+//      release) into a blog post in src/data/generated/releases.json.
 //
 // Hard failures (missing README, pub.dev down) abort the build on purpose, so a
 // broken sync never replaces the last good deployment.
@@ -281,6 +283,26 @@ function changelogPage(md) {
     .join('\n');
 }
 
+/** One plain-text line describing a release: its first bullet or paragraph. */
+function releaseSummary(md) {
+  // Changelogs hard-wrap bullets, so join each item's continuation lines first.
+  const items = md
+    .split(/\n(?=\s*[-*]\s|\s*\n)/)
+    .map((b) => b.replace(/\s*\n\s*/g, ' ').trim())
+    .filter(Boolean);
+  const first = items.find((l) => !/^\[?\*\*.*\*\*\]?:?$/.test(l.replace(/^[-*]\s*/, '')));
+  if (!first) return '';
+  const text = first
+    .replace(/^[-*]\s+/, '')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[*_`]/g, '')
+    .replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '')
+    .replace(/\s*:$/, '')
+    .trim();
+  return text.length > 180 ? `${text.slice(0, 179).replace(/\s+\S*$/, '')}…` : text;
+}
+
 // ------------------------------------------------------------ benchmarks --
 
 const strip = (s) => s.replace(/<[^>]+>/g, ' ').replace(/&[#\w]+;/g, ' ').replace(/\s+/g, ' ').trim();
@@ -433,14 +455,15 @@ async function syncProject(project) {
   const registry = project.registry || 'pub';
   const onPub = registry === 'pub';
   const ghHeaders = githubToken ? { authorization: `Bearer ${githubToken}` } : {};
-  const [pub, score, gh, release] = await Promise.all([
+  const [pub, score, gh, ghReleases] = await Promise.all([
     onPub ? fetchJson(`https://pub.dev/api/packages/${pkg}`) : null,
     onPub ? fetchJson(`https://pub.dev/api/packages/${pkg}/score`) : null,
     fetchJson(`https://api.github.com/repos/${project.repo}`, { optional: true, headers: ghHeaders }),
     onPub
       ? null
-      : fetchJson(`https://api.github.com/repos/${project.repo}/releases/latest`, { optional: true, headers: ghHeaders }),
+      : fetchJson(`https://api.github.com/repos/${project.repo}/releases?per_page=100`, { optional: true, headers: ghHeaders }),
   ]);
+  const release = ghReleases?.find((r) => !r.draft && !r.prerelease) ?? null;
 
   // Registry-neutral release info. Non-pub projects fall back to GitHub.
   const latest = pub?.latest ?? {
@@ -555,6 +578,29 @@ async function syncProject(project) {
   const overviewCtx = { ...ctx, movedAnchors: overviewAnchors };
 
   const changes = parseChangelog(changelog);
+
+  // Release dates: pub.dev's publish time per version, else the GitHub release.
+  const published = new Map();
+  for (const v of pub?.versions ?? []) published.set(v.version, v.published);
+  for (const r of ghReleases ?? []) {
+    const v = r.tag_name?.replace(/^v/, '');
+    if (v && !r.draft && !published.has(v)) published.set(v, r.published_at);
+  }
+  for (const c of changes) {
+    const date = published.get(c.version);
+    if (!/^\d/.test(c.version) || !date || date < (site.blog?.releasesSince ?? '')) continue;
+    const body = rewriteLinks(c.body, ctx);
+    releases.push({
+      slug: `${project.slug}-${c.version.replace(/[^\w]+/g, '-')}`,
+      project: project.slug,
+      version: c.version,
+      date,
+      summary: releaseSummary(body),
+      html: renderHtml(body),
+      registry: onPub ? `https://pub.dev/packages/${pkg}/versions/${c.version}` : null,
+      changelog: `https://github.com/${project.repo}/blob/${branch}/CHANGELOG.md`,
+    });
+  }
   const hlBody = findSection(sections, 'highlights', 'features')?.body;
   const highlights = parseHighlights(hlBody && rewriteLinks(hlBody, overviewCtx));
   // Prefer a code block in the project's main language, else the first one with any language.
@@ -656,6 +702,7 @@ async function syncProject(project) {
 }
 
 const results = [];
+const releases = [];
 for (const project of projects) {
   results.push(await syncProject(project));
 }
@@ -664,4 +711,6 @@ fs.writeFileSync(
   path.join(dataOut, 'projects.json'),
   JSON.stringify({ generatedAt: new Date().toISOString(), site, collections, projects: results }, null, 2),
 );
-log(`wrote ${results.length} projects`);
+releases.sort((a, b) => b.date.localeCompare(a.date));
+fs.writeFileSync(path.join(dataOut, 'releases.json'), JSON.stringify(releases, null, 2));
+log(`wrote ${results.length} projects, ${releases.length} release posts`);
