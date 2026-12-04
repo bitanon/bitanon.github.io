@@ -43,8 +43,8 @@ const gh = (path, opts = {}) =>
 
 /** The files scripts/sync.mjs turns into pages. Keep in sync with it. */
 const pageFiles = ['README.md', 'CHANGELOG.md', 'BENCHMARK.md'];
-const tracked = (e) =>
-  (e.type === 'blob' && pageFiles.includes(e.path)) || (e.type === 'tree' && e.path === 'docs');
+const tracked = (project) => (e) =>
+  (e.type === 'blob' && pageFiles.includes(e.path)) || (e.type === 'tree' && e.path === (project.docsDir || 'docs'));
 
 async function projectState(project) {
   const onPub = (project.registry || 'pub') === 'pub';
@@ -58,7 +58,7 @@ async function projectState(project) {
   ]);
   const files = Object.fromEntries(
     tree.tree
-      .filter(tracked)
+      .filter(tracked(project))
       .map((e) => [e.path, e.sha])
       .sort(([a], [b]) => a.localeCompare(b)),
   );
