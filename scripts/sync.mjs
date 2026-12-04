@@ -94,12 +94,15 @@ function checkout(project) {
   fs.mkdirSync(cacheDir, { recursive: true });
   const url = `https://github.com/${project.repo}.git`;
   git(['clone', '--depth=1', '--filter=blob:none', '--sparse', url, dir], root);
-  git(['sparse-checkout', 'set', '--no-cone', '/*.md', '/pubspec.yaml', '/docs/'], dir);
+  git(['sparse-checkout', 'set', '--no-cone', '/*.md', '/pubspec.yaml', `/${docsDirOf(project)}/`], dir);
   const branch = git(['rev-parse', '--abbrev-ref', 'HEAD'], dir);
   const sha = git(['rev-parse', 'HEAD'], dir);
   log(`${project.slug}: cloned ${project.repo}@${branch} (${sha.slice(0, 7)})`);
   return { dir, branch, sha };
 }
+
+/** The repo folder whose Markdown files become extra guide pages. */
+const docsDirOf = (project) => project.docsDir || 'docs';
 
 const readIf = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null);
 
@@ -169,11 +172,11 @@ function cleanPreamble(md) {
 /**
  * Rewrites links so content written for GitHub works on the site:
  * - relative files -> GitHub blob/raw URLs
- * - docs/*.md      -> sibling pages on the site
+ * - docs/*.md      -> sibling pages on the site (or the project's `docsDir`)
  * - #anchors that moved to another page (e.g. #benchmarks) -> that page
  */
 function rewriteLinks(md, ctx) {
-  const { repo, branch, movedAnchors = {}, fromDir = '' } = ctx;
+  const { repo, branch, movedAnchors = {}, fromDir = '', docsDir = 'docs' } = ctx;
   const fix = (url, isImage) => {
     if (!url || /^(https?:|mailto:|data:|\/\/)/i.test(url)) return url;
     if (url.startsWith('#')) {
@@ -182,8 +185,8 @@ function rewriteLinks(md, ctx) {
     }
     const [p, hash = ''] = url.split('#');
     const resolved = path.posix.normalize(path.posix.join(fromDir, p)).replace(/^\.\//, '');
-    if (/^docs\/.+\.mdx?$/i.test(resolved)) {
-      const slug = resolved.replace(/^docs\//, '').replace(/\.mdx?$/i, '').toLowerCase();
+    if (resolved.startsWith(`${docsDir}/`) && /\.mdx?$/i.test(resolved)) {
+      const slug = resolved.slice(docsDir.length + 1).replace(/\.mdx?$/i, '').toLowerCase();
       return `../${slug}/${hash ? `#${hash}` : ''}`;
     }
     if (isImage) return `https://raw.githubusercontent.com/${repo}/${branch}/${resolved}`;
@@ -503,7 +506,8 @@ async function syncProject(project) {
     benchAnchors.benchmarks = target;
     for (const m of benchmark.matchAll(/^#{2,4} (.+)$/gm)) benchAnchors[slugify(m[1])] = target;
   }
-  const ctx = { repo: project.repo, branch, movedAnchors: benchAnchors };
+  const docsRel = docsDirOf(project);
+  const ctx = { repo: project.repo, branch, movedAnchors: benchAnchors, docsDir: docsRel };
   const editBase = `https://github.com/${project.repo}/edit/${branch}`;
 
   // Guide = README without the header, benchmarks and license.
@@ -532,8 +536,8 @@ async function syncProject(project) {
     );
   }
 
-  // Extra guides from the library's docs/ folder.
-  const docsDir = path.join(dir, 'docs');
+  // Extra guides from the project's docs folder (docs/ unless it sets docsDir).
+  const docsDir = path.join(dir, docsRel);
   const guides = [];
   if (fs.existsSync(docsDir)) {
     const walk = (d) =>
@@ -565,9 +569,9 @@ async function syncProject(project) {
         frontmatter({
           title,
           description: fm.description,
-          editUrl: `${editBase}/docs/${rel}`,
+          editUrl: `${editBase}/${docsRel}/${rel}`,
           sidebar: { order: Number(fm.order || fm.sidebar_position) || order++ },
-        }) + rewriteLinks(src, { ...ctx, fromDir: path.posix.dirname(`docs/${rel}`) }),
+        }) + rewriteLinks(src, { ...ctx, fromDir: path.posix.dirname(`${docsRel}/${rel}`) }),
       );
       guides.push({ title, href: outRel.replace(/\.md$/, '/') });
     }

@@ -33,6 +33,8 @@
  * @property {string} [category]  One or two words shown on cards
  * @property {string} accent      Brand colour for this project (any CSS colour)
  * @property {string} [glyph]     1-3 characters shown in the project mark
+ * @property {string} [docsDir] Repo folder whose Markdown files become extra
+ *   guide pages. Defaults to `docs`.
  * @property {string[]} [featuredBenchmarks] Benchmark rows to chart on the
  *   overview page (names as in BENCHMARK.md). Picked automatically if omitted.
  */
@@ -83,6 +85,22 @@ export const projects = [
     accent: '#7c6cff',
     glyph: '◈',
     featuredBenchmarks: ['ChaCha20', 'ChaCha20 / Poly1305', 'Salsa20', 'AES-256 / GCM', 'AES-256 / CTR', 'ML-KEM-768'],
+  },
+  {
+    slug: 'microbench',
+    name: 'microbench',
+    repo: 'bitanon/microbench',
+    kind: 'tool',
+    languages: ['Dart'],
+    tags: ['Benchmarking', 'Performance'],
+    status: 'beta',
+    category: 'Benchmarking',
+    tagline:
+      'Benchmarks you can compare, check for noise and publish, in a zero-dependency Dart package.',
+    install: 'dart pub add dev:microbench',
+    docsDir: 'guides',
+    accent: '#22d3ee',
+    glyph: 'μ',
   },
 ];
 
