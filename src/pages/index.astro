@@ -4,6 +4,7 @@ import ProjectMark from '../components/ProjectMark.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import HeroOrbit from '../components/HeroOrbit.astro';
 import { homeGraph } from '../lib/schema';
+import { CATEGORIES, libraryProject, toolUrl, tools } from '../lib/toolbox';
 import {
   KIND_LABELS,
   KIND_PLURALS,
@@ -38,6 +39,12 @@ const facets = [
   facetGroup('Language', 'lang', projects.flatMap((p) => p.languages)),
   facetGroup('Topic', 'tag', projects.flatMap((p) => p.tags)),
 ].filter((g) => g.options.length > 1);
+
+// Toolbox band: a few tools to start from, and how many each category holds.
+const toolPicks = ['hash', 'base64', 'argon2', 'encrypt', 'uuid', 'totp']
+  .map((id) => tools.find((t) => t.id === id))
+  .filter((t) => t !== undefined);
+const toolCounts = CATEGORIES.map((c) => ({ category: c, count: tools.filter((t) => t.category === c).length })).filter((c) => c.count > 0);
 
 const featured = collections.map((c) => ({ ...c, members: inCollection(c) })).filter((c) => c.members.length > 0);
 
@@ -100,6 +107,10 @@ const principles = [
         </p>
         <div class="mt-9 flex flex-wrap items-center gap-3">
           <a href="#projects" class="rounded-xl bg-fg px-5 py-2.5 text-sm font-semibold text-canvas shadow-lg shadow-fg/10 transition hover:bg-fg/85">Explore projects</a>
+          <a href={url('toolbox/')} class="inline-flex items-center gap-2 rounded-xl border border-line-10 bg-fg/[0.03] px-5 py-2.5 text-sm font-semibold text-fg transition hover:border-fg/25 hover:bg-fg/[0.06]">
+            <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.6 17.2a1.4 1.4 0 0 0 2 2l5.7-5.7a4 4 0 0 0 5.2-5.4l-2.4 2.4-2.1-.6-.6-2.1 2.3-2.5Z" /></svg>
+            Open the Toolbox
+          </a>
           <a href={site.github} class="inline-flex items-center gap-2 rounded-xl border border-line-10 bg-fg/[0.03] px-5 py-2.5 text-sm font-semibold text-fg transition hover:border-fg/25 hover:bg-fg/[0.06]">
             <svg viewBox="0 0 24 24" class="size-4" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z" /></svg>
             GitHub
@@ -168,6 +179,56 @@ const principles = [
     <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {projects.map((p) => <ProjectCard project={p} />)}
 
+    </div>
+  </section>
+
+  <!-- Toolbox -->
+  <section id="toolbox" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-28 sm:px-6">
+    <div class="toolbox-band relative overflow-hidden rounded-3xl border border-line-12 p-6 sm:p-10 lg:p-12">
+      <div class="bg-grid pointer-events-none absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_right,black_10%,transparent_70%)]" aria-hidden="true"></div>
+      <div class="toolbox-glow pointer-events-none absolute -top-32 -right-24 h-80 w-[36rem] rounded-full blur-3xl" aria-hidden="true"></div>
+      <div class="relative grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div>
+          <p class="text-sm font-medium text-brand-cyan">Bitanon Toolbox</p>
+          <h2 class="mt-3 text-3xl font-semibold tracking-tight text-balance text-fg sm:text-4xl">Hash, encode, encrypt and generate in your browser.</h2>
+          <p class="mt-4 leading-relaxed text-muted">
+            {tools.length} tools built on convertlib, hashlib and cipherlib. They run on your device, so nothing you type is uploaded, and each one shows the Dart code that does the same. Also available as the <code class="font-mono text-fg">bitanon</code> command and an MCP server.
+          </p>
+          <ul class="mt-6 flex flex-wrap gap-2 text-xs text-muted">
+            {toolCounts.map((c) => (
+              <li class="rounded-full border border-line-10 bg-fg/[0.03] px-3 py-1">
+                {c.category} <span class="ml-0.5 text-subtle tabular-nums">{c.count}</span>
+              </li>
+            ))}
+          </ul>
+          <div class="mt-8 flex flex-wrap items-center gap-3">
+            <a href={url('toolbox/')} class="rounded-xl bg-fg px-5 py-2.5 text-sm font-semibold text-canvas shadow-lg shadow-fg/10 transition hover:bg-fg/85">Open the Toolbox</a>
+            <a href={url('toolbox/cli/')} class="inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-medium text-fg hover:underline">
+              Command line and MCP <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
+        <ul class="grid gap-3 sm:grid-cols-2">
+          {toolPicks.map((t, i) => {
+            const lib = libraryProject(t.library);
+            return (
+              <li class={i >= 4 ? 'max-sm:hidden' : undefined}>
+                <a href={toolUrl(t)} class="group flex h-full flex-col gap-1.5 rounded-xl border border-line-8 bg-surface/90 p-4 transition hover:-translate-y-0.5 hover:border-fg/20">
+                  <span class="flex items-center justify-between gap-3">
+                    <span class="font-medium text-fg">{t.name}</span>
+                    <span class="text-xs text-subtle">{t.category}</span>
+                  </span>
+                  <span class="line-clamp-2 text-sm leading-relaxed text-muted">{t.summary}</span>
+                  <span class="mt-auto flex items-center justify-between pt-1 font-mono text-xs">
+                    <span class="text-accent" style={`--accent:${lib?.accent ?? '#8a8a94'}`}>{t.library}</span>
+                    <span class="text-faint transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true">→</span>
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </div>
   </section>
 
@@ -293,3 +354,14 @@ const principles = [
     }),
   );
 </script>
+
+<style>
+  .toolbox-band {
+    background:
+      linear-gradient(225deg, rgb(34 211 238 / 0.1), rgb(124 108 255 / 0.06) 55%, transparent),
+      var(--color-surface);
+  }
+  .toolbox-glow {
+    background: radial-gradient(closest-side, rgb(34 211 238 / 0.3), rgb(124 108 255 / 0.15) 60%, transparent);
+  }
+</style>
