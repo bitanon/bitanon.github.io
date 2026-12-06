@@ -9,7 +9,7 @@ interface Props {
 const { project: p } = Astro.props;
 const href = url(`${p.slug}/`);
 // One standout number from the project's own benchmarks, if it has any.
-const bench = benchSummary(p, 0);
+const bench = benchSummary(p);
 // pub.dev and GitHub numbers from the last sync; missing ones are left out.
 const stats = projectStats(p);
 const facets = [`kind:${p.kind}`, ...p.languages.map((l) => `lang:${l}`), ...p.tags.map((t) => `tag:${t}`)].join('|');
@@ -55,7 +55,7 @@ const facets = [`kind:${p.kind}`, ...p.languages.map((l) => `lang:${l}`), ...p.t
       <a
         href={url(`${p.slug}/benchmarks/`)}
         class="relative z-10 mt-5 inline-flex items-baseline gap-2 self-start rounded-lg border border-line-8 bg-fg/[0.03] px-3 py-1.5 text-xs text-muted transition hover:border-fg/20 hover:text-fg"
-        title="Median speedup over the fastest alternative, largest input"
+        title="Median speedup over the fastest alternative, typical input size"
       >
         <strong class="text-base font-semibold tabular-nums text-accent">{fmtX(bench.median)}</strong>
         <span>faster, median of {bench.compared} benchmarks</span>

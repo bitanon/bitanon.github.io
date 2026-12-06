@@ -5,7 +5,7 @@ import { benchSummary, benchmarked, fmtX, url } from '../lib/data';
 
 // Benchmarks live on each project (/<slug>/benchmarks/). This page lists the
 // projects that have them and keeps old /benchmarks/?project=<slug> links working.
-const cards = benchmarked.map((p) => ({ p, s: benchSummary(p, 0)! }));
+const cards = benchmarked.map((p) => ({ p, s: benchSummary(p)! }));
 const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction' }).format(xs);
 ---
 
@@ -54,7 +54,7 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
                   <dd class="mt-0.5 text-xl font-semibold text-fg tabular-nums">{fmtX(s.max)}</dd>
                 </div>
               </dl>
-              <p class="mt-3 flex-1 text-[0.7rem] text-subtle">Speed vs. the fastest of {listFmt(p.benchmarks!.competitors.map((c) => c.name))}, largest input</p>
+              <p class="mt-3 flex-1 text-[0.7rem] text-subtle">Speed vs. the fastest of {listFmt(p.benchmarks!.competitors.map((c) => c.name))}, typical input size</p>
               <p class="mt-4 flex items-center justify-between border-t border-line-6 pt-3 text-sm font-medium text-fg">
                 Explore {p.name} benchmarks
                 <span class="text-faint transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true">→</span>

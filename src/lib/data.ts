@@ -108,21 +108,38 @@ const median = (xs: number[]) => {
   return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : 0;
 };
 
+/** Input sizes the benchmark explorer offers, largest first. */
+export const BENCH_SIZES = ['Large', 'Medium', 'Small'] as const;
+/** The explorer's default size, also used for headline numbers: Medium. */
+export const DEFAULT_BENCH_SIZE = 1;
+
 /**
- * Headline numbers for a project's benchmarks at one input-size column
- * (0 = largest, which is also the explorer's default). Speedup compares the
- * project with the fastest alternative; above 1 means the project is faster.
+ * The column of a group with `count` input-size columns (largest first) that
+ * a size picks: the first, the middle or the last. Keep in step with the
+ * explorer script in src/pages/[slug]/benchmarks.astro.
  */
-export function benchSummary(p: Project, column = 0) {
+export const sizeColumn = (count: number, size: number) =>
+  size <= 0 ? 0 : size >= BENCH_SIZES.length - 1 ? count - 1 : Math.floor((count - 1) / 2);
+
+/**
+ * Headline numbers for a project's benchmarks at one input size (an index
+ * into BENCH_SIZES). Groups whose columns are not input sizes (cost levels,
+ * operations) count every column, as the explorer shows them all. Speedup
+ * compares the project with the fastest alternative; above 1 means the
+ * project is faster.
+ */
+export function benchSummary(p: Project, size = DEFAULT_BENCH_SIZE) {
   if (!p.benchmarks?.groups.length) return null;
   const speedups: number[] = [];
   for (const g of p.benchmarks.groups) {
-    const ci = Math.min(column, g.columns.length - 1);
+    const cols = g.sized ? [sizeColumn(g.columns.length, size)] : g.columns.map((_, i) => i);
     for (const r of g.rows) {
-      const ours = r.entries.find((e) => e.ours)?.values[ci];
-      const alts = r.entries.filter((e) => !e.ours).map((e) => e.values[ci]).filter((v): v is number => v != null);
-      if (ours == null || !alts.length) continue;
-      speedups.push(g.unit === 'time' ? Math.min(...alts) / ours : ours / Math.max(...alts));
+      for (const ci of cols) {
+        const ours = r.entries.find((e) => e.ours)?.values[ci];
+        const alts = r.entries.filter((e) => !e.ours).map((e) => e.values[ci]).filter((v): v is number => v != null);
+        if (ours == null || !alts.length) continue;
+        speedups.push(g.unit === 'time' ? Math.min(...alts) / ours : ours / Math.max(...alts));
+      }
     }
   }
   if (!speedups.length) return null;
