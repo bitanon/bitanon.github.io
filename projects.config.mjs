@@ -145,6 +145,9 @@ export const site = {
   // Sponsors profile of its own). Linked from the header, footer and project
   // pages; leave empty to hide every sponsor link.
   sponsor: 'https://github.com/sponsors/dipu-bd',
+  // Bitanon's Mastodon profile. Linked from the footer with rel="me", which
+  // gives the profile its verified bitanon.dev link. Leave empty to hide it.
+  mastodon: 'https://mastodon.social/@bitan0n',
   // Cloudflare Web Analytics site token (dashboard > Analytics & Logs > Web
   // Analytics, site bitanon.dev, manual JS snippet). Cookie-free, so no
   // consent banner. Rendered by src/components/Analytics.astro on every page
