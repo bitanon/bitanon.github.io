@@ -277,6 +277,66 @@
         "url": "https://mastodon.social/@bitan0n/117740649052855193",
         "at": "2026-12-06T17:55:28.783Z"
       }
+    },
+    "https://bitanon.dev/blog/microbench-0-7-1/": {
+      "bluesky": {
+        "url": "https://bsky.app/profile/bitan0n.bsky.social/post/3n3zuyjle5r2l",
+        "at": "2026-12-06T22:36:20.732Z"
+      },
+      "mastodon": {
+        "url": "https://mastodon.social/@bitan0n/117741754110202708",
+        "at": "2026-12-06T22:36:31.292Z"
+      }
+    },
+    "https://bitanon.dev/blog/microbench-0-7-2/": {
+      "bluesky": {
+        "url": "https://bsky.app/profile/bitan0n.bsky.social/post/3n3zuyl2af32t",
+        "at": "2026-12-06T22:36:22.338Z"
+      },
+      "mastodon": {
+        "url": "https://mastodon.social/@bitan0n/117741754226456598",
+        "at": "2026-12-06T22:36:32.615Z"
+      }
+    },
+    "https://bitanon.dev/blog/microbench-0-7-3/": {
+      "bluesky": {
+        "url": "https://bsky.app/profile/bitan0n.bsky.social/post/3n3zuymnkpr26",
+        "at": "2026-12-06T22:36:24.080Z"
+      },
+      "mastodon": {
+        "url": "https://mastodon.social/@bitan0n/117741754303902123",
+        "at": "2026-12-06T22:36:33.070Z"
+      }
+    },
+    "https://bitanon.dev/blog/microbench-0-7-4/": {
+      "bluesky": {
+        "url": "https://bsky.app/profile/bitan0n.bsky.social/post/3n3zuyo5yat2r",
+        "at": "2026-12-06T22:36:25.573Z"
+      },
+      "mastodon": {
+        "url": "https://mastodon.social/@bitan0n/117741754331994206",
+        "at": "2026-12-06T22:36:33.338Z"
+      }
+    },
+    "https://bitanon.dev/blog/microbench-0-7-5/": {
+      "bluesky": {
+        "url": "https://bsky.app/profile/bitan0n.bsky.social/post/3n3zuypubtb26",
+        "at": "2026-12-06T22:36:27.450Z"
+      },
+      "mastodon": {
+        "url": "https://mastodon.social/@bitan0n/117741754359797891",
+        "at": "2026-12-06T22:36:33.774Z"
+      }
+    },
+    "https://bitanon.dev/blog/hashlib-4-0-0/": {
+      "bluesky": {
+        "url": "https://bsky.app/profile/bitan0n.bsky.social/post/3n3zuyrdwtn2v",
+        "at": "2026-12-06T22:36:28.970Z"
+      },
+      "mastodon": {
+        "url": "https://mastodon.social/@bitan0n/117741754389389922",
+        "at": "2026-12-06T22:36:34.235Z"
+      }
     }
   }
 }
