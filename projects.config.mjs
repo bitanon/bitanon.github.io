@@ -35,6 +35,10 @@
  * @property {string} [glyph]     1-3 characters shown in the project mark
  * @property {string} [docsDir] Repo folder whose Markdown files become extra
  *   guide pages. Defaults to `docs`.
+ * @property {string} [capabilitiesSection] README heading (any case, emoji
+ *   ignored) to show as the capabilities section of the overview page. When
+ *   omitted or not found, the first "Supported…", "Features" or "Algorithms"
+ *   section is used.
  * @property {string[]} [featuredBenchmarks] Benchmark rows to chart on the
  *   overview page (names as in BENCHMARK.md). Picked automatically if omitted.
  */
@@ -96,9 +100,10 @@ export const projects = [
     status: 'beta',
     category: 'Benchmarking',
     tagline:
-      'Benchmarks you can compare, check for noise and publish, in a zero-dependency Dart package.',
+      'A zero-dependency microbenchmark harness for Dart.',
     install: 'dart pub add dev:microbench',
     docsDir: 'guides',
+    capabilitiesSection: 'Choosing a benchmark API',
     accent: '#22d3ee',
     glyph: 'μ',
   },
