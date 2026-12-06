@@ -400,15 +400,28 @@ function releaseSummary(md) {
 const strip = (s) => s.replace(/<[^>]+>/g, ' ').replace(/&[#\w]+;/g, ' ').replace(/\s+/g, ' ').trim();
 const UNIT = { '': 1, K: 1e3, k: 1e3, M: 1e6, G: 1e9, T: 1e12 };
 
+/**
+ * One table cell as { text, score, unit, higherIsBetter }, or null when it
+ * holds no measurement (an empty cell or "-"). Units: throughput ("3.8 Gbps"),
+ * operations per second ("591.71K/s") and time per operation ("1.2 ms").
+ */
 function parseValue(cell) {
   const text = strip(cell);
   let m = /([\d.]+)\s*([kKMGT]?)bps/.exec(text);
-  if (m) return { text: `${m[1]} ${m[2]}bps`, score: parseFloat(m[1]) * UNIT[m[2]], higherIsBetter: true };
+  if (m) return { text: `${m[1]} ${m[2]}bps`, score: parseFloat(m[1]) * UNIT[m[2]], unit: 'throughput', higherIsBetter: true };
+  m = /([\d.]+)\s*([kKMGT]?)\/s\b/.exec(text);
+  if (m) return { text: `${m[1]}${m[2].toUpperCase()}/s`, score: parseFloat(m[1]) * UNIT[m[2]], unit: 'ops', higherIsBetter: true };
   m = /([\d.]+)\s*(ms|µs|us|s)(?![\w])/.exec(text);
   // Normalise every duration to milliseconds so mixed units compare correctly.
   const MS = { s: 1e3, ms: 1, 'µs': 1e-3, us: 1e-3 };
-  if (m) return { text: `${m[1]} ${m[2]}`, score: parseFloat(m[1]) * MS[m[2]], higherIsBetter: false };
+  if (m) return { text: `${m[1]} ${m[2]}`, score: parseFloat(m[1]) * MS[m[2]], unit: 'time', higherIsBetter: false };
   return null;
+}
+
+/** Bytes in a column header such as "2MB message" or "7.97KB key", else null. */
+function columnBytes(header) {
+  const m = /([\d.]+)\s*([KMG]?)B\b/.exec(header);
+  return m ? parseFloat(m[1]) * { '': 1, K: 1024, M: 1024 ** 2, G: 1024 ** 3 }[m[2]] : null;
 }
 
 function parseBenchmarks(md, pkg) {
@@ -456,7 +469,15 @@ function parseBenchmarks(md, pkg) {
         if (ours.values[ci].score === best) wins++;
       });
     }
-    groups.push({ title, columns, rows: [...rows.values()] });
+    // Input-size columns run largest first, whatever order the table uses
+    // (hashlib's key sizes ascend). Other columns, such as KDF cost levels or
+    // KEM operations, keep their order and are all shown at once.
+    const bytes = columns.map(columnBytes);
+    const sized = bytes.every((b) => b != null);
+    const order = columns.map((_, i) => i);
+    if (sized) order.sort((a, b) => bytes[b] - bytes[a]);
+    for (const row of rows.values()) for (const e of row.entries) e.values = order.map((i) => e.values[i] ?? null);
+    groups.push({ title, sized, columns: order.map((i) => columns[i]), rows: [...rows.values()] });
   }
   const note = (md.match(/^> All benchmarks.*$/m) || [''])[0].replace(/^>\s*/, '').replace(/_/g, '');
   const machine = (/done on (.+?) using/.exec(note) || [])[1];
@@ -818,7 +839,8 @@ async function syncProject(project) {
           groups: bench.groups.map((g) => ({
             title: g.title,
             columns: g.columns,
-            unit: g.rows[0]?.entries[0]?.values.find(Boolean)?.higherIsBetter === false ? 'time' : 'throughput',
+            sized: g.sized,
+            unit: g.rows.flatMap((r) => r.entries.flatMap((e) => e.values)).find(Boolean)?.unit ?? 'throughput',
             rows: g.rows.map((r) => ({
               name: r.name,
               entries: r.entries.map((e) => ({ label: e.label, ours: e.ours, values: e.values.map((v) => (v ? v.score : null)) })),
