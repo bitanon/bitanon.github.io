@@ -236,10 +236,56 @@ function splitSections(md) {
 const findSection = (sections, ...keys) =>
   sections.find((s) => keys.some((k) => s.key === k || s.key.startsWith(k)));
 
+const BADGE_SRC = /shields\.io|badge|codecov\.io|pub\.dev\/packages\/[^/]+\/(score|popularity)/i;
+
+/** Image sources in a markdown or HTML block. */
+const imageSources = (b) => [
+  ...[...b.matchAll(/<img\b[^>]*\bsrc=(["'])([^"']+)\1/gi)].map((m) => m[2]),
+  ...[...b.matchAll(/!\[[^\]]*\]\(\s*<?([^)\s>]+)/g)].map((m) => m[1]),
+];
+
+/**
+ * A README block that shows a picture rather than text: a screenshot or demo
+ * GIF, alone or centred with a caption. Badge rows are not media.
+ */
+const isMediaBlock = (b) =>
+  /^(<p\b|<div\b|<picture\b|<img\b|<a\b[^>]*>\s*<img\b|!\[)/i.test(b) && imageSources(b).some((src) => !BADGE_SRC.test(src));
+
+/** Width and height of a local PNG or GIF, read from its header, else null. */
+function imageSize(file) {
+  try {
+    const fd = fs.openSync(file, 'r');
+    const buf = Buffer.alloc(24);
+    fs.readSync(fd, buf, 0, 24, 0);
+    fs.closeSync(fd);
+    if (buf.toString('ascii', 0, 3) === 'GIF') return { width: buf.readUInt16LE(6), height: buf.readUInt16LE(8) };
+    if (buf.toString('ascii', 1, 4) === 'PNG') return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+  } catch {
+    // missing or unreadable
+  }
+  return null;
+}
+
+/**
+ * The first demo picture in a README preamble, for the overview page:
+ * { src, alt, caption, width, height } with `src` still relative to the repo.
+ */
+function preambleMedia(intro, dir) {
+  const block = intro.split(/\n\s*\n/).find(isMediaBlock);
+  if (!block) return null;
+  const src = imageSources(block).find((s) => !BADGE_SRC.test(s));
+  const tag = new RegExp(`<img\\b[^>]*src=(["'])${src.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\1[^>]*>`, 'i').exec(block)?.[0] ?? '';
+  const alt = /\balt=(["'])([^"']*)\1/i.exec(tag)?.[2] ?? /!\[([^\]]*)\]/.exec(block)?.[1] ?? '';
+  const caption = block.includes('<br') ? strip(block.slice(block.lastIndexOf('<br')).replace(/^<br\s*\/?>/i, '')) : '';
+  const local = /^(https?:|data:|\/\/)/i.test(src) ? null : imageSize(path.join(dir, src));
+  return { src, alt: strip(alt), caption: caption || null, width: local?.width ?? null, height: local?.height ?? null };
+}
+
 /** Removes title, badges and the header block from a README preamble. */
 function cleanPreamble(md) {
   const blocks = md.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
   const dropped = blocks.map((b) => {
+    if (isMediaBlock(b)) return false;
     if (/^# /.test(b)) return true;
     if (/^<h1/i.test(b)) return true;
     if (/^(\[!\[[^\n]*\s*)+$/.test(b.replace(/&rarr;/g, ''))) return true;
@@ -745,7 +791,10 @@ async function syncProject(project) {
       changelog: `https://github.com/${project.repo}/blob/${branch}/CHANGELOG.md`,
     });
   }
-  const hlBody = findSection(sections, 'highlights', 'features')?.body;
+  const introBlocks = intro.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
+  const demo = preambleMedia(intro, dir);
+  // A Highlights/Features section, else a "- **Title.** text" list in the intro.
+  const hlBody = findSection(sections, 'highlights', 'features')?.body ?? introBlocks.find((b) => /^- \*\*/.test(b));
   const highlights = parseHighlights(hlBody && rewriteLinks(hlBody, overviewCtx));
   // Prefer a code block in the project's main language, else the first one with any language.
   const qsBody = findSection(sections, 'quickstart', 'quick start', 'usage', 'getting started')?.body;
@@ -813,7 +862,10 @@ async function syncProject(project) {
       forks: stat(gh?.forks_count),
       openIssues: gh?.open_issues_count ?? null,
     },
-    introHtml: renderHtml(rewriteLinks(intro.split(/\n\s*\n/)[0] || '', overviewCtx)),
+    // The intro is the first paragraph of text; a demo picture is shown on
+    // its own and a feature list becomes the highlights.
+    introHtml: renderHtml(rewriteLinks(introBlocks.find((b) => !isMediaBlock(b) && !/^[-*+] /.test(b)) || '', overviewCtx)),
+    demo: demo ? { ...demo, src: /^(https?:|data:|\/\/)/i.test(demo.src) ? demo.src : `https://raw.githubusercontent.com/${project.repo}/${branch}/${path.posix.normalize(demo.src)}` } : null,
     highlights,
     quickstart,
     quickstartLang,
