@@ -150,7 +150,7 @@ export const site = {
   mastodon: 'https://mastodon.social/@bitan0n',
   // Bitanon's Bluesky profile URL (https://bsky.app/profile/<handle>). Linked
   // from the footer and the home page's follow row; leave empty to hide it.
-  bluesky: '',
+  bluesky: 'https://bsky.app/profile/bitan0n.bsky.social',
   // Cloudflare Web Analytics site token (dashboard > Analytics & Logs > Web
   // Analytics, site bitanon.dev, manual JS snippet). Cookie-free, so no
   // consent banner. Rendered by src/components/Analytics.astro on every page
