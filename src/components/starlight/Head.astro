@@ -1,7 +1,8 @@
 ---
 // Starlight's default <head>, plus the self-hosted fonts: @font-face rules,
 // metric-matched fallbacks and preload links (see `fonts` in astro.config.mjs),
-// the analytics beacon and the blog's RSS feed link.
+// the analytics beacon, the blog's RSS feed link and the rel="me" link that
+// verifies the Mastodon profile.
 import Default from '@astrojs/starlight/components/Head.astro';
 import { Font } from 'astro:assets';
 import Analytics from '../Analytics.astro';
@@ -12,4 +13,5 @@ import { site, url } from '../../lib/data';
 <Font cssVariable="--font-jetbrains-mono" preload />
 <Default><slot /></Default>
 <link rel="alternate" type="application/rss+xml" title={`${site.title} blog`} href={url('blog/rss.xml')} />
+{site.mastodon && <link rel="me" href={site.mastodon} />}
 <Analytics />
