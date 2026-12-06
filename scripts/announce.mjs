@@ -18,7 +18,8 @@
 //   node scripts/announce.mjs --state state/posted.json [--dry-run]
 //     [--feed https://bitanon.dev/blog/rss.xml | --feed ./rss.xml]
 //     [--max-age-days 7]
-// --dry-run prints what would be posted and writes nothing. It works without
+// --dry-run logs in with any credentials that are set (and fails if they are
+// rejected), prints what would be posted and writes nothing. It works without
 // credentials, treating every platform as enabled, and when there is nothing
 // new it previews the newest post so the format can be checked.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -122,26 +123,32 @@ async function ogImage(link) {
   }
 }
 
+const blueskyXrpc = async (method, body, { token, type = 'application/json' } = {}) => {
+  const service = env.BLUESKY_SERVICE || 'https://bsky.social';
+  const res = await fetch(`${service}/xrpc/${method}`, {
+    method: 'POST',
+    headers: { 'content-type': type, ...(token && { authorization: `Bearer ${token}` }) },
+    body: type === 'application/json' ? JSON.stringify(body) : body,
+  });
+  if (!res.ok) throw new Error(`Bluesky ${method}: ${res.status} ${await res.text()}`);
+  return res.json();
+};
+
+const blueskyLogin = () =>
+  blueskyXrpc('com.atproto.server.createSession', {
+    identifier: env.BLUESKY_HANDLE,
+    password: env.BLUESKY_APP_PASSWORD,
+  });
+
 const bluesky = {
   name: 'Bluesky',
   enabled: () => Boolean(env.BLUESKY_HANDLE && env.BLUESKY_APP_PASSWORD),
   // 300 graphemes; links are counted in full.
   compose: (item) => compose(item, { limit: 300, measure: graphemes }),
+  /** Logs in; returns the account handle. */
+  check: async () => (await blueskyLogin()).handle,
   async post(item, { text, tags }) {
-    const service = env.BLUESKY_SERVICE || 'https://bsky.social';
-    const xrpc = async (method, body, { token, type = 'application/json' } = {}) => {
-      const res = await fetch(`${service}/xrpc/${method}`, {
-        method: 'POST',
-        headers: { 'content-type': type, ...(token && { authorization: `Bearer ${token}` }) },
-        body: type === 'application/json' ? JSON.stringify(body) : body,
-      });
-      if (!res.ok) throw new Error(`Bluesky ${method}: ${res.status} ${await res.text()}`);
-      return res.json();
-    };
-    const session = await xrpc('com.atproto.server.createSession', {
-      identifier: env.BLUESKY_HANDLE,
-      password: env.BLUESKY_APP_PASSWORD,
-    });
+    const session = await blueskyLogin();
     const token = session.accessJwt;
 
     // Links and hashtags are plain text on Bluesky until marked as facets,
@@ -164,7 +171,7 @@ const bluesky = {
     if (image) {
       const res = await fetch(image);
       if (res.ok) {
-        const blob = await xrpc('com.atproto.repo.uploadBlob', await res.arrayBuffer(), {
+        const blob = await blueskyXrpc('com.atproto.repo.uploadBlob', await res.arrayBuffer(), {
           token,
           type: res.headers.get('content-type') || 'image/png',
         });
@@ -172,7 +179,7 @@ const bluesky = {
       }
     }
 
-    const record = await xrpc(
+    const record = await blueskyXrpc(
       'com.atproto.repo.createRecord',
       {
         repo: session.did,
@@ -198,6 +205,14 @@ const mastodon = {
   enabled: () => Boolean(env.MASTODON_URL && env.MASTODON_TOKEN),
   // 500 characters; every link counts as 23.
   compose: (item) => compose(item, { limit: 500, measure: (s) => [...s.replace(/https?:\/\/\S+/g, 'x'.repeat(23))].length }),
+  /** Checks the token; returns the app's name. */
+  async check() {
+    const res = await fetch(new URL('/api/v1/apps/verify_credentials', env.MASTODON_URL), {
+      headers: { authorization: `Bearer ${env.MASTODON_TOKEN}` },
+    });
+    if (!res.ok) throw new Error(`Mastodon: ${res.status} ${await res.text()}`);
+    return `app "${(await res.json()).name}" on ${new URL(env.MASTODON_URL).host}`;
+  },
   async post(item, { text }) {
     const res = await fetch(new URL('/api/v1/statuses', env.MASTODON_URL), {
       method: 'POST',
@@ -237,6 +252,18 @@ for (const [id, platform] of Object.entries(PLATFORMS)) {
   if (!platform.enabled() && !dryRun) {
     console.log(`\n${platform.name}: skipped (credentials not set)`);
     continue;
+  }
+  // A dry run still logs in, to prove the credentials work.
+  if (dryRun) {
+    if (!platform.enabled()) console.log(`\n${platform.name}: credentials not set (a real run skips it)`);
+    else {
+      try {
+        console.log(`\n${platform.name}: credentials OK (${await platform.check()})`);
+      } catch (e) {
+        failed = true;
+        console.error(`\n${platform.name}: credentials REJECTED: ${e.message}`);
+      }
+    }
   }
   const done = (item) => Boolean(state.posts[item.link]?.[id]);
   const mark = (item, value) => ((state.posts[item.link] ??= {})[id] = value);
