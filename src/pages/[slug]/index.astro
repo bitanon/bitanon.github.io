@@ -153,7 +153,7 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
             <a href={url(`${p.slug}/guide/`)} class="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-fg hover:underline">More recipes in the guide <span aria-hidden="true">→</span></a>
           </div>
           <div class="overflow-hidden rounded-2xl border border-line-10 bg-surface text-[0.82rem] shadow-xl shadow-shade/40">
-            <div class="border-b border-line-6 px-4 py-2.5 font-mono text-xs text-subtle">{p.quickstartLang === 'dart' ? 'main.dart' : 'example'}</div>
+            <div class="border-b border-line-6 px-4 py-2.5 font-mono text-xs text-subtle">{p.quickstartFile ?? (p.quickstartLang === 'dart' ? 'main.dart' : 'example')}</div>
             <Code code={p.quickstart} lang={p.quickstartLang as any} themes={{ light: 'github-light-default', dark: 'github-dark-default' }} defaultColor={false} class="!m-0 !bg-transparent p-5 leading-relaxed" />
           </div>
         </section>

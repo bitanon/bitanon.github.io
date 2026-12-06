@@ -731,15 +731,22 @@ async function syncProject(project) {
   const qsLangs = [...(project.languages || ['Dart']).map((l) => l.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), '[\\w+#-]+'];
   let quickstart = null;
   let quickstartLang = null;
+  let quickstartFile = null;
   for (const lang of qsLangs) {
     const m = qsBody && new RegExp('```(' + lang + ')\\s*\\n([\\s\\S]*?)\\n```').exec(qsBody);
     if (m) {
       quickstart = m[2];
       quickstartLang = m[1];
+      // "Save this as `benchmark/foo.dart`": the last file name in the text
+      // just before the block names the file.
+      const before = qsBody.slice(0, m.index).trim().split(/\n\s*\n/).pop() ?? '';
+      quickstartFile = [...before.matchAll(/`([\w./-]+\.[a-z]+)`/gi)].pop()?.[1] ?? null;
       break;
     }
   }
-  const supported = findSection(sections, 'supported', 'features', 'algorithms');
+  const supported =
+    (project.capabilitiesSection && findSection(sections, norm(project.capabilitiesSection))) ||
+    findSection(sections, 'supported', 'features', 'algorithms');
 
   return {
     ...project,
@@ -789,6 +796,7 @@ async function syncProject(project) {
     highlights,
     quickstart,
     quickstartLang,
+    quickstartFile,
     capabilitiesHtml: supported ? renderHtml(rewriteLinks(supported.body, overviewCtx)) : '',
     capabilitiesTitle: supported?.title.replace(/^[^\p{L}]+/u, '') || 'Capabilities',
     latestChanges: changes[0] ? { version: changes[0].version, html: renderHtml(rewriteLinks(changes[0].body, ctx)) } : null,
