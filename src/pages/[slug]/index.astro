@@ -127,6 +127,18 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
   </section>
 
   <div class="mx-auto max-w-6xl px-4 sm:px-6">
+    <!-- Demo: the screenshot or GIF at the top of the README, if it has one -->
+    {
+      p.demo && (
+        <figure class="pt-16">
+          <div class="overflow-hidden rounded-2xl border border-line-10 bg-surface shadow-xl shadow-shade/40">
+            <img src={p.demo.src} alt={p.demo.alt} width={p.demo.width ?? undefined} height={p.demo.height ?? undefined} decoding="async" class="block h-auto w-full" />
+          </div>
+          {p.demo.caption && <figcaption class="mt-3 text-center text-sm text-subtle">{p.demo.caption}</figcaption>}
+        </figure>
+      )
+    }
+
     <!-- Highlights -->
     {
       p.highlights.length > 0 && (
