@@ -21,6 +21,7 @@ import {
   type Project,
 } from '../../lib/data';
 import { projectGraph } from '../../lib/schema';
+import { toolUrl, tools } from '../../lib/toolbox';
 
 export function getStaticPaths() {
   return projects.map((project) => ({ params: { slug: project.slug }, props: { project } }));
@@ -47,6 +48,9 @@ const docs = [
   ...(p.hasChangelog ? [{ title: 'Changelog', body: 'Every release and what changed.', href: url(`${p.slug}/changelog/`) }] : []),
   ...(api ? [{ title: 'API reference', body: 'Generated reference for every public symbol.', href: api.href, external: api.external }] : []),
 ];
+// Toolbox tools built on this project, so readers can try it before installing.
+const TOOLS_SHOWN = 6;
+const projectTools = tools.filter((t) => t.library === p.slug);
 const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmarks.wins / p.benchmarks.headToHead) * 100) : null;
 ---
 
@@ -192,16 +196,6 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
       )
     }
 
-    <!-- Capabilities -->
-    {
-      p.capabilitiesHtml && (
-        <section class="pt-24">
-          <h2 class="text-2xl font-semibold tracking-tight text-fg">{p.capabilitiesTitle}</h2>
-          <div class="prose-site card mt-6 px-6 py-2 sm:px-8" set:html={p.capabilitiesHtml} />
-        </section>
-      )
-    }
-
     <!-- What's new + docs -->
     <section class="grid grid-cols-1 gap-6 pt-24 lg:grid-cols-2">
       {
@@ -237,6 +231,49 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
         </ul>
       </div>
     </section>
+
+    <!-- Try it in the Toolbox -->
+    {
+      projectTools.length > 0 && (
+        <section class="pt-24">
+          <div class="flex flex-wrap items-end justify-between gap-6">
+            <div class="max-w-2xl">
+              <h2 class="text-2xl font-semibold tracking-tight text-fg">Try it in the Toolbox</h2>
+              <p class="mt-4 leading-relaxed text-muted">
+                {projectTools.length === 1 ? 'One Toolbox tool runs' : `${projectTools.length} Toolbox tools run`} on {p.name} in your browser. Nothing you type is uploaded, and each tool shows the Dart code that does the same.
+              </p>
+            </div>
+            <a href={url('toolbox/')} class="inline-flex items-center gap-1.5 text-sm font-medium text-fg hover:underline">
+              {projectTools.length > TOOLS_SHOWN ? `See all ${projectTools.length} in the Toolbox` : 'Open the Toolbox'} <span aria-hidden="true">→</span>
+            </a>
+          </div>
+          <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {projectTools.slice(0, TOOLS_SHOWN).map((t) => (
+              <li>
+                <a href={toolUrl(t)} class="card group flex h-full flex-col gap-1.5 p-5 transition hover:-translate-y-0.5 hover:border-line-15">
+                  <span class="flex items-center justify-between gap-3">
+                    <span class="font-medium text-fg">{t.name}</span>
+                    <span class="text-xs text-subtle">{t.category}</span>
+                  </span>
+                  <span class="line-clamp-2 text-sm leading-relaxed text-muted">{t.summary}</span>
+                  <span class="mt-auto self-end pt-1 text-faint transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true">→</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <!-- Capabilities -->
+    {
+      p.capabilitiesHtml && (
+        <section class="pt-24">
+          <h2 class="text-2xl font-semibold tracking-tight text-fg">{p.capabilitiesTitle}</h2>
+          <div class="prose-site card mt-6 px-6 py-2 sm:px-8" set:html={p.capabilitiesHtml} />
+        </section>
+      )
+    }
 
     <!-- Family -->
     {
