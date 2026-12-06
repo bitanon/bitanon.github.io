@@ -247,6 +247,16 @@
       "mastodon": {
         "seeded": "2026-12-06T06:41:26.409Z"
       }
+    },
+    "https://bitanon.dev/blog/convertlib-4-0-0/": {
+      "bluesky": {
+        "url": "https://bsky.app/profile/bitan0n.bsky.social/post/3n3ybrskfnr2l",
+        "at": "2026-12-06T07:19:54.595Z"
+      },
+      "mastodon": {
+        "url": "https://mastodon.social/@bitan0n/117738149965111612",
+        "at": "2026-12-06T07:19:55.098Z"
+      }
     }
   }
 }
