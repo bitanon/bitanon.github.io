@@ -31,14 +31,22 @@ const api = apiReference(p);
 const stats = projectStats(p);
 const deps = dependsOn(p);
 const dependents = usedBy(p);
+function guidesSummary(p: Project) {
+  const groups = [...new Set(p.guides.map((g) => g.group).filter((g): g is string => !!g))];
+  const count = `${p.guides.length} ${p.guides.length === 1 ? 'guide' : 'guides'}`;
+  return groups.length ? `${count}: ${listFmt(groups)}.` : `${count}, with what each one covers.`;
+}
+const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction' }).format(xs);
 const docs = [
   { title: 'Guide', body: 'Install, quickstart, usage and recipes.', href: url(`${p.slug}/guide/`) },
-  ...p.guides.map((g) => ({ title: g.title, body: 'Guide from the repository docs.', href: url(`${p.slug}/${g.href}`) })),
+  // With a guide index, one card leads to it instead of a card per guide.
+  ...(p.guidesIndex
+    ? [{ title: 'All guides', body: guidesSummary(p), href: url(`${p.slug}/${p.guidesIndex.href}`) }]
+    : p.guides.map((g) => ({ title: g.title, body: g.description || 'Guide from the repository docs.', href: url(`${p.slug}/${g.href}`) }))),
   ...(hasBenchmarks(p) ? [{ title: 'Benchmarks', body: 'Interactive head-to-head comparison with the alternatives.', href: url(`${p.slug}/benchmarks/`) }] : []),
   ...(p.hasChangelog ? [{ title: 'Changelog', body: 'Every release and what changed.', href: url(`${p.slug}/changelog/`) }] : []),
   ...(api ? [{ title: 'API reference', body: 'Generated reference for every public symbol.', href: api.href, external: api.external }] : []),
 ];
-const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction' }).format(xs);
 const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmarks.wins / p.benchmarks.headToHead) * 100) : null;
 ---
 

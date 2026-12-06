@@ -19,13 +19,39 @@ export const onRequest = defineRouteMiddleware((context) => {
   if (!project) return;
   const group = route.sidebar.find((e) => e.type === 'group' && e.label === project.name);
   if (!group || group.type !== 'group') return;
-  route.sidebar = group.entries;
+  route.sidebar = groupGuides(group.entries, project);
   if (route.pagination.prev || route.pagination.next) {
-    const all = links(group.entries);
+    const all = links(route.sidebar);
     const i = all.findIndex((l) => l.isCurrent);
     route.pagination = { prev: i > 0 ? all[i - 1] : undefined, next: i >= 0 ? all[i + 1] : undefined };
   }
 });
+
+// Guides that the project's guide index puts in a group (e.g. "Beginner") are
+// shown under that group's label, in the index's order, where the first of them
+// sits. Pages without a group stay where they are.
+function groupGuides(entries: Entry[], project: (typeof projects)[number]): Entry[] {
+  const groupOf = new Map<string, string>();
+  for (const g of project.guides) if (g.group) groupOf.set(url(`${project.slug}/${g.href}`), g.group);
+  if (!groupOf.size) return entries;
+  const out: Entry[] = [];
+  const groups = new Map<string, Extract<Entry, { type: 'group' }>>();
+  for (const e of entries) {
+    const label = e.type === 'link' ? groupOf.get(e.href) : undefined;
+    if (!label) {
+      out.push(e);
+      continue;
+    }
+    let g = groups.get(label);
+    if (!g) {
+      g = { type: 'group', label, entries: [], collapsed: false, badge: undefined };
+      groups.set(label, g);
+      out.push(g);
+    }
+    g.entries.push(e);
+  }
+  return out;
+}
 
 // Social preview card for docs pages (rendered by src/pages/og/[...key].png.ts).
 // Starlight already emits og:title/description and a summary_large_image

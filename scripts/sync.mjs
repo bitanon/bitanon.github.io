@@ -104,6 +104,93 @@ function checkout(project) {
 /** The repo folder whose Markdown files become extra guide pages. */
 const docsDirOf = (project) => project.docsDir || 'docs';
 
+/** A README.md or index.md at the top of the docs folder indexes the guides. */
+const isGuideIndex = (rel) => /^(readme|index)\.mdx?$/i.test(rel);
+
+/** Markdown inline text as plain text: links, code ticks and emphasis removed. */
+const plainText = (s) =>
+  s
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[`*_]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** The first prose paragraph of a page, as plain text (for descriptions). */
+function firstParagraph(md) {
+  for (const block of md.split(/\n\s*\n/)) {
+    const b = block.trim();
+    if (b && !/^(#|```|~~~|\||<|>|[-*+] |\d+\. |!\[)/.test(b)) return plainText(b);
+  }
+  return null;
+}
+
+/**
+ * Reads a guide index (docs/README.md) written for GitHub: every link to a
+ * Markdown page in it, in order, with
+ * - group: the first column of its table row (e.g. "Beginner"), else the
+ *   nearest heading above it, else null;
+ * - description: the last column of its table row, or the text after the link
+ *   in a list item, else null.
+ */
+function parseGuideIndex(md) {
+  const entries = [];
+  const seen = new Set();
+  const linkRe = /\[([^\]]+)\]\(\s*<?(?:\.\/)?([^)\s>#]+\.mdx?)(?:#[^)\s>]*)?>?\s*\)/gi;
+  let heading = null;
+  let fence = false;
+  for (const line of md.split('\n')) {
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
+    if (fence) continue;
+    const h = /^#{2,4} (.+?)\s*#*\s*$/.exec(line);
+    if (h) {
+      heading = plainText(h[1]).replace(/^[^\p{L}\p{N}]+/u, '');
+      continue;
+    }
+    const add = (file, group, description) => {
+      if (/^(\.\.\/|\/)/.test(file) || isGuideIndex(file) || seen.has(file.toLowerCase())) return;
+      seen.add(file.toLowerCase());
+      entries.push({ file, group: group || null, description: description || null });
+    };
+    if (/^\s*\|/.test(line)) {
+      const cells = line.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      const at = cells.findIndex((c) => new RegExp(linkRe.source, 'i').test(c));
+      if (at < 0) continue;
+      for (const m of cells[at].matchAll(linkRe)) {
+        add(m[2], at > 0 ? plainText(cells[0]) : heading, at < cells.length - 1 ? plainText(cells[cells.length - 1]) : null);
+      }
+      continue;
+    }
+    const item = /^\s*(?:[-*+]|\d+\.)\s+(.*)$/.exec(line);
+    for (const m of line.matchAll(linkRe)) {
+      const after = item ? plainText(line.slice(m.index + m[0].length)).replace(/^[\s:—–-]+/, '') : '';
+      add(m[2], item ? heading : null, after || null);
+    }
+  }
+  return entries;
+}
+
+/**
+ * Drops a closing navigation line such as
+ * "[All guides](README.md) · Next: [Running benchmarks](running-benchmarks.md)".
+ * On GitHub it is the only way between guides; on the site the sidebar and the
+ * previous/next links at the foot of every page already do that job.
+ */
+function stripGuideNav(md) {
+  const blocks = md.trimEnd().split(/\n\s*\n/);
+  const last = blocks.at(-1) ?? '';
+  const links = [...last.matchAll(/\[[^\]]+\]\(\s*<?(?!https?:|#)[^)\s>]+\.mdx?(?:#[^)\s>]*)?>?\s*\)/gi)];
+  const rest = last.replace(/\[[^\]]+\]\([^)]*\)/g, '').replace(/\b(next|previous|prev|back|up)\b\s*:?/gi, '');
+  if (links.length && /^[\s·•|,–—-]*$/.test(rest)) md = blocks.slice(0, -1).join('\n\n') + '\n';
+  // A closing "Where to go next" section that only lists other guides.
+  const next = /\n## [^\n]*\b(next|read next|see also)\b[^\n]*\n([\s\S]*)$/i.exec(md);
+  if (next) {
+    const items = next[2].trim().split(/\n(?=[-*+] )/);
+    const onlyGuides = items.every((it) => /^[-*+] \[[^\]]+\]\(\s*<?(?!https?:|#)[^)\s>]+\.mdx?(?:#[^)\s>]*)?>?\s*\)/i.test(it));
+    if (onlyGuides) md = md.slice(0, next.index) + '\n';
+  }
+  return md;
+}
+
 const readIf = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null);
 
 // --------------------------------------------------------------- markdown --
@@ -176,7 +263,7 @@ function cleanPreamble(md) {
  * - #anchors that moved to another page (e.g. #benchmarks) -> that page
  */
 function rewriteLinks(md, ctx) {
-  const { repo, branch, movedAnchors = {}, fromDir = '', docsDir = 'docs' } = ctx;
+  const { repo, branch, movedAnchors = {}, fromDir = '', docsDir = 'docs', base = '../' } = ctx;
   const fix = (url, isImage) => {
     if (!url || /^(https?:|mailto:|data:|\/\/)/i.test(url)) return url;
     if (url.startsWith('#')) {
@@ -186,8 +273,9 @@ function rewriteLinks(md, ctx) {
     const [p, hash = ''] = url.split('#');
     const resolved = path.posix.normalize(path.posix.join(fromDir, p)).replace(/^\.\//, '');
     if (resolved.startsWith(`${docsDir}/`) && /\.mdx?$/i.test(resolved)) {
-      const slug = resolved.slice(docsDir.length + 1).replace(/\.mdx?$/i, '').toLowerCase();
-      return `../${slug}/${hash ? `#${hash}` : ''}`;
+      const rel = resolved.slice(docsDir.length + 1);
+      const slug = isGuideIndex(rel) ? 'guides' : rel.replace(/\.mdx?$/i, '').toLowerCase();
+      return `${base}${slug}/${hash ? `#${hash}` : ''}`;
     }
     if (isImage) return `https://raw.githubusercontent.com/${repo}/${branch}/${resolved}`;
     return `https://github.com/${repo}/blob/${branch}/${resolved}${hash ? `#${hash}` : ''}`;
@@ -512,7 +600,12 @@ async function syncProject(project) {
 
   // Guide = README without the header, benchmarks and license.
   const intro = cleanPreamble(preamble);
-  const guideSections = sections.filter((s) => !/^(benchmarks?|license)\b/.test(s.key));
+  // The guide index is in the sidebar (and at /<slug>/guides/), so a README
+  // section that only lists the guides is left out when they are synced.
+  const hasGuidePages = fs.existsSync(path.join(dir, docsRel));
+  const guideSections = sections.filter(
+    (s) => !/^(benchmarks?|license)\b/.test(s.key) && !(hasGuidePages && /^(guides|documentation|docs)$/.test(s.key)),
+  );
   const guideMd = [intro, ...guideSections.map((s) => `## ${s.title}\n\n${s.body}`)].join('\n\n');
   fs.writeFileSync(
     path.join(outDir, 'guide.md'),
@@ -537,18 +630,35 @@ async function syncProject(project) {
   }
 
   // Extra guides from the project's docs folder (docs/ unless it sets docsDir).
+  // A README.md or index.md there is the guide index: it becomes /<slug>/guides/
+  // and sets the order, sidebar groups and blurbs of the other pages.
   const docsDir = path.join(dir, docsRel);
   const guides = [];
+  let guidesIndex = null;
   if (fs.existsSync(docsDir)) {
     const walk = (d) =>
       fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
         e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)],
       );
+    const files = walk(docsDir)
+      .map((file) => path.relative(docsDir, file).split(path.sep).join('/'))
+      .filter((rel) => /\.mdx?$/i.test(rel))
+      .sort();
+    const indexRel = files.find((rel) => isGuideIndex(rel));
+    const listed = indexRel ? parseGuideIndex(fs.readFileSync(path.join(docsDir, indexRel), 'utf8')) : [];
+    const entryOf = (rel) => listed.find((e) => e.file.toLowerCase() === rel.toLowerCase());
+    const position = (rel) => {
+      const i = listed.findIndex((e) => e.file.toLowerCase() === rel.toLowerCase());
+      return i < 0 ? listed.length : i;
+    };
+    // Index first, then the order the index lists them in, then the rest by name.
+    const ordered = files
+      .filter((rel) => rel !== indexRel)
+      .sort((a, b) => position(a) - position(b) || a.localeCompare(b));
+    if (indexRel) ordered.unshift(indexRel);
     let order = 10;
-    for (const file of walk(docsDir).sort()) {
-      const rel = path.relative(docsDir, file).split(path.sep).join('/');
-      if (!/\.mdx?$/i.test(rel)) continue;
-      let src = fs.readFileSync(file, 'utf8');
+    for (const rel of ordered) {
+      let src = fs.readFileSync(path.join(docsDir, rel), 'utf8');
       let fm = {};
       const fmMatch = /^---\n([\s\S]*?)\n---\n?/.exec(src);
       if (fmMatch) {
@@ -561,19 +671,25 @@ async function syncProject(project) {
       const h1 = /^# (.+)$/m.exec(src);
       const title = fm.title || (h1 ? h1[1] : rel.replace(/\.mdx?$/i, '').replace(/[-_]/g, ' '));
       if (h1 && !fm.title) src = src.replace(h1[0], '');
-      const outRel = rel.toLowerCase().replace(/\.mdx$/i, '.md');
+      src = stripGuideNav(src);
+      const isIndex = rel === indexRel;
+      const entry = entryOf(rel);
+      const description = fm.description || entry?.description || firstParagraph(src);
+      const outRel = isIndex ? 'guides.md' : rel.toLowerCase().replace(/\.mdx$/i, '.md');
       const outFile = path.join(outDir, outRel);
       fs.mkdirSync(path.dirname(outFile), { recursive: true });
       fs.writeFileSync(
         outFile,
         frontmatter({
           title,
-          description: fm.description,
+          description,
           editUrl: `${editBase}/${docsRel}/${rel}`,
-          sidebar: { order: Number(fm.order || fm.sidebar_position) || order++ },
+          sidebar: isIndex ? { label: 'All guides', order: 2 } : { order: Number(fm.order || fm.sidebar_position) || order++ },
         }) + rewriteLinks(src, { ...ctx, fromDir: path.posix.dirname(`${docsRel}/${rel}`) }),
       );
-      guides.push({ title, href: outRel.replace(/\.md$/, '/') });
+      const href = outRel.replace(/\.md$/, '/');
+      if (isIndex) guidesIndex = { title, href };
+      else guides.push({ title, href, group: entry?.group ?? null, description: description ?? null });
     }
   }
 
@@ -582,7 +698,7 @@ async function syncProject(project) {
   const overviewAnchors = {};
   for (const m of readme.matchAll(/^#{2,4} (.+)$/gm)) overviewAnchors[slugify(m[1])] = 'guide/';
   for (const k of Object.keys(benchAnchors)) overviewAnchors[k] = 'benchmarks/';
-  const overviewCtx = { ...ctx, movedAnchors: overviewAnchors };
+  const overviewCtx = { ...ctx, movedAnchors: overviewAnchors, base: './' };
 
   const changes = parseChangelog(changelog);
 
@@ -596,7 +712,7 @@ async function syncProject(project) {
   for (const c of changes) {
     const date = published.get(c.version);
     if (!/^\d/.test(c.version) || !date || date < (site.blog?.releasesSince ?? '')) continue;
-    const body = rewriteLinks(c.body, ctx);
+    const body = rewriteLinks(c.body, { ...ctx, base: `/${project.slug}/` });
     releases.push({
       slug: `${project.slug}-${c.version.replace(/[^\w]+/g, '-')}`,
       project: project.slug,
@@ -703,6 +819,7 @@ async function syncProject(project) {
         }
       : null,
     guides,
+    guidesIndex,
     hasBenchmarks: !!benchmark,
     hasChangelog: !!changelog,
   };
