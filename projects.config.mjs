@@ -136,6 +136,10 @@ export const site = {
   // Every CHANGELOG release published on or after this date gets a post on
   // /blog/ (see scripts/sync.mjs). Hand-written posts live in src/content/blog/.
   blog: { releasesSince: '2026-01-01' },
+  // Hashtags (without `#`) that new posts get on Bluesky and Mastodon
+  // (scripts/announce.mjs), by the post's project language. A language not
+  // listed gets its own name in lowercase.
+  announce: { hashtags: { Dart: ['dart', 'flutterdev'] } },
   founder: { name: 'Sudipto Chandra', url: 'https://dipu.bitanon.dev' },
   // GitHub Sponsors profile that funds Bitanon's work (the org has no
   // Sponsors profile of its own). Linked from the header, footer and project

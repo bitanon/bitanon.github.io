@@ -81,6 +81,26 @@ The homepage builds its filters (type, language, topic) from whatever values
 appear in the registry, and only shows a filter group once it has two or more
 values. Related projects can share a `collection` to get a featured band.
 
+## Announcing new posts
+
+`.github/workflows/announce.yml` posts every new blog entry (release notes and
+articles) from the live feed to Bluesky and Mastodon, after each deploy and
+every 6 hours (`scripts/announce.mjs`). A platform runs only when its repo
+secrets are set:
+
+| Platform | Secrets |
+| --- | --- |
+| Bluesky | `BLUESKY_HANDLE`, `BLUESKY_APP_PASSWORD` (an app password, not the account password) |
+| Mastodon | `MASTODON_URL` (the instance, e.g. `https://fosstodon.org`), `MASTODON_TOKEN` (an access token with `write:statuses`) |
+
+What has been posted is recorded in `posted.json` on the `announce-state`
+branch, so nothing goes out twice. The first run on a platform posts nothing:
+it marks every post already in the feed as announced. Posts older than 7 days
+are never announced. Run the workflow by hand (Actions > Announce new posts >
+Run workflow) with **dry run** ticked to see what would be posted; locally:
+`node scripts/announce.mjs --dry-run --state /tmp/posted.json`. Hashtags come
+from `site.announce.hashtags` in `projects.config.mjs`.
+
 ## Development
 
 ```sh
