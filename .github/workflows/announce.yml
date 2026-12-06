@@ -1,0 +1,70 @@
+name: Announce new posts
+
+# Posts new blog entries (release notes and articles) from the live RSS feed
+# to Bluesky and Mastodon (scripts/announce.mjs). Each platform runs only when
+# its secrets are set. What has been posted is kept in posted.json on the
+# `announce-state` branch, so nothing is posted twice.
+on:
+  # After every deploy, so posts link to pages that are already live.
+  workflow_run:
+    workflows: [Build and deploy]
+    types: [completed]
+  # Fallback in case a run after a deploy failed or the CDN was still stale.
+  schedule:
+    - cron: '47 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only print what would be posted
+        type: boolean
+        default: true
+
+permissions:
+  contents: write # push posted.json to the announce-state branch
+
+concurrency:
+  group: announce
+  cancel-in-progress: false
+
+env:
+  STATE_BRANCH: announce-state
+
+jobs:
+  announce:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Load what has been posted
+        run: |
+          if git fetch --depth=1 origin "$STATE_BRANCH"; then
+            git worktree add state FETCH_HEAD
+          else
+            git worktree add --orphan -b "$STATE_BRANCH" state
+          fi
+
+      - name: Announce
+        run: node scripts/announce.mjs --state state/posted.json ${{ inputs.dry_run && '--dry-run' || '' }}
+        env:
+          BLUESKY_HANDLE: ${{ secrets.BLUESKY_HANDLE }}
+          BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
+          MASTODON_URL: ${{ secrets.MASTODON_URL }}
+          MASTODON_TOKEN: ${{ secrets.MASTODON_TOKEN }}
+
+      # Runs even if a post failed, to keep the record of those that went out.
+      - name: Save what has been posted
+        if: ${{ always() && !inputs.dry_run }}
+        working-directory: state
+        run: |
+          [ -f posted.json ] || exit 0
+          git add posted.json
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -q -m 'Record announced posts'
+          git push origin "HEAD:refs/heads/$STATE_BRANCH"
