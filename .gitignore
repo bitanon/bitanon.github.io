@@ -9,6 +9,7 @@ dist/
 # Generated at build time by scripts/sync.mjs
 src/content/docs/*/
 src/data/generated/
+public/marks/
 
 # Written by the deploy workflow (scripts/fingerprint.mjs)
 public/sync-state.json

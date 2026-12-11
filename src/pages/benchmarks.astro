@@ -36,7 +36,7 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
             <a href={url(`${p.slug}/benchmarks/`)} class="card group relative flex flex-col overflow-hidden p-5 transition hover:-translate-y-0.5 hover:border-line-15">
               <div class="pointer-events-none absolute -top-16 -right-16 size-40 rounded-full opacity-20 blur-3xl" style={`background:${p.accent}`} />
               <div class="flex items-center gap-3">
-                <ProjectMark glyph={p.glyph} accent={p.accent} size="sm" />
+                <ProjectMark glyph={p.glyph} icon={p.icon} accent={p.accent} size="sm" />
                 <span class="font-semibold text-fg">{p.name}</span>
                 <span class="ml-auto text-xs text-subtle">{s.compared} compared</span>
               </div>

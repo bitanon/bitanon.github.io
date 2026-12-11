@@ -1,0 +1,80 @@
+---
+// Draws the Mermaid charts that scripts/sync.mjs leaves in docs pages, in the
+// site's colors. The library loads only on pages that have one, and the
+// charts are drawn again when the theme changes.
+---
+
+<script>
+  type Theme = 'dark' | 'light';
+
+  // The site's surface, text and hairline colors (src/styles/site.css).
+  const palettes = {
+    dark: { surface: '#10131c', page: '#07080c', text: '#e4e4e7', muted: '#a1a1aa', line: '#3f3f46' },
+    light: { surface: '#f4f4f6', page: '#ffffff', text: '#27272a', muted: '#52525b', line: '#d4d4d8' },
+  };
+
+  const currentTheme = (): Theme => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+
+  async function drawCharts() {
+    const charts = [...document.querySelectorAll<HTMLElement>('pre.mermaid')];
+    if (charts.length === 0) return;
+    const sources = charts.map((chart) => chart.textContent ?? '');
+    const { default: mermaid } = await import('mermaid');
+
+    const draw = async (theme: Theme) => {
+      const c = palettes[theme];
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: 'strict',
+        // Numbered ids: ids from the clock repeat when two charts are drawn
+        // in the same millisecond, and the second lands in the first.
+        deterministicIds: true,
+        theme: 'base',
+        themeVariables: {
+          darkMode: theme === 'dark',
+          fontFamily: getComputedStyle(document.body).fontFamily,
+          fontSize: '14px',
+          background: c.page,
+          primaryColor: c.surface,
+          primaryTextColor: c.text,
+          primaryBorderColor: c.line,
+          secondaryColor: c.surface,
+          tertiaryColor: c.page,
+          lineColor: c.muted,
+          textColor: c.text,
+          edgeLabelBackground: c.page,
+          noteBkgColor: c.surface,
+          noteTextColor: c.text,
+          noteBorderColor: c.line,
+        },
+        // Wide charts keep their size and scroll sideways instead of
+        // shrinking until their text can't be read.
+        flowchart: { useMaxWidth: false },
+        sequence: { useMaxWidth: false },
+        state: { useMaxWidth: false },
+      });
+      charts.forEach((chart, i) => {
+        chart.removeAttribute('data-processed');
+        chart.textContent = sources[i];
+      });
+      await mermaid.run({ nodes: charts });
+    };
+
+    // One draw at a time, and only when the theme really changed: Starlight
+    // sets the theme while the page loads.
+    let drawn: Theme | null = null;
+    let queue = Promise.resolve();
+    const update = () => {
+      queue = queue.then(async () => {
+        const theme = currentTheme();
+        if (theme === drawn) return;
+        drawn = theme;
+        await draw(theme);
+      });
+    };
+    update();
+    new MutationObserver(update).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  }
+
+  void drawCharts();
+</script>

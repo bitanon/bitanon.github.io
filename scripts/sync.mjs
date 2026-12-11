@@ -21,6 +21,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
+import sharp from 'sharp';
 import { collections, projects, site } from '../projects.config.mjs';
 import { linkRfcsInMarkdown, markedRfc } from '../src/lib/rfc.mjs';
 
@@ -94,11 +95,31 @@ function checkout(project) {
   fs.mkdirSync(cacheDir, { recursive: true });
   const url = `https://github.com/${project.repo}.git`;
   git(['clone', '--depth=1', '--filter=blob:none', '--sparse', url, dir], root);
-  git(['sparse-checkout', 'set', '--no-cone', '/*.md', '/pubspec.yaml', `/${docsDirOf(project)}/`], dir);
+  const sparse = ['/*.md', '/pubspec.yaml', `/${docsDirOf(project)}/`];
+  if (project.icon) sparse.push(`/${project.icon}`);
+  git(['sparse-checkout', 'set', '--no-cone', ...sparse], dir);
   const branch = git(['rev-parse', '--abbrev-ref', 'HEAD'], dir);
   const sha = git(['rev-parse', 'HEAD'], dir);
   log(`${project.slug}: cloned ${project.repo}@${branch} (${sha.slice(0, 7)})`);
   return { dir, branch, sha };
+}
+
+/**
+ * Scales a project's icon from its checkout to a 256 px PNG in public/marks/,
+ * where the site serves it as the project mark. Returns its site path, or null
+ * without one.
+ */
+async function copyIcon(project, dir) {
+  if (!project.icon) return null;
+  const from = path.join(dir, project.icon);
+  if (!fs.existsSync(from)) {
+    warn(`${project.slug}: no icon at ${project.icon}, using the glyph`);
+    return null;
+  }
+  const marks = path.join(root, 'public', 'marks');
+  fs.mkdirSync(marks, { recursive: true });
+  await sharp(from).resize(256, 256, { fit: 'cover' }).png().toFile(path.join(marks, `${project.slug}.png`));
+  return `marks/${project.slug}.png`;
 }
 
 /** The repo folder whose Markdown files become extra guide pages. */
@@ -333,6 +354,16 @@ function rewriteLinks(md, ctx) {
     .replace(/^(\s*\[[^\]]+\]:\s*)(\S+)/gm, (m, pre, url) => `${pre}${fix(url, false)}`)
     .replace(/\b(href|src)=(["'])([^"']+)\2/g, (m, attr, q, url) => `${attr}=${q}${fix(url, attr === 'src')}${q}`);
 }
+
+/**
+ * Turns ```mermaid blocks into <pre class="mermaid"> elements, which
+ * MermaidCharts.astro draws in the browser. Until then the source shows as
+ * plain text.
+ */
+const mermaidToHtml = (md) =>
+  md.replace(/^```mermaid[^\n]*\n([\s\S]*?)^```[ \t]*$/gm, (m, src) =>
+    `<pre class="mermaid">${src.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n$/, '')}</pre>`,
+  );
 
 const yamlString = (s) => JSON.stringify(String(s));
 
@@ -681,7 +712,7 @@ async function syncProject(project) {
       description: `Install, use and understand ${project.name}: ${latest.pubspec.description}`,
       editUrl: `${editBase}/README.md`,
       sidebar: { label: 'Guide', order: 1 },
-    }) + rewriteLinks(guideMd, ctx),
+    }) + rewriteLinks(mermaidToHtml(guideMd), ctx),
   );
 
   if (changelog) {
@@ -752,7 +783,7 @@ async function syncProject(project) {
           description,
           editUrl: `${editBase}/${docsRel}/${rel}`,
           sidebar: isIndex ? { label: 'All guides', order: 2 } : { order: Number(fm.order || fm.sidebar_position) || order++ },
-        }) + rewriteLinks(src, { ...ctx, fromDir: path.posix.dirname(`${docsRel}/${rel}`) }),
+        }) + rewriteLinks(mermaidToHtml(src), { ...ctx, fromDir: path.posix.dirname(`${docsRel}/${rel}`) }),
       );
       const href = outRel.replace(/\.md$/, '/');
       if (isIndex) guidesIndex = { title, href };
@@ -820,6 +851,7 @@ async function syncProject(project) {
 
   return {
     ...project,
+    icon: await copyIcon(project, dir),
     registry,
     status: project.status || 'stable',
     tags: project.tags || [],

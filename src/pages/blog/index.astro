@@ -60,7 +60,7 @@ const years = [...new Set(posts.map((p) => p.date.getUTCFullYear()))];
                     <a href={url(`blog/${p.slug}/`)} class="card group grid gap-x-6 gap-y-3 p-5 transition hover:-translate-y-0.5 hover:border-line-15 sm:grid-cols-[7.5rem_minmax(0,1fr)_auto] sm:items-center">
                       <time datetime={p.date.toISOString()} class="font-mono text-xs text-subtle">{formatDate(p.date)}</time>
                       <span class="flex min-w-0 items-start gap-4">
-                        {p.project && <ProjectMark glyph={p.project.glyph} accent={p.project.accent} size="sm" />}
+                        {p.project && <ProjectMark glyph={p.project.glyph} icon={p.project.icon} accent={p.project.accent} size="sm" />}
                         <span class="min-w-0">
                           <span class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                             <span class="font-semibold text-fg">{p.title}</span>

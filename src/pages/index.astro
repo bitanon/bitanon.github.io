@@ -251,7 +251,7 @@ const principles = [
                 {layered.map((p, i) => (
                   <li>
                     <a href={url(`${p.slug}/`)} class="group flex items-center gap-4 rounded-xl border border-line-8 bg-surface/90 p-4 transition hover:border-fg/20 sm:ml-[var(--indent)]" style={`--indent:${i * 1.5}rem`}>
-                      <ProjectMark glyph={p.glyph} accent={p.accent} size="sm" />
+                      <ProjectMark glyph={p.glyph} icon={p.icon} accent={p.accent} size="sm" />
                       <div class="min-w-0">
                         <p class="font-medium text-fg">{p.name}</p>
                         <p class="truncate text-xs text-subtle">
@@ -340,7 +340,7 @@ const principles = [
             <li>
               <a href={url(`blog/${post.slug}/`)} class="card group flex h-full flex-col p-6 transition hover:-translate-y-0.5 hover:border-line-15">
                 <span class="flex items-center gap-3">
-                  {post.project && <ProjectMark glyph={post.project.glyph} accent={post.project.accent} size="sm" />}
+                  {post.project && <ProjectMark glyph={post.project.glyph} icon={post.project.icon} accent={post.project.accent} size="sm" />}
                   <span class="text-xs text-subtle">
                     <time datetime={post.date.toISOString()}>{formatDate(post.date)}</time> · {KIND_LABEL[post.kind]}
                   </span>

@@ -32,7 +32,7 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
       <div class="rise mt-8 grid grid-cols-1 items-end gap-10 pb-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div>
           <div class="flex items-center gap-4">
-            <ProjectMark glyph={p.glyph} accent={p.accent} size="lg" />
+            <ProjectMark glyph={p.glyph} icon={p.icon} accent={p.accent} size="lg" />
             <div>
               <p class="text-xs font-medium tracking-wider uppercase text-accent" style={`--accent:${p.accent}`}>Benchmarks</p>
               <h1 class="mt-1 text-4xl font-semibold tracking-tight text-fg sm:text-5xl">{p.name}</h1>
@@ -127,7 +127,7 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
         <div class="card divide-y divide-line-6">
               <div class="p-5">
                 <div class="flex items-center gap-2.5">
-                  <ProjectMark glyph={p.glyph} accent={p.accent} size="sm" />
+                  <ProjectMark glyph={p.glyph} icon={p.icon} accent={p.accent} size="sm" />
                   <span class="font-medium text-fg">{p.name}</span>
                   <a href={b.source} class="ml-auto text-xs text-muted hover:text-fg">Raw data ↗</a>
                 </div>

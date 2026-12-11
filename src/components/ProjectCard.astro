@@ -22,7 +22,7 @@ const facets = [`kind:${p.kind}`, ...p.languages.map((l) => `lang:${l}`), ...p.t
 >
   <div class="pointer-events-none absolute -top-24 -right-24 size-56 rounded-full opacity-15 blur-3xl transition group-hover:opacity-30" style={`background:${p.accent}`}></div>
   <div class="flex items-start justify-between gap-4">
-    <ProjectMark glyph={p.glyph} accent={p.accent} />
+    <ProjectMark glyph={p.glyph} icon={p.icon} accent={p.accent} />
     <div class="flex flex-wrap justify-end gap-1.5">
       {
         p.status !== 'stable' && (

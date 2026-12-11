@@ -38,7 +38,7 @@ const eyebrow = post.kind === 'release' ? `${p?.name ?? ''} release` : p ? `${p.
 
       <header class="rise mt-8 border-b border-line-6 pb-8">
         <div class="flex items-center gap-4">
-          {p && <ProjectMark glyph={p.glyph} accent={p.accent} size="md" />}
+          {p && <ProjectMark glyph={p.glyph} icon={p.icon} accent={p.accent} size="md" />}
           <p class="text-xs font-medium tracking-wider uppercase text-accent" style={p ? `--accent:${p.accent}` : '--accent:#8f82ff'}>{eyebrow}</p>
         </div>
         <h1 class="mt-5 text-4xl font-semibold tracking-tight text-balance text-fg sm:text-5xl">{post.title}</h1>

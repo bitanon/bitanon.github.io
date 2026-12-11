@@ -100,11 +100,21 @@ const SHAPES: Record<string, (c: string) => string> = {
   '▲': (c) => `<path d="M50 8 94 88H6Z" fill="${c}"/>`,
 };
 
+/** A project's icon from public/, as a data URI Satori can draw. */
+function iconData(p: Project) {
+  if (!p.icon) return null;
+  const file = path.join(root, 'public', p.icon);
+  return fs.existsSync(file) ? `data:image/png;base64,${fs.readFileSync(file).toString('base64')}` : null;
+}
+
 /** The rounded-square project mark from the site (ProjectMark.astro). */
 function mark(p: Project, size: number) {
   const glyph = p.glyph ?? p.name.charAt(0);
   const shape = SHAPES[glyph];
-  const inner = shape
+  const icon = iconData(p);
+  const inner = icon
+    ? h('img', { src: icon, width: size, height: size, style: { borderRadius: size * 0.26 } })
+    : shape
     ? h('img', {
         src: `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${shape(p.accent)}</svg>`).toString('base64')}`,
         width: size * 0.42,

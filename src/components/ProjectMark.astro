@@ -1,15 +1,19 @@
 ---
+import { url } from '../lib/data';
+
 interface Props {
   glyph?: string;
+  /** Site path of an image that replaces the glyph, such as an app's icon. */
+  icon?: string | null;
   accent: string;
   size?: 'sm' | 'md' | 'lg';
 }
-const { glyph = '•', accent, size = 'md' } = Astro.props;
+const { glyph = '•', icon, accent, size = 'md' } = Astro.props;
 const dims = { sm: 'size-9 text-sm rounded-lg', md: 'size-11 text-base rounded-xl', lg: 'size-16 text-2xl rounded-2xl' }[size];
 ---
 
 <span
   class:list={['relative inline-grid shrink-0 place-items-center font-mono font-semibold text-accent', dims]}
   style={`--accent:${accent};background:color-mix(in oklab, ${accent} 14%, var(--color-surface));box-shadow:inset 0 0 0 1px color-mix(in oklab, ${accent} 40%, transparent), 0 8px 30px -10px color-mix(in oklab, ${accent} calc(100% * var(--glow)), transparent)`}
-  aria-hidden="true">{glyph}</span
+  aria-hidden="true">{icon ? <img src={url(icon)} alt="" decoding="async" class="size-full rounded-[inherit] object-cover" /> : glyph}</span
 >

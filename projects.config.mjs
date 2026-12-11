@@ -33,6 +33,8 @@
  * @property {string} [category]  One or two words shown on cards
  * @property {string} accent      Brand colour for this project (any CSS colour)
  * @property {string} [glyph]     1-3 characters shown in the project mark
+ * @property {string} [icon]      Repo path of a square image shown as the project
+ *   mark instead of the glyph, such as an app's icon. Scaled to 256 px.
  * @property {string} [docsDir] Repo folder whose Markdown files become extra
  *   guide pages. Defaults to `docs`.
  * @property {string} [capabilitiesSection] README heading (any case, emoji
@@ -106,6 +108,22 @@ export const projects = [
     capabilitiesSection: 'Choosing a benchmark API',
     accent: '#22d3ee',
     glyph: 'μ',
+  },
+  {
+    slug: 'authenticator',
+    name: 'Authenticator',
+    repo: 'bitanon/authenticator',
+    kind: 'app',
+    languages: ['Dart'],
+    tags: ['Security', 'Two-step sign-in', 'Privacy'],
+    registry: 'none',
+    platforms: ['android', 'macos', 'windows', 'linux', 'web'],
+    category: 'Security app',
+    tagline: 'Two-step sign-in codes, sealed on your device.',
+    docsDir: 'docs/guide',
+    accent: '#f59e0b',
+    glyph: 'b',
+    icon: 'brand/logo/seal.png',
   },
 ];
 

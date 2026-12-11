@@ -61,3 +61,24 @@ header.header {
 .sl-markdown-content table {
   font-size: var(--sl-text-sm);
 }
+
+/* Mermaid charts (MermaidCharts.astro): centred in the column, scrolling
+   sideways when wider. Before the chart is drawn its source shows faintly. */
+.sl-markdown-content pre.mermaid {
+  display: flex;
+  justify-content: safe center;
+  overflow-x: auto;
+  padding: 1rem 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--sl-text-xs);
+}
+.sl-markdown-content pre.mermaid svg {
+  max-width: none;
+  flex-shrink: 0;
+}
+.sl-markdown-content pre.mermaid:not([data-processed]) {
+  justify-content: flex-start;
+  color: var(--sl-color-gray-3);
+  white-space: pre-wrap;
+}
