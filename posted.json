@@ -367,6 +367,36 @@
         "url": "https://mastodon.social/@bitan0n/117757848433819783",
         "at": "2026-12-09T18:49:30.174Z"
       }
+    },
+    "https://bitanon.dev/blog/convertlib-4-1-0/": {
+      "bluesky": {
+        "url": "https://bsky.app/profile/bitan0n.bsky.social/post/3n4g5kwusoh2l",
+        "at": "2026-12-11T19:41:45.537Z"
+      },
+      "mastodon": {
+        "url": "https://mastodon.social/@bitan0n/117769378802333497",
+        "at": "2026-12-11T19:41:49.307Z"
+      }
+    },
+    "https://bitanon.dev/blog/convertlib-4-1-1/": {
+      "bluesky": {
+        "url": "https://bsky.app/profile/bitan0n.bsky.social/post/3n4g5kyl5oy24",
+        "at": "2026-12-11T19:41:47.292Z"
+      },
+      "mastodon": {
+        "url": "https://mastodon.social/@bitan0n/117769378826318141",
+        "at": "2026-12-11T19:41:49.689Z"
+      }
+    },
+    "https://bitanon.dev/blog/hashlib-4-1-0/": {
+      "bluesky": {
+        "url": "https://bsky.app/profile/bitan0n.bsky.social/post/3n4g5kzzxqi24",
+        "at": "2026-12-11T19:41:48.748Z"
+      },
+      "mastodon": {
+        "url": "https://mastodon.social/@bitan0n/117769378860954467",
+        "at": "2026-12-11T19:41:50.348Z"
+      }
     }
   }
 }
