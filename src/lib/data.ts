@@ -13,8 +13,10 @@ export interface DownloadFile {
   arch: string | null;
 }
 /** A synced project. `pub` is null for projects that are not on pub.dev. */
-export type Project = Omit<RawProject, 'pub' | 'version' | 'published' | 'features' | 'release' | 'downloads' | 'packages' | 'buildAnchor'> & {
+export type Project = Omit<RawProject, 'pub' | 'version' | 'published' | 'features' | 'release' | 'downloads' | 'packages' | 'buildAnchor' | 'comingPlatforms'> & {
   pub: RawProject['pub'] | null;
+  /** Planned platform ids, not supported yet. */
+  comingPlatforms: string[];
   version: string | null;
   published: string | null;
   /** Inline HTML, one per bullet of a plain feature list in the README intro. */

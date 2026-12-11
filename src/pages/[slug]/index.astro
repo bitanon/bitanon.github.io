@@ -34,8 +34,10 @@ const api = apiReference(p);
 // them and points this button at the visitor's platform.
 const download = p.kind === 'app' && p.downloads.length ? '#download' : null;
 const showDownloads = p.kind === 'app' && (p.downloads.length > 0 || Object.keys(p.packages).length > 0);
-// A zero (a new repository's stars) says nothing yet.
-const stats = projectStats(p).filter((s) => s.value !== '0');
+// A zero (a new repository's stars) says nothing yet, and neither does a
+// handful of stars shown alone (an app has no pub.dev stats beside it).
+const allStats = projectStats(p).filter((s) => s.value !== '0');
+const stats = allStats.length === 1 && allStats[0].id === 'stars' && (p.github.stars ?? 0) < 10 ? [] : allStats;
 const deps = dependsOn(p);
 const dependents = usedBy(p);
 function guidesSummary(p: Project) {
@@ -125,6 +127,7 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
             <ul class="mt-2.5 flex flex-wrap gap-1.5">
               {p.platforms.map((pl) => <li class="inline-flex items-center gap-1.5 rounded-md border border-line-8 px-2 py-0.5 text-xs text-body"><PlatformIcon platform={pl} class="size-3.5 shrink-0 text-muted" />{PLATFORM_LABELS[pl] ?? pl}</li>)}
               {p.pub?.wasm && <li class="inline-flex items-center gap-1.5 rounded-md border border-line-8 px-2 py-0.5 text-xs text-body"><PlatformIcon platform="wasm" class="size-3.5 shrink-0 text-muted" />Wasm</li>}
+              {p.comingPlatforms.map((pl) => <li class="inline-flex items-center gap-1.5 rounded-md border border-dashed border-line-8 px-2 py-0.5 text-xs text-subtle"><PlatformIcon platform={pl} class="size-3.5 shrink-0 text-faint" />{PLATFORM_LABELS[pl] ?? pl}, coming</li>)}
             </ul>
           </div>)}
           <a href={p.github.url} class="group mt-6 flex items-center gap-3 border-t border-line-6 pt-5 text-sm text-body transition hover:text-fg">

@@ -28,6 +28,8 @@
  * @property {string} [install]   Install command. Defaults to `dart pub add <pkg>` for pub.
  * @property {string} [homepage]  External homepage or store link (apps, services)
  * @property {string[]} [platforms] Platform ids. Read from pub.dev when omitted.
+ * @property {string[]} [comingPlatforms] Platform ids not supported yet but
+ *   planned, shown muted as "coming" beside the platforms.
  * @property {string} [collection] Id of a collection below this project belongs to
  * @property {string} [tagline]   Short hero line. Defaults to the registry description.
  * @property {string} [category]  One or two words shown on cards
@@ -118,6 +120,7 @@ export const projects = [
     tags: ['Security', 'Two-step sign-in', 'Privacy'],
     registry: 'none',
     platforms: ['android', 'macos', 'windows', 'linux', 'web'],
+    comingPlatforms: ['ios'],
     category: 'Security app',
     tagline: 'Two-step sign-in codes, sealed on your device.',
     docsDir: 'docs/guide',

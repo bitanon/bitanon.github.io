@@ -145,6 +145,9 @@ function firstParagraph(md) {
   return null;
 }
 
+/** The first sentence of plain text, for a short blurb; the whole text if it has one sentence. */
+const firstSentence = (s) => (s ? (/^.+?[.!?](?=\s+\p{Lu})/u.exec(s)?.[0] ?? s) : s);
+
 /**
  * Reads a guide index (docs/README.md) written for GitHub: every link to a
  * Markdown page in it, in order, with
@@ -891,10 +894,10 @@ async function syncProject(project) {
       );
       const href = outRel.replace(/\.md$/, '/');
       // A blurb that only restates the title ("the privacy policy") gives way
-      // to the page's own description.
+      // to the first sentence of the page's own description.
       const blurb = entry?.blurb && norm(entry.blurb).replace(/^(the|a|an) /, '') !== norm(title) ? entry.blurb : null;
       if (isIndex) guidesIndex = { title, href };
-      else guides.push({ title, href, group: entry?.group ?? null, description: blurb || description || null });
+      else guides.push({ title, href, group: entry?.group ?? null, description: blurb || firstSentence(description) || null });
     }
   }
 
@@ -975,6 +978,7 @@ async function syncProject(project) {
     tags: project.tags || [],
     languages: project.languages || [],
     platforms,
+    comingPlatforms: (project.comingPlatforms || []).filter((pl) => !platforms.includes(pl)),
     install: project.install ?? (onPub ? `dart pub add ${pkg}` : null),
     links: {
       repo: `https://github.com/${project.repo}`,
