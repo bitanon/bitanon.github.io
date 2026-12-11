@@ -34,9 +34,10 @@ and pulls live stats from pub.dev, then generates:
   rendered with Satori and sharp (`src/lib/og.ts`, `src/pages/og/[...key].png.ts`)
   and wired into the `og:image` / `twitter:image` tags
 
-The site rebuilds when a library is released, nightly, and on pushes here. See
+The site rebuilds when a project is released, when a project's docs change,
+nightly, and on pushes here. See
 [docs/library-integration.md](docs/library-integration.md) for the token and the
-workflow snippet each library needs.
+release job each project needs.
 
 ## Adding a project
 

@@ -5,17 +5,38 @@ The site never stores library content. Every build clones each repo listed in
 `docs/**/*.md`, then pulls version, likes, pub points, downloads and platforms
 from the pub.dev API.
 
-Syncing needs nothing in the project repos: no workflow step, no token. Adding
-a project to `projects.config.mjs` is enough for it to stay in sync.
+Syncing needs nothing in the project repos: adding a project to
+`projects.config.mjs` is enough for it to stay in sync. A release reaches the
+site within minutes when the project's release workflow also starts a build
+([Rebuild on release](#rebuild-on-release)).
 
 A build runs when:
 
 | Trigger | When |
 | --- | --- |
+| `workflow_dispatch` | A project publishes a release ([Rebuild on release](#rebuild-on-release)), or by hand from the Actions tab |
 | `schedule`, every 30 min | Only if a project changed (see below) |
 | `schedule`, nightly 03:17 UTC | Always, to refresh pub.dev likes, points and downloads |
 | `push` to `main` | Changes to this repo |
-| `workflow_dispatch` | Manually, from the Actions tab |
+
+## Rebuild on release
+
+Each project's release workflow ends by starting this repo's `deploy.yml`:
+
+| Project | Where | Runs |
+| --- | --- | --- |
+| convertlib, hashlib, cipherlib, microbench | `site` job in `.github/workflows/release.yml` | After the pub.dev publish, once the pub.dev API lists the new version (at most 10 minutes) |
+| Authenticator | `.github/workflows/site.yml` | When a release draft is published |
+
+It sends one `workflow_dispatch` with the `SITE_DISPATCH_TOKEN` organization
+secret ([Create the dispatch token](#create-the-dispatch-token)). It never
+fails a release: without the secret it only warns, and a failed dispatch
+fails only its own job. The scheduled check then picks the release up.
+
+A new pub.dev package copies the `site` job from any library's `release.yml`
+and changes the package name in the pub.dev URL. A project versioned by GitHub
+releases copies Authenticator's `site.yml`. Every project needs the secret
+shared with it.
 
 ## How change detection works
 
@@ -26,9 +47,12 @@ default branch. That is two small API calls per project, with no cloning.
 
 Every build publishes that fingerprint as `https://bitanon.dev/sync-state.json`.
 The 30-minute `check` job in `.github/workflows/deploy.yml` computes a fresh one
-and starts a build only when the two differ. So a release shows up on the site
-within about 30 minutes plus build time, and a docs edit on a default branch
-does too. Code-only commits to a project don't trigger a build.
+and starts a build only when the two differ. Code-only commits to a project
+don't trigger a build.
+
+GitHub starts scheduled runs late, or skips them, when it is busy, sometimes
+for hours. So the check is how docs edits on a default branch reach the site,
+and a fallback for releases whose own dispatch failed.
 
 The fingerprint is taken before the sync, so a change that lands while a build
 is running is caught by the next check rather than missed.
@@ -46,6 +70,31 @@ commits. If that happens, re-enable the workflow from the Actions tab.
 In **bitanon/bitanon.github.io → Settings → Pages**, set **Source** to **GitHub Actions**.
 Then set **Custom domain** to `bitanon.dev` (see [Custom domain](#custom-domain)).
 The site is served at `https://bitanon.dev/`.
+
+### Create the dispatch token
+
+The projects' release workflows need a token that may start this repo's
+workflows.
+
+1. Go to **GitHub → Settings → Developer settings → Fine-grained personal
+   access tokens → Generate new token**.
+2. Resource owner: **bitanon**. Repository access: **Only select
+   repositories → bitanon/bitanon.github.io**.
+3. Repository permissions: **Actions: Read and write**. Nothing else.
+4. Pick an expiry and note it down. Once it expires, the dispatch fails (the
+   release itself still succeeds) and releases wait for the scheduled check.
+   If bitanon requires approval for fine-grained tokens, approve it under
+   **bitanon → Settings → Personal access tokens → Pending requests**.
+5. Save it as an organization secret shared with the tracked projects:
+
+   ```sh
+   gh auth refresh -h github.com -s admin:org
+   gh secret set SITE_DISPATCH_TOKEN --org bitanon \
+     --repos convertlib,hashlib,cipherlib,microbench,authenticator
+   ```
+
+   `gh secret set` reads the token from a prompt, so it stays out of the
+   shell history.
 
 ## Writing docs for the site
 

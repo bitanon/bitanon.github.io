@@ -9,6 +9,8 @@ on:
     - cron: '7,37 * * * *'
     # Nightly: always rebuild, to refresh pub.dev likes, points and downloads.
     - cron: '17 3 * * *'
+  # By hand, or from a project's release workflow, right after it publishes
+  # (see docs/library-integration.md).
   workflow_dispatch:
 
 permissions:
