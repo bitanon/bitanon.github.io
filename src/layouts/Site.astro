@@ -113,7 +113,10 @@ const ogImage = new URL(url(ogImagePath(ownCard || key in siteCards() ? key : 'i
       </div>
       <div class="border-t border-line-4">
         <div class="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-subtle sm:flex-row sm:justify-between sm:px-6">
-          <span>© {generatedAt.getUTCFullYear()} Bitanon, by <a class="text-muted hover:text-fg" href={site.founder.url}>{site.founder.name}</a>. Open source; see each project for its license.</span>
+          <div class="flex flex-wrap gap-x-4 gap-y-2">
+            <span>© {generatedAt.getUTCFullYear()} Bitanon, by <a class="text-muted hover:text-fg" href={site.founder.url}>{site.founder.name}</a>. Open source; see each project for its license.</span>
+            <a class="text-muted hover:text-fg" href={url('privacy/')}>Privacy</a>
+          </div>
           <span>Content synced from GitHub and pub.dev on {formatDate(generatedAt)}.</span>
         </div>
       </div>
