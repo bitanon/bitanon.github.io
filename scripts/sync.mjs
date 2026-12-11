@@ -191,6 +191,19 @@ function parseGuideIndex(md) {
 }
 
 /**
+ * Without a guide index, the links into the docs folder in the README's
+ * Documentation section set the guides' order, and the text after each link
+ * becomes its blurb: "- [Accounts](docs/guide/accounts.md): codes and search".
+ * Each entry's `file` is relative to the docs folder.
+ */
+function readmeGuideLinks(body, docsRel) {
+  const prefix = `${docsRel.replace(/\/$/, '')}/`.toLowerCase();
+  return parseGuideIndex(body ?? '')
+    .filter((e) => e.file.toLowerCase().startsWith(prefix))
+    .map((e) => ({ file: e.file.slice(prefix.length), group: null, description: null, blurb: e.description && capitalize(e.description) }));
+}
+
+/**
  * Drops a closing navigation line such as
  * "[All guides](README.md) · Next: [Running benchmarks](running-benchmarks.md)".
  * On GitHub it is the only way between guides; on the site the sidebar and the
@@ -420,6 +433,88 @@ function parseHighlights(body) {
 
 const capitalize = (s) => s.replace(/^[a-z]/, (c) => c.toUpperCase());
 const cardHtml = (h) => ({ ...h, body: marked.parseInline(capitalize(h.body)) });
+
+// ------------------------------------------------------------- downloads --
+
+/**
+ * What a release file is, read from its name: the platform it runs on, the
+ * kind of package, its architecture, and a rank (the lowest per platform is
+ * the one to offer first). Null for files that aren't packages, such as
+ * checksums and signatures.
+ */
+function describeAsset(name) {
+  const n = name.toLowerCase();
+  const ext = /\.(tar\.[gx]z|tgz|[a-z0-9]+)$/.exec(n)?.[1] ?? '';
+  if (/^(sha\d*sums|checksums)|\.(sha\d+|sig|asc|pem|sbom|json|txt)$/.test(n)) return null;
+  const has = (re) => re.test(n);
+  const platform =
+    ext === 'apk' || ext === 'aab' || has(/android/) ? 'android'
+    : ext === 'ipa' || has(/(^|[-_.])ios([-_.]|$)/) ? 'ios'
+    : ext === 'dmg' || ext === 'pkg' || has(/macos|darwin|osx/) ? 'macos'
+    : ['exe', 'msi', 'msix', 'appx'].includes(ext) || has(/windows|(^|[-_.])win(32|64)?([-_.]|$)/) ? 'windows'
+    : ['deb', 'rpm', 'appimage', 'flatpak', 'snap'].includes(ext) || has(/linux/) ? 'linux'
+    : has(/(^|[-_.])(web|wasm)([-_.]|$)/) ? 'web'
+    : null;
+  if (!platform) return null;
+  const archive = ['zip', 'tar.gz', 'tar.xz', 'tgz'].includes(ext);
+  const KINDS = { apk: 'APK', aab: 'App Bundle', ipa: 'IPA', dmg: 'Disk image', pkg: 'Installer', exe: 'Installer', msi: 'Installer', msix: 'Installer', appx: 'Installer', deb: 'Debian package', rpm: 'RPM package', appimage: 'AppImage', flatpak: 'Flatpak', snap: 'Snap', zip: 'ZIP' };
+  let kind = KINDS[ext] ?? 'Archive';
+  // A desktop archive next to an installer runs without installing.
+  if (archive && (platform === 'windows' || platform === 'linux')) kind = `Portable ${kind === 'ZIP' ? 'ZIP' : 'archive'}`;
+  const arch =
+    has(/arm64|aarch64/) ? 'ARM64'
+    : has(/armv7|armeabi|armhf/) ? 'ARMv7'
+    : has(/x86[-_]64/) ? 'x86-64'
+    : has(/(^|[-_.])x64([-_.]|$)/) ? 'x64'
+    : has(/amd64/) ? 'amd64'
+    : has(/universal/) ? 'Universal'
+    : null;
+  const rank = (archive ? 2 : ['appimage', 'rpm', 'aab'].includes(ext) ? 1 : 0) + (platform === 'android' && arch !== 'ARM64' ? 0.5 : 0);
+  return { platform, kind, arch, rank };
+}
+
+/**
+ * The packages of a GitHub release, grouped by platform in the order the
+ * project lists its platforms, best first within each.
+ */
+function releaseDownloads(release, platforms) {
+  const files = (release?.assets ?? [])
+    .map((a) => ({ name: a.name, url: a.browser_download_url, size: a.size, digest: a.digest ?? null, ...describeAsset(a.name) }))
+    .filter((a) => a.platform);
+  const order = (pl) => {
+    const i = platforms.indexOf(pl);
+    return i < 0 ? platforms.length : i;
+  };
+  const byPlatform = new Map();
+  for (const f of files.sort((a, b) => order(a.platform) - order(b.platform) || a.rank - b.rank || a.name.localeCompare(b.name))) {
+    if (!byPlatform.has(f.platform)) byPlatform.set(f.platform, []);
+    const { digest, rank, platform, ...file } = f;
+    byPlatform.get(f.platform).push(file);
+  }
+  return [...byPlatform].map(([platform, files]) => ({ platform, files }));
+}
+
+/** Platform ids as a README names them in a table: "macOS", "Windows". */
+const PLATFORM_IDS = { android: 'android', ios: 'ios', ipados: 'ios', macos: 'macos', mac: 'macos', windows: 'windows', linux: 'linux', web: 'web', browser: 'web' };
+
+/**
+ * A README "Download" section: a table of platforms and their packages
+ * ("| macOS | Universal ZIP and DMG |") becomes a line per platform, and the
+ * text after the table becomes notes.
+ */
+function parseDownloadSection(body, ctx) {
+  const packages = {};
+  if (!body) return { packages, notesHtml: '' };
+  const blocks = body.split(/\n\s*\n/).map((b) => b.trim());
+  const at = blocks.findIndex((b) => /^\|/.test(b));
+  for (const row of at < 0 ? [] : blocks[at].split('\n')) {
+    const cells = row.split('|').slice(1, -1).map((c) => c.trim());
+    const id = cells.length >= 2 && PLATFORM_IDS[norm(plainText(cells[0])).replace(/\s/g, '')];
+    if (id) packages[id] = plainText(cells[cells.length - 1]);
+  }
+  const notes = at < 0 ? '' : blocks.slice(at + 1).filter(Boolean).join('\n\n');
+  return { packages, notesHtml: renderHtml(rewriteLinks(notes, ctx)) };
+}
 
 // ------------------------------------------------------------- changelog --
 
@@ -655,6 +750,13 @@ async function syncProject(project) {
       : fetchJson(`https://api.github.com/repos/${project.repo}/releases?per_page=100`, { optional: true, headers: ghHeaders }),
   ]);
   const release = ghReleases?.find((r) => !r.draft && !r.prerelease) ?? null;
+  const downloads = releaseDownloads(release, project.platforms || []);
+  // GitHub keeps a build provenance attestation per file when the release
+  // workflow makes them. One file's answer stands for the release.
+  const firstDigest = release?.assets?.find((a) => a.digest && describeAsset(a.name))?.digest;
+  const attested = firstDigest
+    ? !!(await fetchJson(`https://api.github.com/repos/${project.repo}/attestations/${firstDigest}`, { optional: true, headers: ghHeaders }))?.attestations?.length
+    : false;
 
   // Registry-neutral release info. Non-pub projects fall back to GitHub.
   const latest = pub?.latest ?? {
@@ -743,7 +845,9 @@ async function syncProject(project) {
       .filter((rel) => /\.mdx?$/i.test(rel))
       .sort();
     const indexRel = files.find((rel) => isGuideIndex(rel));
-    const listed = indexRel ? parseGuideIndex(fs.readFileSync(path.join(docsDir, indexRel), 'utf8')) : [];
+    const listed = indexRel
+      ? parseGuideIndex(fs.readFileSync(path.join(docsDir, indexRel), 'utf8'))
+      : readmeGuideLinks(findSection(sections, 'documentation', 'docs', 'guides')?.body, docsRel);
     const entryOf = (rel) => listed.find((e) => e.file.toLowerCase() === rel.toLowerCase());
     const position = (rel) => {
       const i = listed.findIndex((e) => e.file.toLowerCase() === rel.toLowerCase());
@@ -786,8 +890,11 @@ async function syncProject(project) {
         }) + rewriteLinks(mermaidToHtml(src), { ...ctx, fromDir: path.posix.dirname(`${docsRel}/${rel}`) }),
       );
       const href = outRel.replace(/\.md$/, '/');
+      // A blurb that only restates the title ("the privacy policy") gives way
+      // to the page's own description.
+      const blurb = entry?.blurb && norm(entry.blurb).replace(/^(the|a|an) /, '') !== norm(title) ? entry.blurb : null;
       if (isIndex) guidesIndex = { title, href };
-      else guides.push({ title, href, group: entry?.group ?? null, description: description ?? null });
+      else guides.push({ title, href, group: entry?.group ?? null, description: blurb || description || null });
     }
   }
 
@@ -824,6 +931,17 @@ async function syncProject(project) {
   }
   const introBlocks = intro.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
   const demo = preambleMedia(intro, dir);
+  // A plain bullet list in the intro ("- Works offline") lists features.
+  const featureList = introBlocks.find((b) => /^[-*+] (?!\*\*)/.test(b));
+  const features = featureList
+    ? featureList.split('\n').map((l) => /^[-*+] (.+)$/.exec(l.trim())?.[1]).filter(Boolean).map((t) => marked.parseInline(rewriteLinks(t, overviewCtx)))
+    : [];
+  // An intro paragraph that opens with the tagline: the hero shows it already.
+  const introText = (introBlocks.find((b) => !isMediaBlock(b) && !/^[-*+] /.test(b)) || '').replace(
+    /^([^\n]*)\n/,
+    (line, first) => (project.tagline && plainText(first) === project.tagline ? '' : line),
+  );
+  const download = parseDownloadSection(findSection(sections, 'download', 'downloads')?.body, overviewCtx);
   // A Highlights/Features section, else a "- **Title.** text" list in the intro.
   const hlBody = findSection(sections, 'highlights', 'features')?.body ?? introBlocks.find((b) => /^- \*\*/.test(b));
   const highlights = parseHighlights(hlBody && rewriteLinks(hlBody, overviewCtx));
@@ -896,7 +1014,8 @@ async function syncProject(project) {
     },
     // The intro is the first paragraph of text; a demo picture is shown on
     // its own and a feature list becomes the highlights.
-    introHtml: renderHtml(rewriteLinks(introBlocks.find((b) => !isMediaBlock(b) && !/^[-*+] /.test(b)) || '', overviewCtx)),
+    introHtml: renderHtml(rewriteLinks(introText, overviewCtx)),
+    features,
     demo: demo ? { ...demo, src: /^(https?:|data:|\/\/)/i.test(demo.src) ? demo.src : `https://raw.githubusercontent.com/${project.repo}/${branch}/${path.posix.normalize(demo.src)}` } : null,
     highlights,
     quickstart,
@@ -934,6 +1053,12 @@ async function syncProject(project) {
       : null,
     guides,
     guidesIndex,
+    release: release ? { url: release.html_url, checksums: release.assets?.find((a) => /^(sha\d*sums|checksums)/i.test(a.name))?.browser_download_url ?? null, attested } : null,
+    downloads,
+    packages: download.packages,
+    downloadNotesHtml: download.notesHtml,
+    // The README section on building it, as an anchor on the guide page.
+    buildAnchor: (({ title } = {}) => (title ? slugify(title) : null))(findSection(sections, 'build from source', 'building from source', 'building')),
     hasBenchmarks: !!benchmark,
     hasChangelog: !!changelog,
   };

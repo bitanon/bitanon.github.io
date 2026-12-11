@@ -1,0 +1,203 @@
+---
+/**
+ * The Download section of an app's page: a card per platform with the
+ * latest release's packages, best first, and a way to check a download.
+ * Each card spans four rows of a subgrid (name, description, main package,
+ * other packages), so the main buttons line up across a row.
+ * Before the first release each card says which packages are coming, from
+ * the README's Download table. A script marks the visitor's platform and
+ * points the hero's Download button (data-download-hero) at its package.
+ */
+import CopyCommand from './CopyCommand.astro';
+import PlatformIcon from './PlatformIcon.astro';
+import { PLATFORM_LABELS, formatDate, url, type DownloadFile, type Project } from '../lib/data';
+
+interface Props {
+  project: Project;
+}
+const { project: p } = Astro.props;
+
+const released = p.downloads.length > 0;
+const listed = Object.keys(p.packages);
+const platforms = released
+  ? p.downloads.map((d) => d.platform)
+  : p.platforms.filter((pl) => !listed.length || listed.includes(pl));
+const filesOf = (pl: string) => p.downloads.find((d) => d.platform === pl)?.files ?? [];
+const size = (b: number) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+const label = (f: DownloadFile) => (f.arch ? `${f.kind}, ${f.arch}` : f.kind);
+const sample = p.downloads[0]?.files[0]?.name;
+const verify = released && p.release?.attested && sample ? `gh attestation verify ${sample} -R ${p.repo}` : null;
+const icon = 'M10 3v10M5.5 8.5 10 13l4.5-4.5M4 16h12';
+---
+
+<section id="download" class="scroll-mt-24 pt-20" style={`--accent:${p.accent}`}>
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div class="max-w-2xl">
+      <h2 class="text-2xl font-semibold tracking-tight text-fg">Download</h2>
+      <p class="mt-3 leading-relaxed text-muted">
+        {released ? `Version ${p.version}, released ${p.published ? formatDate(p.published) : ''}.` : 'Packages for each platform appear here with the first release.'}
+      </p>
+    </div>
+    <a href={released && p.release ? p.release.url : `${p.links.repo}/releases`} target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-sm font-medium text-fg hover:underline">
+      {released ? 'Release notes' : 'Follow releases on GitHub'} <span aria-hidden="true">↗</span>
+    </a>
+  </div>
+
+  <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    {
+      platforms.map((pl) => {
+        const [best, ...rest] = filesOf(pl);
+        const name = PLATFORM_LABELS[pl] ?? pl;
+        return (
+          <li class="platform card row-span-4 grid grid-rows-subgrid gap-y-0 p-5" data-platform={pl} data-name={name}>
+            <div class="flex items-center gap-3">
+              <span class="grid size-9 shrink-0 place-items-center rounded-lg border border-line-8 bg-fg/[0.03]">
+                <PlatformIcon platform={pl} class="size-[1.125rem] text-body" />
+              </span>
+              <h3 class="font-semibold text-fg">{name}</h3>
+              <span data-this-device hidden class="ml-auto rounded-full px-2 py-0.5 text-xs font-medium text-accent" style="background:color-mix(in oklab, var(--accent) 14%, transparent)">
+                This device
+              </span>
+            </div>
+            {p.packages[pl] ? <p class="mt-3 text-sm leading-relaxed text-muted">{p.packages[pl]}</p> : <div />}
+            {best ? (
+              <div class="pt-5">
+                <a href={best.url} class="best flex items-center gap-2.5 rounded-xl border border-line-10 bg-fg/[0.03] px-3.5 py-2.5 text-sm font-semibold text-fg transition hover:border-fg/25" data-file={best.name} data-label={label(best)} data-size={size(best.size)}>
+                  <svg viewBox="0 0 20 20" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icon} /></svg>
+                  <span class="min-w-0 flex-1 truncate">{label(best)}</span>
+                  <span class="size shrink-0 text-xs font-normal tabular-nums">{size(best.size)}</span>
+                </a>
+              </div>
+            ) : (
+              <p class="pt-5 text-sm text-subtle">Comes with the first release.</p>
+            )}
+            {rest.length > 0 ? (
+              <ul class="mt-1.5">
+                {rest.map((f) => (
+                  <li>
+                    <a href={f.url} class="flex items-center gap-2.5 rounded-lg px-3.5 py-1.5 text-sm text-muted transition hover:bg-fg/[0.04] hover:text-fg" data-file={f.name}>
+                      <span class="min-w-0 flex-1 truncate">{label(f)}</span>
+                      <span class="shrink-0 text-xs tabular-nums text-subtle">{size(f.size)}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div />
+            )}
+          </li>
+        );
+      })
+    }
+    {
+      p.buildAnchor && (
+        <li class="card row-span-4 grid grid-rows-subgrid gap-y-0 p-5">
+          <div class="flex items-center gap-3">
+            <span class="grid size-9 shrink-0 place-items-center rounded-lg border border-line-8 bg-fg/[0.03]">
+              <svg viewBox="0 0 20 20" class="size-[1.125rem] text-body" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6-4 4 4 4m6-8 4 4-4 4" /></svg>
+            </span>
+            <h3 class="font-semibold text-fg">From source</h3>
+          </div>
+          <p class="mt-3 text-sm leading-relaxed text-muted">Build it yourself from the code on GitHub, for any platform it runs on.</p>
+          <div class="pt-5">
+            <a href={url(`${p.slug}/guide/#${p.buildAnchor}`)} class="flex items-center gap-2.5 rounded-xl border border-line-10 bg-fg/[0.03] px-3.5 py-2.5 text-sm font-semibold text-fg transition hover:border-fg/25">
+              <span class="flex-1">How to build it</span>
+              <span class="text-faint" aria-hidden="true">→</span>
+            </a>
+          </div>
+          <div />
+        </li>
+      )
+    }
+  </ul>
+
+  {
+    released && p.release?.checksums && (
+      <div class="card mt-4 grid grid-cols-1 gap-4 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:items-center">
+        <div>
+          <h3 class="font-semibold text-fg">Check your download</h3>
+          <p class="mt-1 text-sm leading-relaxed text-muted">
+            Compare it with <a href={p.release.checksums} class="text-fg underline decoration-fg/30 underline-offset-2 hover:decoration-fg">SHA256SUMS</a>
+            {verify ? ', or have GitHub confirm it was built from this repository by its release workflow.' : '.'}
+          </p>
+        </div>
+        {verify && <div data-verify><CopyCommand command={verify} /></div>}
+      </div>
+    )
+  }
+
+  {p.downloadNotesHtml && <div class="prose-site mt-5 !text-sm text-muted" set:html={p.downloadNotesHtml} />}
+</section>
+
+<style>
+  /* The visitor's platform: an accent ring and a filled button. */
+  .platform[data-current] {
+    border-color: color-mix(in oklab, var(--accent) 55%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 35%, transparent);
+  }
+  .platform[data-current] .best {
+    border-color: transparent;
+    background: var(--color-fg);
+    color: var(--color-canvas);
+  }
+  .platform[data-current] .best:hover {
+    background: color-mix(in oklab, var(--color-fg) 85%, transparent);
+  }
+  .best .size {
+    color: var(--color-subtle);
+  }
+  .platform[data-current] .best .size {
+    color: color-mix(in oklab, var(--color-canvas) 70%, transparent);
+  }
+</style>
+
+<script>
+  // The platform this browser runs on, as the page's platform ids name them.
+  // iPadOS reports itself as a Mac, so a Mac with touch is an iPad.
+  function detect(): string | null {
+    const ua = navigator.userAgent;
+    const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+    const platform = (nav.userAgentData?.platform || navigator.platform || '').toLowerCase();
+    if (/android/i.test(ua)) return 'android';
+    if (/iphone|ipad|ipod/i.test(ua)) return 'ios';
+    if (/mac/.test(platform)) return navigator.maxTouchPoints > 1 ? 'ios' : 'macos';
+    if (/win/.test(platform)) return 'windows';
+    if (/linux|cros/.test(platform)) return 'linux';
+    return null;
+  }
+
+  const os = detect();
+  const card = os ? document.querySelector<HTMLElement>(`.platform[data-platform="${os}"]`) : null;
+  const best = card?.querySelector<HTMLAnchorElement>('a.best');
+  if (card) {
+    card.dataset.current = '';
+    card.querySelector('[data-this-device]')?.removeAttribute('hidden');
+  }
+  if (card && best) {
+    const hero = document.querySelector<HTMLAnchorElement>('a[data-download-hero]');
+    const text = hero?.querySelector('[data-text]');
+    if (hero && text) {
+      hero.href = best.href;
+      text.textContent = `Download for ${card.dataset.name}`;
+    }
+    const note = document.querySelector<HTMLElement>('[data-download-note]');
+    if (note) {
+      note.textContent = `${best.dataset.label}, ${best.dataset.size}. `;
+      const others = document.createElement('a');
+      others.href = '#download';
+      others.className = 'text-fg underline decoration-fg/30 underline-offset-2 hover:decoration-fg';
+      others.textContent = 'Other platforms';
+      note.append(others);
+      note.hidden = false;
+    }
+    // Show the verify command for the file this visitor is likely to get.
+    const verify = document.querySelector<HTMLElement>('[data-verify]');
+    const code = verify?.querySelector('code');
+    const copy = verify?.querySelector<HTMLButtonElement>('button[data-copy]');
+    if (code && copy && best.dataset.file) {
+      const command = (copy.dataset.copy ?? '').replace(/verify \S+/, `verify ${best.dataset.file}`);
+      code.textContent = command;
+      copy.dataset.copy = command;
+    }
+  }
+</script>

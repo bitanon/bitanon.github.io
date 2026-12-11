@@ -1,11 +1,32 @@
 import data from '../data/generated/projects.json';
 
 type RawProject = (typeof data.projects)[number];
+/** A package file of a release, as scripts/sync.mjs describes it. */
+export interface DownloadFile {
+  name: string;
+  url: string;
+  /** Bytes. */
+  size: number;
+  /** "Installer", "APK", "Portable ZIP" and so on. */
+  kind: string;
+  /** "ARM64", "x64" and so on, when the file name says. */
+  arch: string | null;
+}
 /** A synced project. `pub` is null for projects that are not on pub.dev. */
-export type Project = Omit<RawProject, 'pub' | 'version' | 'published'> & {
+export type Project = Omit<RawProject, 'pub' | 'version' | 'published' | 'features' | 'release' | 'downloads' | 'packages' | 'buildAnchor'> & {
   pub: RawProject['pub'] | null;
   version: string | null;
   published: string | null;
+  /** Inline HTML, one per bullet of a plain feature list in the README intro. */
+  features: string[];
+  /** The latest GitHub release, for projects without a registry. */
+  release: { url: string; checksums: string | null; attested: boolean } | null;
+  /** The release's packages by platform, best first. */
+  downloads: { platform: string; files: DownloadFile[] }[];
+  /** A line per platform id from the README's Download table. */
+  packages: Record<string, string>;
+  /** Anchor of the README's section on building from source, on the guide page. */
+  buildAnchor: string | null;
 };
 export type Collection = (typeof data.collections)[number];
 export const site = data.site;

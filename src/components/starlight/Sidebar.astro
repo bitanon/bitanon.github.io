@@ -1,7 +1,8 @@
 ---
 // Starlight's sidebar with a card for the current project on top. The card
-// holds every way out of the docs (project page, benchmarks, API reference) so
-// the list below it is only docs pages, which all share this layout.
+// names the project and holds every way out of the docs (overview, benchmarks,
+// API reference), so the list below it is only docs pages, which all share
+// this layout.
 import Default from '@astrojs/starlight/components/Sidebar.astro';
 import { apiReference, hasBenchmarks, projects, url } from '../../lib/data';
 
@@ -13,15 +14,18 @@ const api = p && apiReference(p);
 {
   p && (
     <div class="project-card" style={`--accent:${p.accent}`}>
-      <a href={url(`${p.slug}/`)} class="project-head">
+      <div class="project-head">
         <span class="mark" aria-hidden="true">{p.icon ? <img src={url(p.icon)} alt="" decoding="async" /> : (p.glyph ?? '•')}</span>
         <span class="who">
           <span class="name">{p.name}</span>
           <span class="meta">{p.version ? `v${p.version}` : p.category}</span>
         </span>
-        <span class="go">Overview <span aria-hidden="true">→</span></span>
-      </a>
+      </div>
       <div class="actions">
+        <a href={url(`${p.slug}/`)}>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5 10 4l7 5.5M5 8v8h3.5v-4h3v4H15V8" /></svg>
+          Overview
+        </a>
         {hasBenchmarks(p) && (
           <a href={url(`${p.slug}/benchmarks/`)}>
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 16V9m6 7V4m6 12v-5" /></svg>
@@ -96,27 +100,23 @@ const api = p && apiReference(p);
     font-size: var(--sl-text-xs);
     color: var(--sl-color-gray-3);
   }
-  .go {
-    font-size: var(--sl-text-xs);
-    color: var(--sl-color-gray-3);
-    white-space: nowrap;
-    transition: color 0.15s;
-  }
   /* gray-3 drops just under 4.5:1 on the accent-tinted card in light mode. */
-  :global([data-theme='light']) .meta,
-  :global([data-theme='light']) .go {
+  :global([data-theme='light']) .meta {
     color: var(--sl-color-gray-2);
   }
-  .project-head:hover .go {
-    color: var(--sl-color-white);
-  }
+  /* The buttons wrap when three don't fit the sidebar. The 1px gap shows
+     the hairline behind them, so every button is ruled off on each side. */
   .actions {
     display: flex;
+    flex-wrap: wrap;
+    gap: 1px;
     border-top: 1px solid var(--sl-color-hairline-light);
+    background: var(--sl-color-hairline-light);
   }
   .actions a {
     display: inline-flex;
-    flex: 1;
+    flex: 1 1 auto;
+    background: color-mix(in oklab, var(--accent) 6%, var(--sl-color-bg-sidebar));
     align-items: center;
     justify-content: center;
     gap: 0.375rem;
@@ -128,12 +128,9 @@ const api = p && apiReference(p);
     white-space: nowrap;
     transition: color 0.15s, background-color 0.15s;
   }
-  .actions a + a {
-    border-left: 1px solid var(--sl-color-hairline-light);
-  }
   .actions a:hover {
     color: var(--sl-color-white);
-    background: color-mix(in oklab, var(--sl-color-white) 4%, transparent);
+    background: color-mix(in oklab, var(--sl-color-white) 4%, color-mix(in oklab, var(--accent) 6%, var(--sl-color-bg-sidebar)));
   }
   .actions svg {
     width: 0.95rem;
