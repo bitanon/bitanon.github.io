@@ -1106,10 +1106,45 @@ const releases = [];
 for (const project of projects) {
   results.push(await syncProject(project));
 }
+
+// Packages on pub.dev that depend directly on one of ours (pub.dev's search,
+// "dependency:<name>"), most downloaded first. Optional: when pub.dev search
+// is down the home page leaves the section out.
+async function syncDependents(ours) {
+  const own = new Set(ours);
+  const found = new Map();
+  for (const pkg of ours) {
+    for (let page = 1; page <= 20; page++) {
+      const res = await fetchJson(`https://pub.dev/api/search?q=${encodeURIComponent(`dependency:${pkg}`)}&page=${page}`, { optional: true });
+      if (!res) break;
+      for (const { package: name } of res.packages || []) {
+        if (own.has(name)) continue;
+        const entry = found.get(name) ?? { name, uses: [], downloads30d: 0 };
+        if (!entry.uses.includes(pkg)) entry.uses.push(pkg);
+        found.set(name, entry);
+      }
+      if (!res.next) break;
+    }
+  }
+  const list = [...found.values()];
+  for (let i = 0; i < list.length; i += 8) {
+    await Promise.all(
+      list.slice(i, i + 8).map(async (d) => {
+        const score = await fetchJson(`https://pub.dev/api/packages/${d.name}/score`, { optional: true });
+        d.downloads30d = score?.downloadCount30Days ?? 0;
+      }),
+    );
+  }
+  list.sort((a, b) => b.downloads30d - a.downloads30d || a.name.localeCompare(b.name));
+  log(`${list.length} packages on pub.dev depend on ours`);
+  return list;
+}
+const dependents = await syncDependents(results.filter((p) => p.pub).map((p) => p.pubPackage));
+
 fs.mkdirSync(dataOut, { recursive: true });
 fs.writeFileSync(
   path.join(dataOut, 'projects.json'),
-  JSON.stringify({ generatedAt: new Date().toISOString(), site, collections, projects: results }, null, 2),
+  JSON.stringify({ generatedAt: new Date().toISOString(), site, collections, projects: results, dependents }, null, 2),
 );
 releases.sort((a, b) => b.date.localeCompare(a.date));
 fs.writeFileSync(path.join(dataOut, 'releases.json'), JSON.stringify(releases, null, 2));

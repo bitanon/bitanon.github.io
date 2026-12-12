@@ -12,6 +12,7 @@ import {
   KIND_PLURALS,
   collections,
   compact,
+  dependents,
   dependsOn,
   formatDate,
   inCollection,
@@ -89,6 +90,14 @@ const toolPicks = ['hash', 'base64', 'argon2', 'encrypt', 'uuid', 'totp']
   .map((id) => tools.find((t) => t.id === id))
   .filter((t) => t !== undefined);
 const toolCounts = CATEGORIES.map((c) => ({ category: c, count: tools.filter((t) => t.category === c).length })).filter((c) => c.count > 0);
+
+// Who builds on our packages: the most downloaded, and a count per package.
+const DEPENDENTS_SHOWN = 8;
+const dependentCounts = projects
+  .filter((p) => p.pubPackage)
+  .map((p) => ({ project: p, count: dependents.filter((d) => d.uses.includes(p.pubPackage!)).length }))
+  .filter((c) => c.count > 0)
+  .sort((a, b) => b.count - a.count);
 
 const featured = collections.map((c) => ({ ...c, members: inCollection(c) })).filter((c) => c.members.length > 0);
 
@@ -234,6 +243,40 @@ const principles = [
       {projects.map((p) => <ProjectCard project={p} />)}
     </div>
   </section>
+
+
+  <!-- Used by: packages on pub.dev that depend on ours -->
+  {
+    dependents.length > 0 && (
+      <section id="used-by" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6">
+        <div class="flex flex-col gap-6 rounded-2xl border border-line-8 bg-fg/[0.015] p-6 sm:p-8 lg:flex-row lg:items-center lg:gap-10">
+          <div class="shrink-0 lg:w-60">
+            <p class="text-3xl font-semibold tracking-tight text-fg tabular-nums">{dependents.length}</p>
+            <p class="mt-1 text-sm text-muted">packages on pub.dev depend on Bitanon libraries</p>
+            <ul class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+              {dependentCounts.map((c) => (
+                <li>
+                  <a href={`https://pub.dev/packages?q=${encodeURIComponent(`dependency:${c.project.pubPackage}`)}`} class="text-subtle hover:text-fg">
+                    <span class="font-mono">{c.project.name}</span> <span class="tabular-nums">{c.count}</span> →
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <ul class="flex flex-wrap gap-2" aria-label="Most downloaded">
+            {dependents.slice(0, DEPENDENTS_SHOWN).map((d, i) => (
+              <li class={i >= 6 ? 'max-sm:hidden' : undefined}>
+                <a href={`https://pub.dev/packages/${d.name}`} class="inline-flex items-center gap-2 rounded-lg border border-line-10 bg-surface/80 px-3 py-1.5 font-mono text-xs text-fg-soft transition hover:border-fg/25 hover:text-fg">
+                  {d.name}
+                  <span class="text-faint">{d.uses.join(', ')}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )
+  }
 
   <BenchHighlight />
 
