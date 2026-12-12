@@ -318,6 +318,27 @@ function preambleMedia(intro, dir) {
   return { src, alt: strip(alt), caption: caption || null, width: local?.width ?? null, height: local?.height ?? null };
 }
 
+/**
+ * The items of a README header's centred list line, such as
+ * `<p align="center">AES &middot; ChaCha20 &middot; ML-KEM</p>`, as HTML-escaped
+ * text. Empty when the header has none. A line that also holds the bold
+ * tagline (microbench) keeps only the part after it.
+ */
+function headerList(md) {
+  const block = md
+    .split(/\n\s*\n/)
+    .map((b) => b.trim())
+    .find((b) => /^<p[^>]*align=/i.test(b) && /&middot;|·/.test(b) && !/<img\b/i.test(b));
+  if (!block) return [];
+  const text = block.replace(/^[\s\S]*<\/b>/i, '');
+  const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return strip(text.replace(/&middot;|·/g, '\u0000'))
+    .split('\u0000')
+    .map((t) => t.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .map(esc);
+}
+
 /** Removes title, badges and the header block from a README preamble. */
 function cleanPreamble(md) {
   const blocks = md.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
@@ -945,11 +966,12 @@ async function syncProject(project) {
   }
   const introBlocks = intro.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
   const demo = preambleMedia(intro, dir);
-  // A plain bullet list in the intro ("- Works offline") lists features.
+  // A plain bullet list in the intro ("- Works offline") lists features,
+  // else the centred "A · B · C" line of a README header.
   const featureList = introBlocks.find((b) => /^[-*+] (?!\*\*)/.test(b));
   const features = featureList
     ? featureList.split('\n').map((l) => /^[-*+] (.+)$/.exec(l.trim())?.[1]).filter(Boolean).map((t) => marked.parseInline(rewriteLinks(t, overviewCtx)))
-    : [];
+    : headerList(preamble);
   // An intro paragraph that opens with the tagline: the hero shows it already.
   const introText = (introBlocks.find((b) => !isMediaBlock(b) && !/^[-*+] /.test(b)) || '').replace(
     /^([^\n]*)\n/,
