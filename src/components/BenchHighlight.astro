@@ -1,0 +1,89 @@
+---
+// One headline benchmark per library, against the named alternatives, from
+// each project's synced BENCHMARK.md. Rows that a sync no longer has drop out.
+import ProjectMark from './ProjectMark.astro';
+import { projects, url } from '../lib/data';
+
+const picks = [
+  { slug: 'hashlib', row: 'SHA-256' },
+  { slug: 'cipherlib', row: 'ChaCha20 / Poly1305' },
+  { slug: 'convertlib', row: 'Base-16 decoding' },
+];
+const charts = picks
+  .map(({ slug, row }) => {
+    const p = projects.find((x) => x.slug === slug);
+    // The chosen row, or the project's first featured row if a sync renamed it.
+    const r = p?.benchmarks?.featured?.find((f) => f.name === row) ?? p?.benchmarks?.featured?.[0];
+    return p && r ? { p, r, entries: [...r.entries].sort((a, b) => b.ratio - a.ratio) } : null;
+  })
+  .filter((c) => c !== null);
+const fmt = (x: number) => (x >= 10 ? Math.round(x).toString() : x.toFixed(x >= 2 ? 1 : 2));
+---
+
+{charts.length > 0 && (
+<section id="benchmarks" class="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
+  <div class="card relative overflow-hidden p-6 sm:p-10">
+    <div class="grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)] lg:items-center">
+      <div>
+        <p class="text-sm font-medium text-brand-violet">Benchmarks</p>
+        <h2 class="mt-3 text-3xl font-semibold tracking-tight text-balance text-fg sm:text-4xl">Measured against the packages you’d otherwise use.</h2>
+        <p class="mt-4 leading-relaxed text-muted">Throughput from each library’s published benchmark tables, next to the alternatives on pub.dev. The full tables cover every algorithm and input size.</p>
+        <div class="bench-tabs mt-6 flex flex-wrap gap-2" role="tablist">
+          {
+            charts.map((c, i) => (
+              <button type="button" role="tab" aria-selected={i === 0 ? 'true' : 'false'} data-tab={c.p.slug} class="rounded-full border border-line-10 px-3 py-1.5 text-sm text-muted transition hover:text-fg aria-selected:border-fg/30 aria-selected:bg-fg/10 aria-selected:text-fg">
+                {c.p.name}
+              </button>
+            ))
+          }
+        </div>
+        <a href={url('benchmarks/')} class="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-fg hover:underline">All benchmarks <span aria-hidden="true">→</span></a>
+      </div>
+
+      <div>
+        {
+          charts.map((c, i) => (
+            <figure data-panel={c.p.slug} hidden={i !== 0} class="rounded-2xl border border-line-8 bg-surface/90 p-5 sm:p-6" style={`--accent:${c.p.accent}`}>
+              <figcaption class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <ProjectMark glyph={c.p.glyph} icon={c.p.icon} accent={c.p.accent} size="sm" />
+                <span class="font-medium whitespace-nowrap text-fg">{c.r.name}</span>
+                <span class="text-xs text-subtle max-sm:basis-full sm:ml-auto">{c.r.column} · higher is better</span>
+              </figcaption>
+              <ul class="mt-6 space-y-3.5">
+                {c.entries.map((e) => (
+                  <li class="grid grid-cols-[6.5rem_1fr_5rem] items-center gap-3 text-sm sm:grid-cols-[7.5rem_1fr_5.5rem]">
+                    <span class:list={['truncate font-mono text-xs', e.ours ? 'font-semibold text-fg' : 'text-muted']}>{e.library}</span>
+                    <span class="h-3 overflow-hidden rounded-full bg-fg/[0.05]">
+                      <span
+                        class="bar-grow block h-full rounded-full"
+                        style={`width:${Math.max(e.ratio * 100, 1.5)}%;background:${e.ours ? `linear-gradient(90deg, color-mix(in oklab, ${c.p.accent} 55%, transparent), ${c.p.accent})` : 'color-mix(in oklab, var(--color-fg) 20%, transparent)'}`}
+                      />
+                    </span>
+                    <span class:list={['text-right font-mono text-xs tabular-nums', e.ours ? 'text-fg' : 'text-subtle']}>{e.text}</span>
+                  </li>
+                ))}
+              </ul>
+              <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line-6 pt-4 text-xs text-subtle">
+                <span>
+                  <strong class="text-base font-semibold text-accent">{fmt(c.r.speedup)}×</strong> the fastest alternative
+                </span>
+                <a href={url(`${c.p.slug}/benchmarks/`)} class="font-medium text-fg hover:underline">{c.p.name} benchmarks →</a>
+              </div>
+            </figure>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</section>
+)}
+
+<script>
+  const root = document.getElementById('benchmarks');
+  root?.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((tab) =>
+    tab.addEventListener('click', () => {
+      root!.querySelectorAll('[data-tab]').forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+      root!.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== tab.dataset.tab));
+    }),
+  );
+</script>
