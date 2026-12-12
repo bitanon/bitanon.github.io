@@ -3,6 +3,7 @@ import Site from '../layouts/Site.astro';
 import ProjectMark from '../components/ProjectMark.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import HeroOrbit from '../components/HeroOrbit.astro';
+import BenchHighlight from '../components/BenchHighlight.astro';
 import { KIND_LABEL, getPosts } from '../lib/blog';
 import { homeGraph } from '../lib/schema';
 import { CATEGORIES, libraryProject, toolUrl, tools } from '../lib/toolbox';
@@ -233,6 +234,8 @@ const principles = [
       {projects.map((p) => <ProjectCard project={p} />)}
     </div>
   </section>
+
+  <BenchHighlight />
 
   <!-- How they fit: featured collections -->
   {
