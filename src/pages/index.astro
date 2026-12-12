@@ -209,8 +209,58 @@ const principles = [
       </div>
     </dl>
   </section>
+  <!-- Toolbox -->
+  <section id="toolbox" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-24 sm:px-6">
+    <div class="toolbox-band relative overflow-hidden rounded-3xl border border-line-12 p-6 sm:p-10 lg:p-12">
+      <div class="bg-grid pointer-events-none absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_right,black_10%,transparent_70%)]" aria-hidden="true"></div>
+      <div class="toolbox-glow pointer-events-none absolute -top-32 -right-24 h-80 w-[36rem] rounded-full blur-3xl" aria-hidden="true"></div>
+      <div class="relative grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div>
+          <p class="text-sm font-medium text-brand-cyan">Bitanon Toolbox</p>
+          <h2 class="mt-3 text-3xl font-semibold tracking-tight text-balance text-fg sm:text-4xl">Hash, encode, encrypt and generate in your browser.</h2>
+          <p class="mt-4 leading-relaxed text-muted">
+            {tools.length} tools built on convertlib, hashlib and cipherlib. They run in your browser with no sign-up, so nothing you type is uploaded, and each one shows the Dart code that does the same. Also available as the <code class="font-mono text-fg">bitanon</code> command and an MCP server.
+          </p>
+          <ul class="mt-6 flex flex-wrap gap-2 text-xs text-muted">
+            {toolCounts.map((c) => (
+              <li class="rounded-full border border-line-10 bg-fg/[0.03] px-3 py-1">
+                {c.category} <span class="ml-0.5 text-subtle tabular-nums">{c.count}</span>
+              </li>
+            ))}
+          </ul>
+          <div class="mt-8 flex flex-wrap items-center gap-3">
+            <a href={url('toolbox/')} class="rounded-xl bg-fg px-5 py-2.5 text-sm font-semibold text-canvas shadow-lg shadow-fg/10 transition hover:bg-fg/85">Open the Toolbox</a>
+            <a href={url('toolbox/cli/')} class="inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-medium text-fg hover:underline">
+              Command line and MCP <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
+        <ul class="grid gap-3 sm:grid-cols-2">
+          {toolPicks.map((t, i) => {
+            const lib = libraryProject(t.library);
+            return (
+              <li class={i >= 4 ? 'max-sm:hidden' : undefined}>
+                <a href={toolUrl(t)} class="group flex h-full flex-col gap-1.5 rounded-xl border border-line-8 bg-surface/90 p-4 transition hover:-translate-y-0.5 hover:border-fg/20">
+                  <span class="flex items-center justify-between gap-3">
+                    <span class="font-medium text-fg">{t.name}</span>
+                    <span class="text-xs text-subtle">{t.category}</span>
+                  </span>
+                  <span class="line-clamp-2 text-sm leading-relaxed text-muted">{t.summary}</span>
+                  <span class="mt-auto flex items-center justify-between pt-1 font-mono text-xs">
+                    <span class="text-accent" style={`--accent:${lib?.accent ?? '#8a8a94'}`}>{t.library}</span>
+                    <span class="text-faint transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true">→</span>
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  </section>
+
   <!-- Projects -->
-  <section id="projects" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-24 sm:px-6">
+  <section id="projects" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-28 sm:px-6">
     <div class="flex flex-wrap items-end justify-between gap-6">
       <div class="max-w-2xl">
         <p class="text-sm font-medium text-brand-cyan">Projects</p>
@@ -319,56 +369,6 @@ const principles = [
       );
     })
   }
-
-  <!-- Toolbox -->
-  <section id="toolbox" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-28 sm:px-6">
-    <div class="toolbox-band relative overflow-hidden rounded-3xl border border-line-12 p-6 sm:p-10 lg:p-12">
-      <div class="bg-grid pointer-events-none absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_right,black_10%,transparent_70%)]" aria-hidden="true"></div>
-      <div class="toolbox-glow pointer-events-none absolute -top-32 -right-24 h-80 w-[36rem] rounded-full blur-3xl" aria-hidden="true"></div>
-      <div class="relative grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div>
-          <p class="text-sm font-medium text-brand-cyan">Bitanon Toolbox</p>
-          <h2 class="mt-3 text-3xl font-semibold tracking-tight text-balance text-fg sm:text-4xl">Hash, encode, encrypt and generate in your browser.</h2>
-          <p class="mt-4 leading-relaxed text-muted">
-            {tools.length} tools built on convertlib, hashlib and cipherlib. They run in your browser with no sign-up, so nothing you type is uploaded, and each one shows the Dart code that does the same. Also available as the <code class="font-mono text-fg">bitanon</code> command and an MCP server.
-          </p>
-          <ul class="mt-6 flex flex-wrap gap-2 text-xs text-muted">
-            {toolCounts.map((c) => (
-              <li class="rounded-full border border-line-10 bg-fg/[0.03] px-3 py-1">
-                {c.category} <span class="ml-0.5 text-subtle tabular-nums">{c.count}</span>
-              </li>
-            ))}
-          </ul>
-          <div class="mt-8 flex flex-wrap items-center gap-3">
-            <a href={url('toolbox/')} class="rounded-xl bg-fg px-5 py-2.5 text-sm font-semibold text-canvas shadow-lg shadow-fg/10 transition hover:bg-fg/85">Open the Toolbox</a>
-            <a href={url('toolbox/cli/')} class="inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-medium text-fg hover:underline">
-              Command line and MCP <span aria-hidden="true">→</span>
-            </a>
-          </div>
-        </div>
-        <ul class="grid gap-3 sm:grid-cols-2">
-          {toolPicks.map((t, i) => {
-            const lib = libraryProject(t.library);
-            return (
-              <li class={i >= 4 ? 'max-sm:hidden' : undefined}>
-                <a href={toolUrl(t)} class="group flex h-full flex-col gap-1.5 rounded-xl border border-line-8 bg-surface/90 p-4 transition hover:-translate-y-0.5 hover:border-fg/20">
-                  <span class="flex items-center justify-between gap-3">
-                    <span class="font-medium text-fg">{t.name}</span>
-                    <span class="text-xs text-subtle">{t.category}</span>
-                  </span>
-                  <span class="line-clamp-2 text-sm leading-relaxed text-muted">{t.summary}</span>
-                  <span class="mt-auto flex items-center justify-between pt-1 font-mono text-xs">
-                    <span class="text-accent" style={`--accent:${lib?.accent ?? '#8a8a94'}`}>{t.library}</span>
-                    <span class="text-faint transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true">→</span>
-                  </span>
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    </div>
-  </section>
 
   <!-- Latest from the blog -->
   {
