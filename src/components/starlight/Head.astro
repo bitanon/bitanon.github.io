@@ -1,8 +1,9 @@
 ---
-// Starlight's default <head>, plus the self-hosted fonts: @font-face rules,
-// metric-matched fallbacks and preload links (see `fonts` in astro.config.mjs),
-// the analytics beacon, the Mermaid chart drawing, the blog's RSS feed link and
-// the rel="me" link that verifies the Mastodon profile.
+// Starlight's default <head>, first so that <meta charset> opens the page,
+// plus the self-hosted fonts: @font-face rules, metric-matched fallbacks and
+// preload links (see `fonts` in astro.config.mjs), the analytics beacon, the
+// Mermaid chart drawing, the blog's RSS feed link and the rel="me" link that
+// verifies the Mastodon profile.
 import Default from '@astrojs/starlight/components/Head.astro';
 import { Font } from 'astro:assets';
 import Analytics from '../Analytics.astro';
@@ -10,9 +11,9 @@ import MermaidCharts from './MermaidCharts.astro';
 import { site, url } from '../../lib/data';
 ---
 
+<Default><slot /></Default>
 <Font cssVariable="--font-inter" preload />
 <Font cssVariable="--font-jetbrains-mono" preload />
-<Default><slot /></Default>
 <link rel="alternate" type="application/rss+xml" title={`${site.title} blog`} href={url('blog/rss.xml')} />
 {site.mastodon && <link rel="me" href={site.mastodon} />}
 <Analytics />

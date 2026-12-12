@@ -4,7 +4,7 @@
 // the full definitions.
 import type { Faq } from './toolbox-copy';
 import type { Tool } from './toolbox';
-import { site, url, type Project } from './data';
+import { projects, site, url, type Project } from './data';
 import type { Post } from './blog';
 
 export type JsonLd = Record<string, unknown>;
@@ -171,6 +171,39 @@ export function postGraph(post: Post, origin: URL | undefined): JsonLd {
         [site.title, ''],
         ['Blog', 'blog/'],
         [post.title, `blog/${post.slug}/`],
+      ]),
+    ],
+  };
+}
+
+/**
+ * A docs page (a project's guide, changelog or one of its guides): the page
+ * as a TechArticle about the project, and its breadcrumbs.
+ */
+export function docGraph(doc: { id: string; title: string; description?: string }, origin: URL | undefined): JsonLd {
+  const [slug] = doc.id.split('/');
+  const p = projects.find((x) => x.slug === slug);
+  const path = `${doc.id.replace(/\/?index$/, '')}/`;
+  const page = abs(path, origin);
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'TechArticle',
+        '@id': `${page}#article`,
+        headline: doc.title,
+        ...(doc.description ? { description: doc.description } : {}),
+        url: page,
+        mainEntityOfPage: page,
+        inLanguage: 'en',
+        ...(p ? { about: { '@type': 'SoftwareSourceCode', '@id': `${abs(`${p.slug}/`, origin)}#code`, name: p.name } } : {}),
+        author: publisher(origin),
+        publisher: publisher(origin),
+      },
+      breadcrumbs(origin, [
+        [site.title, ''],
+        ...(p ? ([[p.name, `${p.slug}/`]] as [string, string][]) : []),
+        [doc.title, path],
       ]),
     ],
   };
