@@ -417,6 +417,16 @@
         "url": "https://mastodon.social/@bitan0n/117771296440692306",
         "at": "2026-12-12T03:49:30.241Z"
       }
+    },
+    "https://bitanon.dev/blog/microbench-0-9-2/": {
+      "bluesky": {
+        "url": "https://bsky.app/profile/bitan0n.bsky.social/post/3n4hzd6jmcx2o",
+        "at": "2026-12-12T13:31:09.470Z"
+      },
+      "mastodon": {
+        "url": "https://mastodon.social/@bitan0n/117773583627985137",
+        "at": "2026-12-12T13:31:10.018Z"
+      }
     }
   }
 }
