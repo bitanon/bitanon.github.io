@@ -1,0 +1,53 @@
+---
+// A slim sponsor strip above the header on every hand-built page. Closing it
+// hides it for good in this browser (localStorage). The docs pages don't show
+// it: their header is fixed in place by Starlight and has no room above it.
+import { site } from '../lib/data';
+---
+
+{
+  site.sponsor && (
+    <>
+      {/* Runs before the strip is parsed, so a closed strip never flashes. */}
+      <script is:inline>
+        try {
+          localStorage.getItem('bitanon-sponsor-strip') === 'closed' && document.documentElement.classList.add('sponsor-strip-closed');
+        } catch {}
+      </script>
+      <div id="sponsor-strip" class="sponsor-strip border-b border-line-6 bg-surface-2 text-body" role="region" aria-label="Support Bitanon">
+        <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2 text-xs sm:px-6 sm:text-sm">
+          <svg viewBox="0 0 24 24" class="size-4 shrink-0 text-[#db61a2]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20.25s-7.5-4.6-7.5-10.1A4.15 4.15 0 0 1 8.65 6c1.4 0 2.6.7 3.35 1.85A4.03 4.03 0 0 1 15.35 6a4.15 4.15 0 0 1 4.15 4.15c0 5.5-7.5 10.1-7.5 10.1Z" />
+          </svg>
+          <p class="min-w-0 flex-1 leading-snug">
+            <span class="hidden sm:inline">Bitanon is independent, with no ads and no data sales. </span>
+            <span class="sm:hidden">No ads, no data sales. </span>
+            <a href={site.sponsor} class="font-medium whitespace-nowrap text-fg underline decoration-fg/30 underline-offset-4 hover:decoration-fg">
+              <span class="hidden sm:inline">Sponsor its work on GitHub</span><span class="sm:hidden">Sponsor on GitHub</span><span aria-hidden="true"> →</span>
+            </a>
+          </p>
+          <button type="button" class="sponsor-strip-close -mr-1.5 grid size-7 shrink-0 place-items-center rounded-md text-muted transition hover:bg-fg/[0.06] hover:text-fg" aria-label="Close the sponsor message">
+            <svg viewBox="0 0 20 20" class="size-4" fill="currentColor" aria-hidden="true">
+              <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </>
+  )
+}
+
+<style is:global>
+  .sponsor-strip-closed .sponsor-strip {
+    display: none;
+  }
+</style>
+
+<script>
+  document.querySelector('.sponsor-strip-close')?.addEventListener('click', () => {
+    document.documentElement.classList.add('sponsor-strip-closed');
+    try {
+      localStorage.setItem('bitanon-sponsor-strip', 'closed');
+    } catch {}
+  });
+</script>

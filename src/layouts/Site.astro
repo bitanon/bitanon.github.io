@@ -5,6 +5,7 @@ import logo from '../assets/logo.png';
 import Analytics from '../components/Analytics.astro';
 import ThemeScript from '../components/ThemeScript.astro';
 import SiteHeader from '../components/SiteHeader.astro';
+import SponsorStrip from '../components/SponsorStrip.astro';
 import { generatedAt, projects, site, url, formatDate } from '../lib/data';
 import type { JsonLd } from '../lib/schema';
 import { OG_HEIGHT, OG_WIDTH, ogImagePath, ogKey, siteCards } from '../lib/og';
@@ -69,6 +70,7 @@ const ogImage = new URL(url(ogImagePath(ownCard || key in siteCards() ? key : 'i
   <body class="min-h-screen">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-fg focus:px-3 focus:py-2 focus:text-canvas">Skip to content</a>
 
+    <SponsorStrip />
     <SiteHeader />
 
     <main id="main" data-pagefind-body={searchTitle ? '' : undefined} data-pagefind-meta={searchTitle ? `title:${searchTitle}` : undefined}>
