@@ -521,6 +521,17 @@ function parseDownloadSection(body, ctx) {
 
 // ------------------------------------------------------------- changelog --
 
+/**
+ * The changelog page's meta description: which versions it covers, for
+ * search results ("Release notes for every hashlib version, 1.0.0 to 4.1.0:
+ * new features, fixes and breaking changes.").
+ */
+function changelogDescription(name, entries) {
+  const versions = entries.map((e) => e.version).filter((v) => /^\d/.test(v));
+  const range = versions.length > 1 ? `, ${versions[versions.length - 1]} to ${versions[0]}` : versions.length ? `, ${versions[0]}` : '';
+  return `Release notes for every ${name} version${range}: new features, fixes and breaking changes.`;
+}
+
 function parseChangelog(md) {
   if (!md) return [];
   const entries = [];
@@ -825,7 +836,7 @@ async function syncProject(project) {
       path.join(outDir, 'changelog.md'),
       frontmatter({
         title: `${project.name} changelog`,
-        description: `Release history of ${project.name}.`,
+        description: changelogDescription(project.name, parseChangelog(changelog)),
         editUrl: `${editBase}/CHANGELOG.md`,
         sidebar: { label: 'Changelog', order: 95 },
       }) + rewriteLinks(changelogPage(changelog), ctx),
