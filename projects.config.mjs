@@ -33,6 +33,10 @@
  * @property {string} [collection] Id of a collection below this project belongs to
  * @property {string} [tagline]   Short hero line. Defaults to the registry description.
  * @property {string} [category]  One or two words shown on cards
+ * @property {string} [seoTitle]  What the project is, in the words people search
+ *   for, after its name in the overview page's title and search result
+ *   ("hashlib: SHA-2, BLAKE3, Argon2 and HMAC for Dart · Bitanon"). Keep the
+ *   whole title under about 60 characters. Without it the title is the name.
  * @property {string} accent      Brand colour for this project (any CSS colour)
  * @property {string} [glyph]     1-3 characters shown in the project mark
  * @property {string} [icon]      Repo path of a square image shown as the project
@@ -59,6 +63,7 @@ export const projects = [
     tags: ['Encoding'],
     collection: 'dart-security',
     category: 'Codecs',
+    seoTitle: 'Base64, Base58 and hex codecs for Dart',
     tagline: 'Fast, error-resilient, zero-dependency codecs for Dart.',
     accent: '#f5a524',
     glyph: '01',
@@ -72,6 +77,7 @@ export const projects = [
     tags: ['Cryptography', 'Hashing', 'Passwords'],
     collection: 'dart-security',
     category: 'Hashing & KDF',
+    seoTitle: 'SHA-2, BLAKE3, Argon2 and HMAC for Dart',
     tagline:
       'Secure hashes, MACs, password KDFs, OTPs and secure random — in pure Dart.',
     accent: '#17c964',
@@ -88,6 +94,7 @@ export const projects = [
     collection: 'dart-security',
     status: 'beta',
     category: 'Encryption & PQC',
+    seoTitle: 'AES, ChaCha20 and ML-KEM for Dart',
     tagline:
       'Symmetric ciphers, AEAD and post-quantum ML-KEM, implemented in pure Dart.',
     accent: '#7c6cff',
@@ -103,6 +110,7 @@ export const projects = [
     tags: ['Benchmarking', 'Performance'],
     status: 'beta',
     category: 'Benchmarking',
+    seoTitle: 'benchmark harness for Dart',
     tagline:
       'A zero-dependency microbenchmark harness for Dart.',
     install: 'dart pub add dev:microbench',
@@ -122,6 +130,7 @@ export const projects = [
     platforms: ['android', 'macos', 'windows', 'linux', 'web'],
     comingPlatforms: ['ios'],
     category: 'Security app',
+    seoTitle: 'encrypted, offline 2FA app',
     tagline: 'Two-step sign-in codes, sealed on your device.',
     docsDir: 'docs/guide',
     accent: '#f59e0b',
