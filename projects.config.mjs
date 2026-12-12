@@ -150,7 +150,7 @@ export const collections = [
     eyebrow: 'Featured collection',
     title: 'The Dart security stack',
     description:
-      'Three pure-Dart packages that layer cleanly: codecs at the base, hashing on top of them, and encryption on top of hashing. Each is published and versioned on its own, so you only pull in the layer you need.',
+      'The building blocks for apps that protect data on the device: three pure-Dart packages that layer cleanly, with codecs at the base, hashing on top of them, and encryption on top of hashing. Each is published and versioned on its own, so you only pull in the layer you need.',
   },
 ];
 
@@ -160,7 +160,7 @@ export const site = {
   title: 'Bitanon',
   tagline: 'Software that’s correct, fast, and built to last.',
   description:
-    'Bitanon builds open-source software: focused libraries, tools and apps that are checked against the specs, benchmarked in the open, and maintained for the long run.',
+    'Bitanon builds open-source apps, tools and libraries that do their work on your device. What you put in them isn’t collected, sold, shared or used to train AI models.',
   github: 'https://github.com/bitanon',
   pubPublisher: 'https://pub.dev/publishers/bitanon.dev/packages',
   // Every CHANGELOG release published on or after this date gets a post on
