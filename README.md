@@ -1,8 +1,16 @@
 # bitanon.dev
 
 Home of [Bitanon](https://github.com/bitanon) open-source projects, with docs
-synced from each project. Today that is three Dart packages (**convertlib**,
-**hashlib** and **cipherlib**); the registry is built for any kind of project.
+synced from each project. Today that is four Dart packages (**convertlib**,
+**hashlib**, **cipherlib** and **microbench**) and the **Authenticator** app;
+the registry is built for any kind of project.
+
+- A page for every project, with its guides, changelog and benchmarks
+- Docs synced from each project's repository, never copied by hand
+- API reference for every Dart package, in the site's own theme
+- A blog with a post for every release, and an RSS feed
+- Bitanon Toolbox: hash, encode and encrypt in the browser
+- Light and dark themes, site-wide search and social cards
 
 Built with [Astro](https://astro.build), [Starlight](https://starlight.astro.build)
 and [Tailwind CSS](https://tailwindcss.com). Deployed to GitHub Pages.
