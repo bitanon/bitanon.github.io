@@ -93,34 +93,34 @@ const featured = collections.map((c) => ({ ...c, members: inCollection(c) })).fi
 
 const principles = [
   {
+    title: 'Your data stays on your device',
+    body: 'Apps and tools do their work locally. What you type, store or encrypt in them isn’t uploaded to Bitanon or to anyone else, and you decide when it leaves your device.',
+    icon: 'M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z',
+  },
+  {
+    title: 'No tracking, ads or data sales',
+    body: 'Bitanon apps have no ads, no usage analytics and no advertising IDs. Bitanon doesn’t sell or share your data, and doesn’t use it to train AI models.',
+    icon: 'M3.98 8.22A10.48 10.48 0 0 0 1.93 12c1.29 4.34 5.31 7.5 10.07 7.5.99 0 1.95-.14 2.86-.39M6.23 6.23A10.45 10.45 0 0 1 12 4.5c4.76 0 8.77 3.16 10.07 7.5a10.52 10.52 0 0 1-4.29 5.77M6.23 6.23 3 3m3.23 3.23 3.65 3.65m7.89 7.89L21 21m-3.23-3.23-3.65-3.65m0 0a3 3 0 1 0-4.24-4.24m4.24 4.24L9.88 9.88',
+  },
+  {
+    title: 'Open, so you can check',
+    body: 'Every project is open source under a permissive license, with public issue trackers and docs generated from the source. Read the code, build it yourself, and see what it does with your data.',
+    icon: 'M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5',
+  },
+  {
     title: 'Correct, and provably so',
-    body: 'Behaviour is pinned by the specs it implements: official known-answer vectors, RFC and NIST test suites, and differential tests against independent implementations.',
+    body: 'Privacy depends on getting the details right. Behaviour is pinned by the specs it implements: official known-answer vectors, RFC and NIST test suites, and differential tests against independent implementations.',
     icon: 'M9 12.75 11.25 15 15 9.75M21 12c0 1.27-.63 2.39-1.6 3.07.2 1.17-.15 2.42-1.05 3.32-.9.9-2.15 1.25-3.32 1.05A3.74 3.74 0 0 1 12 21c-1.27 0-2.39-.63-3.07-1.6-1.17.2-2.42-.15-3.32-1.05-.9-.9-1.25-2.15-1.05-3.32A3.74 3.74 0 0 1 3 12c0-1.27.63-2.39 1.6-3.07-.2-1.17.15-2.42 1.05-3.32.9-.9 2.15-1.25 3.32-1.05A3.74 3.74 0 0 1 12 3c1.27 0 2.39.63 3.07 1.6 1.17-.2 2.42.15 3.32 1.05.9.9 1.25 2.15 1.05 3.32A3.74 3.74 0 0 1 21 12Z',
   },
   {
-    title: 'Fast where it matters',
-    body: 'Hot paths are hand-tuned and measured. Benchmarks are published with their raw data, against the alternatives you would otherwise pick.',
+    title: 'Fast, with few dependencies',
+    body: 'Hot paths are hand-tuned and benchmarked in the open against the alternatives. Projects lean on the standard library and on each other, so less third-party code ends up in your app.',
     icon: 'M3.75 13.5 14.25 2.25 12 10.5h8.25L9.75 21.75 12 13.5H3.75Z',
   },
   {
-    title: 'Few dependencies',
-    body: 'Every dependency is a liability you inherit. Projects lean on the standard library and on each other, and nothing else unless it earns its place.',
-    icon: 'M6.43 9.75 2.25 12l4.18 2.25m0-4.5 5.57 3 5.57-3m-11.14 0L2.25 7.5 12 2.25l9.75 5.25-4.18 2.25m0 0L21.75 12l-4.18 2.25m0 0 4.18 2.25L12 21.75 2.25 16.5l4.18-2.25m11.14 0-5.57 3-5.57-3',
-  },
-  {
-    title: 'Runs everywhere it should',
-    body: 'Portable by default. No native glue unless a platform truly needs it, and every supported platform is tested in CI.',
-    icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-8 9h16M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z',
-  },
-  {
-    title: 'Maintained for the long run',
-    body: 'Semantic versioning, written changelogs and old SDKs kept supported for as long as practical. Upgrades should never be a surprise.',
+    title: 'Built to last',
+    body: 'Semantic versioning, written changelogs, every supported platform tested in CI, and old SDKs kept supported for as long as practical. Upgrades should never be a surprise.',
     icon: 'M16.02 9.35h4.99v-.01M2.98 19.64v-4.99m0 0h4.99m-5-.01 3.18 3.18a8.25 8.25 0 0 0 13.8-3.7M4.03 9.86a8.25 8.25 0 0 1 13.8-3.7l3.18 3.18m0-4.99v4.99',
-  },
-  {
-    title: 'Open by default',
-    body: 'Permissive licenses, public issue trackers and docs generated straight from the source, so what you read is what ships.',
-    icon: 'M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5',
   },
 ];
 ---
@@ -284,7 +284,7 @@ const principles = [
           <p class="text-sm font-medium text-brand-cyan">Bitanon Toolbox</p>
           <h2 class="mt-3 text-3xl font-semibold tracking-tight text-balance text-fg sm:text-4xl">Hash, encode, encrypt and generate in your browser.</h2>
           <p class="mt-4 leading-relaxed text-muted">
-            {tools.length} tools built on convertlib, hashlib and cipherlib. They run on your device, so nothing you type is uploaded, and each one shows the Dart code that does the same. Also available as the <code class="font-mono text-fg">bitanon</code> command and an MCP server.
+            {tools.length} tools built on convertlib, hashlib and cipherlib. They run in your browser with no sign-up, so nothing you type is uploaded, and each one shows the Dart code that does the same. Also available as the <code class="font-mono text-fg">bitanon</code> command and an MCP server.
           </p>
           <ul class="mt-6 flex flex-wrap gap-2 text-xs text-muted">
             {toolCounts.map((c) => (
@@ -365,13 +365,12 @@ const principles = [
     <div class="grid gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
       <div>
         <p class="text-sm font-medium text-brand-green">About Bitanon</p>
-        <h2 class="mt-3 text-3xl font-semibold tracking-tight text-fg sm:text-4xl">Correct first. Fast always. Here for years.</h2>
+        <h2 class="mt-3 text-3xl font-semibold tracking-tight text-fg sm:text-4xl">Private by design. Tested in the open. Built to last.</h2>
       </div>
       <div class="space-y-4 leading-relaxed text-muted lg:pt-8">
         <p>
-          Bitanon is a family of open-source projects started by <a href={site.founder.url} class="text-fg underline decoration-line-15 underline-offset-4 hover:decoration-fg">{site.founder.name}</a>. It began with Dart libraries for encoding, hashing and encryption, and it is not limited to them: tools, apps and other languages come next.
+          Bitanon is a family of open-source projects started by <a href={site.founder.url} class="text-fg underline decoration-line-15 underline-offset-4 hover:decoration-fg">{site.founder.name}</a>: software that keeps your data under your control. Every project is held to the same standards:
         </p>
-        <p>Every project is held to the same standards, whatever the language or platform:</p>
       </div>
     </div>
     <div class="mt-12 grid gap-px overflow-hidden rounded-2xl border border-line-7 bg-line-7 sm:grid-cols-2 lg:grid-cols-3">
