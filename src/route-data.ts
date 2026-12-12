@@ -1,6 +1,7 @@
 import { defineRouteMiddleware, type StarlightRouteData } from '@astrojs/starlight/route-data';
-import { projects, url } from './lib/data';
+import { projects, site, url } from './lib/data';
 import { OG_HEIGHT, OG_WIDTH, ogImagePath } from './lib/og';
+import { docGraph } from './lib/schema';
 
 type Entry = StarlightRouteData['sidebar'][number];
 type Link = Extract<Entry, { type: 'link' }>;
@@ -17,6 +18,8 @@ export const onRequest = defineRouteMiddleware((context) => {
   if (route.entry.id.startsWith('404')) route.head.push({ tag: 'meta', attrs: { name: 'robots', content: 'noindex' } });
   const project = projects.find((p) => route.id === p.slug || route.id.startsWith(`${p.slug}/`));
   if (!project) return;
+  nameProject(route, project.name);
+  addStructuredData(route, context.site);
   const group = route.sidebar.find((e) => e.type === 'group' && e.label === project.name);
   if (!group || group.type !== 'group') return;
   route.sidebar = groupGuides(group.entries, project);
@@ -69,4 +72,19 @@ function addSocialCard(route: StarlightRouteData, site: URL | undefined) {
   meta({ property: 'og:image:alt', content: alt });
   meta({ name: 'twitter:image', content: image });
   meta({ name: 'twitter:image:alt', content: alt });
+}
+
+// A guide's own title ("Your first benchmark") doesn't say which project it
+// is about, in the tab or in search results: add the project's name.
+function nameProject(route: StarlightRouteData, name: string) {
+  const title = route.head.find((h) => h.tag === 'title');
+  if (!title || route.entry.data.title.toLowerCase().includes(name.toLowerCase())) return;
+  title.content = `${route.entry.data.title} · ${name} · ${site.title}`;
+}
+
+// schema.org data for search engines: the page as a TechArticle about its
+// project, and its breadcrumbs (see src/lib/schema.ts).
+function addStructuredData(route: StarlightRouteData, site: URL | undefined) {
+  const graph = docGraph({ id: route.id, title: route.entry.data.title, description: route.entry.data.description }, site);
+  route.head.push({ tag: 'script', attrs: { type: 'application/ld+json' }, content: JSON.stringify(graph).replace(/</g, '\\u003c') });
 }
