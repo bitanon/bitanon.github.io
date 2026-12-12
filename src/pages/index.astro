@@ -44,7 +44,11 @@ const FILTERS_FROM = 8;
 // Two cards a row when three a row would leave one card alone.
 const twoUp = projects.length % 3 === 1 && projects.length % 2 === 0;
 
-const latestPosts = (await getPosts()).slice(0, 3);
+// The newest posts, with at most one release per project, so a burst of
+// patch releases from one project doesn't fill the row.
+const latestPosts = (await getPosts())
+  .filter((post, i, all) => post.kind !== 'release' || all.findIndex((o) => o.kind === 'release' && o.project?.slug === post.project?.slug) === i)
+  .slice(0, 3);
 
 // Follow and support: every channel in site config, hidden when empty.
 const ICONS = {
