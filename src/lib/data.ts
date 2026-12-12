@@ -36,6 +36,10 @@ export const projects = data.projects as Project[];
 export const collections: Collection[] = data.collections ?? [];
 export const inCollection = (c: Collection) => projects.filter((p) => p.collection === c.id);
 export const generatedAt = new Date(data.generatedAt);
+/** A package on pub.dev that depends directly on one of ours (scripts/sync.mjs). */
+export type Dependent = { name: string; uses: string[]; downloads30d: number };
+/** Every such package, most downloaded first. */
+export const dependents: Dependent[] = (data as { dependents?: Dependent[] }).dependents ?? [];
 
 export const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 export const url = (p = '') => base + p.replace(/^\//, '');
