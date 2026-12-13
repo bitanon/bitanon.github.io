@@ -79,7 +79,10 @@ function checkout(project) {
       let sha = '';
       try {
         sha = git(['rev-parse', 'HEAD'], dir);
-        const remoteHead = git(['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], dir);
+        const remoteHead = git(
+          ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'],
+          dir,
+        );
         branch = remoteHead.replace(/^origin\//, '');
       } catch {
         // Not fatal: links fall back to HEAD.
@@ -118,7 +121,10 @@ async function copyIcon(project, dir) {
   }
   const marks = path.join(root, 'public', 'marks');
   fs.mkdirSync(marks, { recursive: true });
-  await sharp(from).resize(256, 256, { fit: 'cover' }).png().toFile(path.join(marks, `${project.slug}.png`));
+  await sharp(from)
+    .resize(256, 256, { fit: 'cover' })
+    .png()
+    .toFile(path.join(marks, `${project.slug}.png`));
   return `marks/${project.slug}.png`;
 }
 
@@ -140,13 +146,15 @@ const plainText = (s) =>
 function firstParagraph(md) {
   for (const block of md.split(/\n\s*\n/)) {
     const b = block.trim();
-    if (b && !/^(#|```|~~~|\||<|>|[-*+] |\d+\. |!\[)/.test(b)) return plainText(b);
+    if (b && !/^(#|```|~~~|\||<|>|[-*+] |\d+\. |!\[)/.test(b))
+      return plainText(b);
   }
   return null;
 }
 
 /** The first sentence of plain text, for a short blurb; the whole text if it has one sentence. */
-const firstSentence = (s) => (s ? (/^.+?[.!?](?=\s+\p{Lu})/u.exec(s)?.[0] ?? s) : s);
+const firstSentence = (s) =>
+  s ? (/^.+?[.!?](?=\s+\p{Lu})/u.exec(s)?.[0] ?? s) : s;
 
 /**
  * Reads a guide index (docs/README.md) written for GitHub: every link to a
@@ -159,7 +167,8 @@ const firstSentence = (s) => (s ? (/^.+?[.!?](?=\s+\p{Lu})/u.exec(s)?.[0] ?? s) 
 function parseGuideIndex(md) {
   const entries = [];
   const seen = new Set();
-  const linkRe = /\[([^\]]+)\]\(\s*<?(?:\.\/)?([^)\s>#]+\.mdx?)(?:#[^)\s>]*)?>?\s*\)/gi;
+  const linkRe =
+    /\[([^\]]+)\]\(\s*<?(?:\.\/)?([^)\s>#]+\.mdx?)(?:#[^)\s>]*)?>?\s*\)/gi;
   let heading = null;
   let fence = false;
   for (const line of md.split('\n')) {
@@ -171,22 +180,41 @@ function parseGuideIndex(md) {
       continue;
     }
     const add = (file, group, description) => {
-      if (/^(\.\.\/|\/)/.test(file) || isGuideIndex(file) || seen.has(file.toLowerCase())) return;
+      if (
+        /^(\.\.\/|\/)/.test(file) ||
+        isGuideIndex(file) ||
+        seen.has(file.toLowerCase())
+      )
+        return;
       seen.add(file.toLowerCase());
-      entries.push({ file, group: group || null, description: description || null });
+      entries.push({
+        file,
+        group: group || null,
+        description: description || null,
+      });
     };
     if (/^\s*\|/.test(line)) {
-      const cells = line.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      const cells = line
+        .trim()
+        .replace(/^\||\|$/g, '')
+        .split('|')
+        .map((c) => c.trim());
       const at = cells.findIndex((c) => new RegExp(linkRe.source, 'i').test(c));
       if (at < 0) continue;
       for (const m of cells[at].matchAll(linkRe)) {
-        add(m[2], at > 0 ? plainText(cells[0]) : heading, at < cells.length - 1 ? plainText(cells[cells.length - 1]) : null);
+        add(
+          m[2],
+          at > 0 ? plainText(cells[0]) : heading,
+          at < cells.length - 1 ? plainText(cells[cells.length - 1]) : null,
+        );
       }
       continue;
     }
     const item = /^\s*(?:[-*+]|\d+\.)\s+(.*)$/.exec(line);
     for (const m of line.matchAll(linkRe)) {
-      const after = item ? plainText(line.slice(m.index + m[0].length)).replace(/^[\s:—–-]+/, '') : '';
+      const after = item
+        ? plainText(line.slice(m.index + m[0].length)).replace(/^[\s:—–-]+/, '')
+        : '';
       add(m[2], item ? heading : null, after || null);
     }
   }
@@ -203,7 +231,12 @@ function readmeGuideLinks(body, docsRel) {
   const prefix = `${docsRel.replace(/\/$/, '')}/`.toLowerCase();
   return parseGuideIndex(body ?? '')
     .filter((e) => e.file.toLowerCase().startsWith(prefix))
-    .map((e) => ({ file: e.file.slice(prefix.length), group: null, description: null, blurb: e.description && capitalize(e.description) }));
+    .map((e) => ({
+      file: e.file.slice(prefix.length),
+      group: null,
+      description: null,
+      blurb: e.description && capitalize(e.description),
+    }));
 }
 
 /**
@@ -215,30 +248,48 @@ function readmeGuideLinks(body, docsRel) {
 function stripGuideNav(md) {
   const blocks = md.trimEnd().split(/\n\s*\n/);
   const last = blocks.at(-1) ?? '';
-  const links = [...last.matchAll(/\[[^\]]+\]\(\s*<?(?!https?:|#)[^)\s>]+\.mdx?(?:#[^)\s>]*)?>?\s*\)/gi)];
-  const rest = last.replace(/\[[^\]]+\]\([^)]*\)/g, '').replace(/\b(next|previous|prev|back|up)\b\s*:?/gi, '');
-  if (links.length && /^[\s·•|,–—-]*$/.test(rest)) md = blocks.slice(0, -1).join('\n\n') + '\n';
+  const links = [
+    ...last.matchAll(
+      /\[[^\]]+\]\(\s*<?(?!https?:|#)[^)\s>]+\.mdx?(?:#[^)\s>]*)?>?\s*\)/gi,
+    ),
+  ];
+  const rest = last
+    .replace(/\[[^\]]+\]\([^)]*\)/g, '')
+    .replace(/\b(next|previous|prev|back|up)\b\s*:?/gi, '');
+  if (links.length && /^[\s·•|,–—-]*$/.test(rest))
+    md = blocks.slice(0, -1).join('\n\n') + '\n';
   // A closing "Where to go next" section that only lists other guides.
-  const next = /\n## [^\n]*\b(next|read next|see also)\b[^\n]*\n([\s\S]*)$/i.exec(md);
+  const next =
+    /\n## [^\n]*\b(next|read next|see also)\b[^\n]*\n([\s\S]*)$/i.exec(md);
   if (next) {
     const items = next[2].trim().split(/\n(?=[-*+] )/);
-    const onlyGuides = items.every((it) => /^[-*+] \[[^\]]+\]\(\s*<?(?!https?:|#)[^)\s>]+\.mdx?(?:#[^)\s>]*)?>?\s*\)/i.test(it));
+    const onlyGuides = items.every((it) =>
+      /^[-*+] \[[^\]]+\]\(\s*<?(?!https?:|#)[^)\s>]+\.mdx?(?:#[^)\s>]*)?>?\s*\)/i.test(
+        it,
+      ),
+    );
     if (onlyGuides) md = md.slice(0, next.index) + '\n';
   }
   return md;
 }
 
-const readIf = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null);
+const readIf = (file) =>
+  fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
 
 // --------------------------------------------------------------- markdown --
 
+/**
+ * A heading's anchor, as GitHub and Starlight make it: "## 🚀 Benchmarks" is
+ * "-benchmarks", keeping the hyphen left by the space after the emoji.
+ */
 const slugify = (s) =>
   s
-    .toLowerCase()
     .replace(/<[^>]+>/g, '')
-    .replace(/[^\p{L}\p{N}\s-]/gu, '')
     .trim()
-    .replace(/\s/g, '-');
+    .toLowerCase()
+    // \p{M} keeps the invisible selector of an emoji like 🏷️, as GitHub does.
+    .replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, '')
+    .replace(/ /g, '-');
 
 /** Heading text normalised for matching: no emoji/punctuation, lowercase. */
 const norm = (s) =>
@@ -266,14 +317,19 @@ function splitSections(md) {
   }
   return {
     preamble: pre.join('\n'),
-    sections: sections.map((s) => ({ ...s, key: norm(s.title), body: s.body.join('\n').trim() })),
+    sections: sections.map((s) => ({
+      ...s,
+      key: norm(s.title),
+      body: s.body.join('\n').trim(),
+    })),
   };
 }
 
 const findSection = (sections, ...keys) =>
   sections.find((s) => keys.some((k) => s.key === k || s.key.startsWith(k)));
 
-const BADGE_SRC = /shields\.io|badge|codecov\.io|pub\.dev\/packages\/[^/]+\/(score|popularity)/i;
+const BADGE_SRC =
+  /shields\.io|badge|codecov\.io|pub\.dev\/packages\/[^/]+\/(score|popularity)/i;
 
 /** Image sources in a markdown or HTML block. */
 const imageSources = (b) => [
@@ -286,7 +342,8 @@ const imageSources = (b) => [
  * GIF, alone or centred with a caption. Badge rows are not media.
  */
 const isMediaBlock = (b) =>
-  /^(<p\b|<div\b|<picture\b|<img\b|<a\b[^>]*>\s*<img\b|!\[)/i.test(b) && imageSources(b).some((src) => !BADGE_SRC.test(src));
+  /^(<p\b|<div\b|<picture\b|<img\b|<a\b[^>]*>\s*<img\b|!\[)/i.test(b) &&
+  imageSources(b).some((src) => !BADGE_SRC.test(src));
 
 /** Width and height of a local PNG or GIF, read from its header, else null. */
 function imageSize(file) {
@@ -295,8 +352,10 @@ function imageSize(file) {
     const buf = Buffer.alloc(24);
     fs.readSync(fd, buf, 0, 24, 0);
     fs.closeSync(fd);
-    if (buf.toString('ascii', 0, 3) === 'GIF') return { width: buf.readUInt16LE(6), height: buf.readUInt16LE(8) };
-    if (buf.toString('ascii', 1, 4) === 'PNG') return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+    if (buf.toString('ascii', 0, 3) === 'GIF')
+      return { width: buf.readUInt16LE(6), height: buf.readUInt16LE(8) };
+    if (buf.toString('ascii', 1, 4) === 'PNG')
+      return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
   } catch {
     // missing or unreadable
   }
@@ -311,11 +370,28 @@ function preambleMedia(intro, dir) {
   const block = intro.split(/\n\s*\n/).find(isMediaBlock);
   if (!block) return null;
   const src = imageSources(block).find((s) => !BADGE_SRC.test(s));
-  const tag = new RegExp(`<img\\b[^>]*src=(["'])${src.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\1[^>]*>`, 'i').exec(block)?.[0] ?? '';
-  const alt = /\balt=(["'])([^"']*)\1/i.exec(tag)?.[2] ?? /!\[([^\]]*)\]/.exec(block)?.[1] ?? '';
-  const caption = block.includes('<br') ? strip(block.slice(block.lastIndexOf('<br')).replace(/^<br\s*\/?>/i, '')) : '';
-  const local = /^(https?:|data:|\/\/)/i.test(src) ? null : imageSize(path.join(dir, src));
-  return { src, alt: strip(alt), caption: caption || null, width: local?.width ?? null, height: local?.height ?? null };
+  const tag =
+    new RegExp(
+      `<img\\b[^>]*src=(["'])${src.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\1[^>]*>`,
+      'i',
+    ).exec(block)?.[0] ?? '';
+  const alt =
+    /\balt=(["'])([^"']*)\1/i.exec(tag)?.[2] ??
+    /!\[([^\]]*)\]/.exec(block)?.[1] ??
+    '';
+  const caption = block.includes('<br')
+    ? strip(block.slice(block.lastIndexOf('<br')).replace(/^<br\s*\/?>/i, ''))
+    : '';
+  const local = /^(https?:|data:|\/\/)/i.test(src)
+    ? null
+    : imageSize(path.join(dir, src));
+  return {
+    src,
+    alt: strip(alt),
+    caption: caption || null,
+    width: local?.width ?? null,
+    height: local?.height ?? null,
+  };
 }
 
 /**
@@ -328,10 +404,14 @@ function headerList(md) {
   const block = md
     .split(/\n\s*\n/)
     .map((b) => b.trim())
-    .find((b) => /^<p[^>]*align=/i.test(b) && /&middot;|·/.test(b) && !/<img\b/i.test(b));
+    .find(
+      (b) =>
+        /^<p[^>]*align=/i.test(b) && /&middot;|·/.test(b) && !/<img\b/i.test(b),
+    );
   if (!block) return [];
   const text = block.replace(/^[\s\S]*<\/b>/i, '');
-  const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = (t) =>
+    t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   return strip(text.replace(/&middot;|·/g, '\u0000'))
     .split('\u0000')
     .map((t) => t.replace(/\s+/g, ' ').trim())
@@ -341,13 +421,17 @@ function headerList(md) {
 
 /** Removes title, badges and the header block from a README preamble. */
 function cleanPreamble(md) {
-  const blocks = md.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
+  const blocks = md
+    .split(/\n\s*\n/)
+    .map((b) => b.trim())
+    .filter(Boolean);
   const dropped = blocks.map((b) => {
     if (isMediaBlock(b)) return false;
     if (/^# /.test(b)) return true;
     if (/^<h1/i.test(b)) return true;
     if (/^(\[!\[[^\n]*\s*)+$/.test(b.replace(/&rarr;/g, ''))) return true;
-    if (/^<p[^>]*align=/i.test(b) && /<(img|b|h1)|&middot;/i.test(b)) return true;
+    if (/^<p[^>]*align=/i.test(b) && /<(img|b|h1)|&middot;/i.test(b))
+      return true;
     return false;
   });
   return blocks
@@ -367,7 +451,14 @@ function cleanPreamble(md) {
  * - #anchors that moved to another page (e.g. #benchmarks) -> that page
  */
 function rewriteLinks(md, ctx) {
-  const { repo, branch, movedAnchors = {}, fromDir = '', docsDir = 'docs', base = '../' } = ctx;
+  const {
+    repo,
+    branch,
+    movedAnchors = {},
+    fromDir = '',
+    docsDir = 'docs',
+    base = '../',
+  } = ctx;
   const fix = (url, isImage) => {
     if (!url || /^(https?:|mailto:|data:|\/\/)/i.test(url)) return url;
     if (url.startsWith('#')) {
@@ -375,21 +466,34 @@ function rewriteLinks(md, ctx) {
       return target ? (target.includes('?') ? target : `${target}${url}`) : url;
     }
     const [p, hash = ''] = url.split('#');
-    const resolved = path.posix.normalize(path.posix.join(fromDir, p)).replace(/^\.\//, '');
+    const resolved = path.posix
+      .normalize(path.posix.join(fromDir, p))
+      .replace(/^\.\//, '');
     if (resolved.startsWith(`${docsDir}/`) && /\.mdx?$/i.test(resolved)) {
       const rel = resolved.slice(docsDir.length + 1);
-      const slug = isGuideIndex(rel) ? 'guides' : rel.replace(/\.mdx?$/i, '').toLowerCase();
+      const slug = isGuideIndex(rel)
+        ? 'guides'
+        : rel.replace(/\.mdx?$/i, '').toLowerCase();
       return `${base}${slug}/${hash ? `#${hash}` : ''}`;
     }
-    if (isImage) return `https://raw.githubusercontent.com/${repo}/${branch}/${resolved}`;
+    if (isImage)
+      return `https://raw.githubusercontent.com/${repo}/${branch}/${resolved}`;
     return `https://github.com/${repo}/blob/${branch}/${resolved}${hash ? `#${hash}` : ''}`;
   };
   return linkRfcsInMarkdown(md)
-    .replace(/(!?)\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(\s+"[^"]*")?\s*\)/g, (m, bang, text, url, title = '') =>
-      `${bang}[${text}](${fix(url, !!bang)}${title})`,
+    .replace(
+      /(!?)\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(\s+"[^"]*")?\s*\)/g,
+      (m, bang, text, url, title = '') =>
+        `${bang}[${text}](${fix(url, !!bang)}${title})`,
     )
-    .replace(/^(\s*\[[^\]]+\]:\s*)(\S+)/gm, (m, pre, url) => `${pre}${fix(url, false)}`)
-    .replace(/\b(href|src)=(["'])([^"']+)\2/g, (m, attr, q, url) => `${attr}=${q}${fix(url, attr === 'src')}${q}`);
+    .replace(
+      /^(\s*\[[^\]]+\]:\s*)(\S+)/gm,
+      (m, pre, url) => `${pre}${fix(url, false)}`,
+    )
+    .replace(
+      /\b(href|src)=(["'])([^"']+)\2/g,
+      (m, attr, q, url) => `${attr}=${q}${fix(url, attr === 'src')}${q}`,
+    );
 }
 
 /**
@@ -398,8 +502,10 @@ function rewriteLinks(md, ctx) {
  * plain text.
  */
 const mermaidToHtml = (md) =>
-  md.replace(/^```mermaid[^\n]*\n([\s\S]*?)^```[ \t]*$/gm, (m, src) =>
-    `<pre class="mermaid">${src.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n$/, '')}</pre>`,
+  md.replace(
+    /^```mermaid[^\n]*\n([\s\S]*?)^```[ \t]*$/gm,
+    (m, src) =>
+      `<pre class="mermaid">${src.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n$/, '')}</pre>`,
   );
 
 const yamlString = (s) => JSON.stringify(String(s));
@@ -410,7 +516,8 @@ function frontmatter(fields) {
     if (v === undefined || v === null) continue;
     if (typeof v === 'object') {
       lines.push(`${k}:`);
-      for (const [k2, v2] of Object.entries(v)) lines.push(`  ${k2}: ${typeof v2 === 'string' ? yamlString(v2) : v2}`);
+      for (const [k2, v2] of Object.entries(v))
+        lines.push(`  ${k2}: ${typeof v2 === 'string' ? yamlString(v2) : v2}`);
     } else lines.push(`${k}: ${typeof v === 'string' ? yamlString(v) : v}`);
   }
   lines.push('---', '');
@@ -436,14 +543,20 @@ function parseHighlights(body) {
   // "- **Title**: text" (may wrap over several indented lines)
   const bullets = body.split(/\n(?=- )/).filter((b) => b.startsWith('- '));
   for (const b of bullets) {
-    const m = /^- \*\*(.+?)\*\*\s*[:—–-]?\s*([\s\S]*)$/.exec(b.replace(/\n\s+/g, ' ').trim());
+    const m = /^- \*\*(.+?)\*\*\s*[:—–-]?\s*([\s\S]*)$/.exec(
+      b.replace(/\n\s+/g, ' ').trim(),
+    );
     if (m) items.push({ title: m[1].replace(/[:.]$/, ''), body: m[2].trim() });
   }
   if (items.length) return items.map(cardHtml);
   // | icon | **Title** | text |
   for (const row of body.split('\n')) {
-    const cells = row.split('|').slice(1, -1).map((c) => c.trim());
-    if (cells.length < 2 || /^:?-+:?$/.test(cells[0]) || /^-+/.test(cells[1])) continue;
+    const cells = row
+      .split('|')
+      .slice(1, -1)
+      .map((c) => c.trim());
+    if (cells.length < 2 || /^:?-+:?$/.test(cells[0]) || /^-+/.test(cells[1]))
+      continue;
     const titleIdx = cells.findIndex((c) => /^\*\*.+\*\*$/.test(c));
     if (titleIdx < 0) continue;
     items.push({
@@ -455,8 +568,66 @@ function parseHighlights(body) {
   return items.map(cardHtml);
 }
 
+/**
+ * A README "Memory footprint" section, summed up for the overview page: the
+ * text before the first point, the points' titles, and the first table. A
+ * point is a paragraph that opens with a bold sentence ("**Importing costs
+ * nothing.** The compiler..."). The guide keeps the whole section.
+ * A table is { head, align, rows: [{ total, cells }] }. Each cell is a list
+ * of lines (split at <br>), and a line that only lists code, such as
+ * "`md5`, `sha1`", is { chips } instead of { html }.
+ */
+function parseMemory(body, ctx) {
+  const intro = [];
+  const points = [];
+  let table = null;
+  for (const block of rewriteLinks(body, ctx)
+    .split(/\n\s*\n/)
+    .map((b) => b.trim())
+    .filter(Boolean)) {
+    const lead = /^\*\*([^*]+?[.!?:])\*\*/.exec(block);
+    if (lead) points.push(lead[1].replace(/[.:]$/, ''));
+    else if (!points.length) intro.push(block);
+    else if (/^\|/.test(block)) table ??= parseTable(block);
+  }
+  return { introHtml: renderHtml(intro.join('\n\n')), points, table };
+}
+
+/** A Markdown table as { head, align, rows }; see parseMemory. */
+function parseTable(block) {
+  const lines = block.split('\n').map((l) =>
+    l
+      .trim()
+      .replace(/^\||\|$/g, '')
+      .split('|')
+      .map((c) => c.trim()),
+  );
+  const align = lines[1].map((c) => (/-:$/.test(c) ? 'right' : 'left'));
+  const cell = (c) =>
+    c
+      .split(/<br\s*\/?>/i)
+      .map((t) => t.trim())
+      .filter(Boolean)
+      .map((t) =>
+        /^`[^`]+`(\s*,\s*`[^`]+`)*$/.test(t)
+          ? { chips: [...t.matchAll(/`([^`]+)`/g)].map((m) => m[1]) }
+          : { html: marked.parseInline(t) },
+      );
+  return {
+    head: lines[0].map(plainText),
+    align,
+    rows: lines.slice(2).map((cells) => ({
+      total: /^(every|all|total)\b/i.test(plainText(cells[0])),
+      cells: cells.map(cell),
+    })),
+  };
+}
+
 const capitalize = (s) => s.replace(/^[a-z]/, (c) => c.toUpperCase());
-const cardHtml = (h) => ({ ...h, body: marked.parseInline(capitalize(h.body)) });
+const cardHtml = (h) => ({
+  ...h,
+  body: marked.parseInline(capitalize(h.body)),
+});
 
 // ------------------------------------------------------------- downloads --
 
@@ -469,31 +640,64 @@ const cardHtml = (h) => ({ ...h, body: marked.parseInline(capitalize(h.body)) })
 function describeAsset(name) {
   const n = name.toLowerCase();
   const ext = /\.(tar\.[gx]z|tgz|[a-z0-9]+)$/.exec(n)?.[1] ?? '';
-  if (/^(sha\d*sums|checksums)|\.(sha\d+|sig|asc|pem|sbom|json|txt)$/.test(n)) return null;
+  if (/^(sha\d*sums|checksums)|\.(sha\d+|sig|asc|pem|sbom|json|txt)$/.test(n))
+    return null;
   const has = (re) => re.test(n);
   const platform =
-    ext === 'apk' || ext === 'aab' || has(/android/) ? 'android'
-    : ext === 'ipa' || has(/(^|[-_.])ios([-_.]|$)/) ? 'ios'
-    : ext === 'dmg' || ext === 'pkg' || has(/macos|darwin|osx/) ? 'macos'
-    : ['exe', 'msi', 'msix', 'appx'].includes(ext) || has(/windows|(^|[-_.])win(32|64)?([-_.]|$)/) ? 'windows'
-    : ['deb', 'rpm', 'appimage', 'flatpak', 'snap'].includes(ext) || has(/linux/) ? 'linux'
-    : has(/(^|[-_.])(web|wasm)([-_.]|$)/) ? 'web'
-    : null;
+    ext === 'apk' || ext === 'aab' || has(/android/)
+      ? 'android'
+      : ext === 'ipa' || has(/(^|[-_.])ios([-_.]|$)/)
+        ? 'ios'
+        : ext === 'dmg' || ext === 'pkg' || has(/macos|darwin|osx/)
+          ? 'macos'
+          : ['exe', 'msi', 'msix', 'appx'].includes(ext) ||
+              has(/windows|(^|[-_.])win(32|64)?([-_.]|$)/)
+            ? 'windows'
+            : ['deb', 'rpm', 'appimage', 'flatpak', 'snap'].includes(ext) ||
+                has(/linux/)
+              ? 'linux'
+              : has(/(^|[-_.])(web|wasm)([-_.]|$)/)
+                ? 'web'
+                : null;
   if (!platform) return null;
   const archive = ['zip', 'tar.gz', 'tar.xz', 'tgz'].includes(ext);
-  const KINDS = { apk: 'APK', aab: 'App Bundle', ipa: 'IPA', dmg: 'Disk image', pkg: 'Installer', exe: 'Installer', msi: 'Installer', msix: 'Installer', appx: 'Installer', deb: 'Debian package', rpm: 'RPM package', appimage: 'AppImage', flatpak: 'Flatpak', snap: 'Snap', zip: 'ZIP' };
+  const KINDS = {
+    apk: 'APK',
+    aab: 'App Bundle',
+    ipa: 'IPA',
+    dmg: 'Disk image',
+    pkg: 'Installer',
+    exe: 'Installer',
+    msi: 'Installer',
+    msix: 'Installer',
+    appx: 'Installer',
+    deb: 'Debian package',
+    rpm: 'RPM package',
+    appimage: 'AppImage',
+    flatpak: 'Flatpak',
+    snap: 'Snap',
+    zip: 'ZIP',
+  };
   let kind = KINDS[ext] ?? 'Archive';
   // A desktop archive next to an installer runs without installing.
-  if (archive && (platform === 'windows' || platform === 'linux')) kind = `Portable ${kind === 'ZIP' ? 'ZIP' : 'archive'}`;
-  const arch =
-    has(/arm64|aarch64/) ? 'ARM64'
-    : has(/armv7|armeabi|armhf/) ? 'ARMv7'
-    : has(/x86[-_]64/) ? 'x86-64'
-    : has(/(^|[-_.])x64([-_.]|$)/) ? 'x64'
-    : has(/amd64/) ? 'amd64'
-    : has(/universal/) ? 'Universal'
-    : null;
-  const rank = (archive ? 2 : ['appimage', 'rpm', 'aab'].includes(ext) ? 1 : 0) + (platform === 'android' && arch !== 'ARM64' ? 0.5 : 0);
+  if (archive && (platform === 'windows' || platform === 'linux'))
+    kind = `Portable ${kind === 'ZIP' ? 'ZIP' : 'archive'}`;
+  const arch = has(/arm64|aarch64/)
+    ? 'ARM64'
+    : has(/armv7|armeabi|armhf/)
+      ? 'ARMv7'
+      : has(/x86[-_]64/)
+        ? 'x86-64'
+        : has(/(^|[-_.])x64([-_.]|$)/)
+          ? 'x64'
+          : has(/amd64/)
+            ? 'amd64'
+            : has(/universal/)
+              ? 'Universal'
+              : null;
+  const rank =
+    (archive ? 2 : ['appimage', 'rpm', 'aab'].includes(ext) ? 1 : 0) +
+    (platform === 'android' && arch !== 'ARM64' ? 0.5 : 0);
   return { platform, kind, arch, rank };
 }
 
@@ -503,14 +707,25 @@ function describeAsset(name) {
  */
 function releaseDownloads(release, platforms) {
   const files = (release?.assets ?? [])
-    .map((a) => ({ name: a.name, url: a.browser_download_url, size: a.size, digest: a.digest ?? null, ...describeAsset(a.name) }))
+    .map((a) => ({
+      name: a.name,
+      url: a.browser_download_url,
+      size: a.size,
+      digest: a.digest ?? null,
+      ...describeAsset(a.name),
+    }))
     .filter((a) => a.platform);
   const order = (pl) => {
     const i = platforms.indexOf(pl);
     return i < 0 ? platforms.length : i;
   };
   const byPlatform = new Map();
-  for (const f of files.sort((a, b) => order(a.platform) - order(b.platform) || a.rank - b.rank || a.name.localeCompare(b.name))) {
+  for (const f of files.sort(
+    (a, b) =>
+      order(a.platform) - order(b.platform) ||
+      a.rank - b.rank ||
+      a.name.localeCompare(b.name),
+  )) {
     if (!byPlatform.has(f.platform)) byPlatform.set(f.platform, []);
     const { digest, rank, platform, ...file } = f;
     byPlatform.get(f.platform).push(file);
@@ -519,7 +734,17 @@ function releaseDownloads(release, platforms) {
 }
 
 /** Platform ids as a README names them in a table: "macOS", "Windows". */
-const PLATFORM_IDS = { android: 'android', ios: 'ios', ipados: 'ios', macos: 'macos', mac: 'macos', windows: 'windows', linux: 'linux', web: 'web', browser: 'web' };
+const PLATFORM_IDS = {
+  android: 'android',
+  ios: 'ios',
+  ipados: 'ios',
+  macos: 'macos',
+  mac: 'macos',
+  windows: 'windows',
+  linux: 'linux',
+  web: 'web',
+  browser: 'web',
+};
 
 /**
  * A README "Download" section: a table of platforms and their packages
@@ -532,11 +757,22 @@ function parseDownloadSection(body, ctx) {
   const blocks = body.split(/\n\s*\n/).map((b) => b.trim());
   const at = blocks.findIndex((b) => /^\|/.test(b));
   for (const row of at < 0 ? [] : blocks[at].split('\n')) {
-    const cells = row.split('|').slice(1, -1).map((c) => c.trim());
-    const id = cells.length >= 2 && PLATFORM_IDS[norm(plainText(cells[0])).replace(/\s/g, '')];
+    const cells = row
+      .split('|')
+      .slice(1, -1)
+      .map((c) => c.trim());
+    const id =
+      cells.length >= 2 &&
+      PLATFORM_IDS[norm(plainText(cells[0])).replace(/\s/g, '')];
     if (id) packages[id] = plainText(cells[cells.length - 1]);
   }
-  const notes = at < 0 ? '' : blocks.slice(at + 1).filter(Boolean).join('\n\n');
+  const notes =
+    at < 0
+      ? ''
+      : blocks
+          .slice(at + 1)
+          .filter(Boolean)
+          .join('\n\n');
   return { packages, notesHtml: renderHtml(rewriteLinks(notes, ctx)) };
 }
 
@@ -549,7 +785,12 @@ function parseDownloadSection(body, ctx) {
  */
 function changelogDescription(name, entries) {
   const versions = entries.map((e) => e.version).filter((v) => /^\d/.test(v));
-  const range = versions.length > 1 ? `, ${versions[versions.length - 1]} to ${versions[0]}` : versions.length ? `, ${versions[0]}` : '';
+  const range =
+    versions.length > 1
+      ? `, ${versions[versions.length - 1]} to ${versions[0]}`
+      : versions.length
+        ? `, ${versions[0]}`
+        : '';
   return `Release notes for every ${name} version${range}: new features, fixes and breaking changes.`;
 }
 
@@ -564,7 +805,10 @@ function parseChangelog(md) {
       entries.push(cur);
     } else if (cur) cur.body.push(line);
   }
-  return entries.map((e) => ({ version: e.version, body: e.body.join('\n').trim() }));
+  return entries.map((e) => ({
+    version: e.version,
+    body: e.body.join('\n').trim(),
+  }));
 }
 
 function changelogPage(md) {
@@ -589,7 +833,9 @@ function releaseSummary(md) {
     .split(/\n(?=\s*[-*]\s|\s*\n)/)
     .map((b) => b.replace(/\s*\n\s*/g, ' ').trim())
     .filter(Boolean);
-  const first = items.find((l) => !/^\[?\*\*.*\*\*\]?:?$/.test(l.replace(/^[-*]\s*/, '')));
+  const first = items.find(
+    (l) => !/^\[?\*\*.*\*\*\]?:?$/.test(l.replace(/^[-*]\s*/, '')),
+  );
   if (!first) return '';
   const text = first
     .replace(/^[-*]\s+/, '')
@@ -599,12 +845,19 @@ function releaseSummary(md) {
     .replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '')
     .replace(/\s*:$/, '')
     .trim();
-  return text.length > 180 ? `${text.slice(0, 179).replace(/\s+\S*$/, '')}…` : text;
+  return text.length > 180
+    ? `${text.slice(0, 179).replace(/\s+\S*$/, '')}…`
+    : text;
 }
 
 // ------------------------------------------------------------ benchmarks --
 
-const strip = (s) => s.replace(/<[^>]+>/g, ' ').replace(/&[#\w]+;/g, ' ').replace(/\s+/g, ' ').trim();
+const strip = (s) =>
+  s
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&[#\w]+;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 const UNIT = { '': 1, K: 1e3, k: 1e3, M: 1e6, G: 1e9, T: 1e12 };
 
 /**
@@ -615,20 +868,40 @@ const UNIT = { '': 1, K: 1e3, k: 1e3, M: 1e6, G: 1e9, T: 1e12 };
 function parseValue(cell) {
   const text = strip(cell);
   let m = /([\d.]+)\s*([kKMGT]?)bps/.exec(text);
-  if (m) return { text: `${m[1]} ${m[2]}bps`, score: parseFloat(m[1]) * UNIT[m[2]], unit: 'throughput', higherIsBetter: true };
+  if (m)
+    return {
+      text: `${m[1]} ${m[2]}bps`,
+      score: parseFloat(m[1]) * UNIT[m[2]],
+      unit: 'throughput',
+      higherIsBetter: true,
+    };
   m = /([\d.]+)\s*([kKMGT]?)\/s\b/.exec(text);
-  if (m) return { text: `${m[1]}${m[2].toUpperCase()}/s`, score: parseFloat(m[1]) * UNIT[m[2]], unit: 'ops', higherIsBetter: true };
+  if (m)
+    return {
+      text: `${m[1]}${m[2].toUpperCase()}/s`,
+      score: parseFloat(m[1]) * UNIT[m[2]],
+      unit: 'ops',
+      higherIsBetter: true,
+    };
   m = /([\d.]+)\s*(ms|µs|us|s)(?![\w])/.exec(text);
   // Normalise every duration to milliseconds so mixed units compare correctly.
-  const MS = { s: 1e3, ms: 1, 'µs': 1e-3, us: 1e-3 };
-  if (m) return { text: `${m[1]} ${m[2]}`, score: parseFloat(m[1]) * MS[m[2]], unit: 'time', higherIsBetter: false };
+  const MS = { s: 1e3, ms: 1, µs: 1e-3, us: 1e-3 };
+  if (m)
+    return {
+      text: `${m[1]} ${m[2]}`,
+      score: parseFloat(m[1]) * MS[m[2]],
+      unit: 'time',
+      higherIsBetter: false,
+    };
   return null;
 }
 
 /** Bytes in a column header such as "2MB message" or "7.97KB key", else null. */
 function columnBytes(header) {
   const m = /([\d.]+)\s*([KMG]?)B\b/.exec(header);
-  return m ? parseFloat(m[1]) * { '': 1, K: 1024, M: 1024 ** 2, G: 1024 ** 3 }[m[2]] : null;
+  return m
+    ? parseFloat(m[1]) * { '': 1, K: 1024, M: 1024 ** 2, G: 1024 ** 3 }[m[2]]
+    : null;
 }
 
 function parseBenchmarks(md, pkg) {
@@ -641,14 +914,18 @@ function parseBenchmarks(md, pkg) {
     const title = chunk.split('\n')[0].trim();
     const table = /<table>([\s\S]*?)<\/table>/.exec(chunk);
     if (!table) continue;
-    const headers = [...table[1].matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map((m) => strip(m[1]));
+    const headers = [...table[1].matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map(
+      (m) => strip(m[1]),
+    );
     const libIdx = headers.findIndex((h) => /^library$/i.test(h));
     if (libIdx !== 1) continue; // only comparison tables
     const columns = headers.slice(2);
     const rows = new Map();
     let name = '';
     for (const tr of table[1].matchAll(/<tr>([\s\S]*?)<\/tr>/g)) {
-      const tds = [...tr[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => m[1]);
+      const tds = [...tr[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(
+        (m) => m[1],
+      );
       if (!tds.length) continue;
       let lib;
       let vals;
@@ -660,11 +937,16 @@ function parseBenchmarks(md, pkg) {
         lib = strip(tds[0]);
         vals = tds.slice(1);
       }
-      if (!rows.has(name)) rows.set(name, { name, section: title, entries: [] });
-      rows.get(name).entries.push({ library: lib, values: vals.map(parseValue) });
+      if (!rows.has(name))
+        rows.set(name, { name, section: title, entries: [] });
+      rows
+        .get(name)
+        .entries.push({ library: lib, values: vals.map(parseValue) });
     }
     for (const row of rows.values()) {
-      const ours = row.entries.find((e) => e.library.toLowerCase() === pkg.toLowerCase());
+      const ours = row.entries.find(
+        (e) => e.library.toLowerCase() === pkg.toLowerCase(),
+      );
       if (!ours || row.entries.length < 2) continue;
       columns.forEach((_, ci) => {
         const scores = row.entries.map((e) => e.values[ci]).filter(Boolean);
@@ -683,19 +965,35 @@ function parseBenchmarks(md, pkg) {
     const sized = bytes.every((b) => b != null);
     const order = columns.map((_, i) => i);
     if (sized) order.sort((a, b) => bytes[b] - bytes[a]);
-    for (const row of rows.values()) for (const e of row.entries) e.values = order.map((i) => e.values[i] ?? null);
-    groups.push({ title, sized, columns: order.map((i) => columns[i]), rows: [...rows.values()] });
+    for (const row of rows.values())
+      for (const e of row.entries)
+        e.values = order.map((i) => e.values[i] ?? null);
+    groups.push({
+      title,
+      sized,
+      columns: order.map((i) => columns[i]),
+      rows: [...rows.values()],
+    });
   }
-  const note = (md.match(/^> All benchmarks.*$/m) || [''])[0].replace(/^>\s*/, '').replace(/_/g, '');
+  const note = (md.match(/^> All benchmarks.*$/m) || [''])[0]
+    .replace(/^>\s*/, '')
+    .replace(/_/g, '');
   const machine = (/done on (.+?) using/.exec(note) || [])[1];
   const runtime = (/using (.+)$/.exec(note) || [])[1];
   const sdkLine = (md.match(/^> Dart SDK version: (.+)$/m) || [])[1];
   const sdk = sdkLine?.split(' ')[0];
-  const notes = [...md.matchAll(/^> (?!All benchmarks|Dart SDK)(.+)$/gm)].map((m) => m[1].trim()).filter(Boolean);
+  const notes = [...md.matchAll(/^> (?!All benchmarks|Dart SDK)(.+)$/gm)]
+    .map((m) => m[1].trim())
+    .filter(Boolean);
 
   // Compared packages, with their pub.dev / docs links from the "Libraries" list.
   const key = (n) => n.toLowerCase().replace(/[^a-z0-9]/g, '');
-  const listed = new Map([...md.matchAll(/^- \*\*(.+?)\*\* : (\S+)/gm)].map((m) => [key(m[1]), m[2]]));
+  const listed = new Map(
+    [...md.matchAll(/^- \*\*(.+?)\*\* : (\S+)/gm)].map((m) => [
+      key(m[1]),
+      m[2],
+    ]),
+  );
   const competitors = new Map();
   for (const g of groups)
     for (const r of g.rows)
@@ -703,10 +1001,26 @@ function parseBenchmarks(md, pkg) {
         e.ours = e.library.toLowerCase() === pkg.toLowerCase();
         e.label = e.ours ? pkg : e.library;
         if (!e.ours && !competitors.has(e.library))
-          competitors.set(e.library, { name: e.library, url: listed.get(key(e.library)) || `https://pub.dev/packages/${e.library}` });
+          competitors.set(e.library, {
+            name: e.library,
+            url:
+              listed.get(key(e.library)) ||
+              `https://pub.dev/packages/${e.library}`,
+          });
         delete e.library;
       }
-  return { groups, headToHead, wins, note, machine, runtime, sdk, sdkLine, notes, competitors: [...competitors.values()] };
+  return {
+    groups,
+    headToHead,
+    wins,
+    note,
+    machine,
+    runtime,
+    sdk,
+    sdkLine,
+    notes,
+    competitors: [...competitors.values()],
+  };
 }
 
 function featuredBenchmarks(bench, project, pkg) {
@@ -744,20 +1058,33 @@ function featuredBenchmarks(bench, project, pkg) {
   }
   // The same algorithm can appear in several sections (e.g. Base-64 under
   // both Encoding and Decoding); name the section so the cards differ.
-  const dupes = new Set(picked.map((r) => r.name).filter((n, i, a) => a.indexOf(n) !== i));
+  const dupes = new Set(
+    picked.map((r) => r.name).filter((n, i, a) => a.indexOf(n) !== i),
+  );
   return picked.map((r) => {
-    const entries = r.entries.map((e) => ({ library: e.label, ...e.values[r.ci], ours: e.ours }));
-    const max = Math.max(...entries.map((e) => (e.higherIsBetter ? e.score : 1 / e.score)));
+    const entries = r.entries.map((e) => ({
+      library: e.label,
+      ...e.values[r.ci],
+      ours: e.ours,
+    }));
+    const max = Math.max(
+      ...entries.map((e) => (e.higherIsBetter ? e.score : 1 / e.score)),
+    );
     const ours = entries.find((e) => e.ours);
     const others = entries.filter((e) => !e.ours);
-    const bestOther = Math.max(...others.map((e) => (e.higherIsBetter ? e.score : 1 / e.score)));
+    const bestOther = Math.max(
+      ...others.map((e) => (e.higherIsBetter ? e.score : 1 / e.score)),
+    );
     const oursScore = ours.higherIsBetter ? ours.score : 1 / ours.score;
     return {
       name: dupes.has(r.name) ? `${r.name} ${r.section.toLowerCase()}` : r.name,
       section: r.section,
       column: r.column,
       speedup: oursScore / bestOther,
-      entries: entries.map((e) => ({ ...e, ratio: (e.higherIsBetter ? e.score : 1 / e.score) / max })),
+      entries: entries.map((e) => ({
+        ...e,
+        ratio: (e.higherIsBetter ? e.score : 1 / e.score) / max,
+      })),
     };
   });
 }
@@ -774,23 +1101,42 @@ async function syncProject(project) {
 
   const registry = project.registry || 'pub';
   const onPub = registry === 'pub';
-  const ghHeaders = githubToken ? { authorization: `Bearer ${githubToken}` } : {};
+  const ghHeaders = githubToken
+    ? { authorization: `Bearer ${githubToken}` }
+    : {};
   const [pub, score, gh, ghReleases] = await Promise.all([
     onPub ? fetchJson(`https://pub.dev/api/packages/${pkg}`) : null,
     // Score only feeds stats and platform tags, so it may fail without harm.
-    onPub ? fetchJson(`https://pub.dev/api/packages/${pkg}/score`, { optional: true }) : null,
-    fetchJson(`https://api.github.com/repos/${project.repo}`, { optional: true, headers: ghHeaders }),
+    onPub
+      ? fetchJson(`https://pub.dev/api/packages/${pkg}/score`, {
+          optional: true,
+        })
+      : null,
+    fetchJson(`https://api.github.com/repos/${project.repo}`, {
+      optional: true,
+      headers: ghHeaders,
+    }),
     onPub
       ? null
-      : fetchJson(`https://api.github.com/repos/${project.repo}/releases?per_page=100`, { optional: true, headers: ghHeaders }),
+      : fetchJson(
+          `https://api.github.com/repos/${project.repo}/releases?per_page=100`,
+          { optional: true, headers: ghHeaders },
+        ),
   ]);
   const release = ghReleases?.find((r) => !r.draft && !r.prerelease) ?? null;
   const downloads = releaseDownloads(release, project.platforms || []);
   // GitHub keeps a build provenance attestation per file when the release
   // workflow makes them. One file's answer stands for the release.
-  const firstDigest = release?.assets?.find((a) => a.digest && describeAsset(a.name))?.digest;
+  const firstDigest = release?.assets?.find(
+    (a) => a.digest && describeAsset(a.name),
+  )?.digest;
   const attested = firstDigest
-    ? !!(await fetchJson(`https://api.github.com/repos/${project.repo}/attestations/${firstDigest}`, { optional: true, headers: ghHeaders }))?.attestations?.length
+    ? !!(
+        await fetchJson(
+          `https://api.github.com/repos/${project.repo}/attestations/${firstDigest}`,
+          { optional: true, headers: ghHeaders },
+        )
+      )?.attestations?.length
     : false;
 
   // Registry-neutral release info. Non-pub projects fall back to GitHub.
@@ -801,7 +1147,9 @@ async function syncProject(project) {
   };
   const tags = score?.tags || [];
   const stat = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-  const platforms = project.platforms || tags.filter((t) => t.startsWith('platform:')).map((t) => t.slice(9));
+  const platforms =
+    project.platforms ||
+    tags.filter((t) => t.startsWith('platform:')).map((t) => t.slice(9));
   const outDir = path.join(docsOut, project.slug);
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
@@ -812,12 +1160,16 @@ async function syncProject(project) {
   if (benchmark) {
     const commits = await fetchJson(
       `https://api.github.com/repos/${project.repo}/commits?path=BENCHMARK.md&per_page=1`,
-      { optional: true, headers: githubToken ? { authorization: `Bearer ${githubToken}` } : {} },
+      {
+        optional: true,
+        headers: githubToken ? { authorization: `Bearer ${githubToken}` } : {},
+      },
     );
     benchUpdated = commits?.[0]?.commit?.committer?.date ?? null;
     if (!benchUpdated && localReposDir) {
       try {
-        benchUpdated = git(['log', '-1', '--format=%cI', '--', 'BENCHMARK.md'], dir) || null;
+        benchUpdated =
+          git(['log', '-1', '--format=%cI', '--', 'BENCHMARK.md'], dir) || null;
       } catch {
         // unknown
       }
@@ -827,10 +1179,19 @@ async function syncProject(project) {
   if (benchmark) {
     const target = '../benchmarks/';
     benchAnchors.benchmarks = target;
-    for (const m of benchmark.matchAll(/^#{2,4} (.+)$/gm)) benchAnchors[slugify(m[1])] = target;
+    for (const m of benchmark.matchAll(/^#{2,4} (.+)$/gm))
+      benchAnchors[slugify(m[1])] = target;
+    // The README's own Benchmarks heading, which the guide leaves out.
+    for (const s of sections)
+      if (/^benchmarks?\b/.test(s.key)) benchAnchors[slugify(s.title)] = target;
   }
   const docsRel = docsDirOf(project);
-  const ctx = { repo: project.repo, branch, movedAnchors: benchAnchors, docsDir: docsRel };
+  const ctx = {
+    repo: project.repo,
+    branch,
+    movedAnchors: benchAnchors,
+    docsDir: docsRel,
+  };
   const editBase = `https://github.com/${project.repo}/edit/${branch}`;
 
   // Guide = README without the header, benchmarks and license.
@@ -839,9 +1200,14 @@ async function syncProject(project) {
   // section that only lists the guides is left out when they are synced.
   const hasGuidePages = fs.existsSync(path.join(dir, docsRel));
   const guideSections = sections.filter(
-    (s) => !/^(benchmarks?|license)\b/.test(s.key) && !(hasGuidePages && /^(guides|documentation|docs)$/.test(s.key)),
+    (s) =>
+      !/^(benchmarks?|license)\b/.test(s.key) &&
+      !(hasGuidePages && /^(guides|documentation|docs)$/.test(s.key)),
   );
-  const guideMd = [intro, ...guideSections.map((s) => `## ${s.title}\n\n${s.body}`)].join('\n\n');
+  const guideMd = [
+    intro,
+    ...guideSections.map((s) => `## ${s.title}\n\n${s.body}`),
+  ].join('\n\n');
   fs.writeFileSync(
     path.join(outDir, 'guide.md'),
     frontmatter({
@@ -857,7 +1223,10 @@ async function syncProject(project) {
       path.join(outDir, 'changelog.md'),
       frontmatter({
         title: `${project.name} changelog`,
-        description: changelogDescription(project.name, parseChangelog(changelog)),
+        description: changelogDescription(
+          project.name,
+          parseChangelog(changelog),
+        ),
         editUrl: `${editBase}/CHANGELOG.md`,
         sidebar: { label: 'Changelog', order: 95 },
       }) + rewriteLinks(changelogPage(changelog), ctx),
@@ -872,9 +1241,11 @@ async function syncProject(project) {
   let guidesIndex = null;
   if (fs.existsSync(docsDir)) {
     const walk = (d) =>
-      fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
-        e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)],
-      );
+      fs
+        .readdirSync(d, { withFileTypes: true })
+        .flatMap((e) =>
+          e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)],
+        );
     const files = walk(docsDir)
       .map((file) => path.relative(docsDir, file).split(path.sep).join('/'))
       .filter((rel) => /\.mdx?$/i.test(rel))
@@ -882,10 +1253,16 @@ async function syncProject(project) {
     const indexRel = files.find((rel) => isGuideIndex(rel));
     const listed = indexRel
       ? parseGuideIndex(fs.readFileSync(path.join(docsDir, indexRel), 'utf8'))
-      : readmeGuideLinks(findSection(sections, 'documentation', 'docs', 'guides')?.body, docsRel);
-    const entryOf = (rel) => listed.find((e) => e.file.toLowerCase() === rel.toLowerCase());
+      : readmeGuideLinks(
+          findSection(sections, 'documentation', 'docs', 'guides')?.body,
+          docsRel,
+        );
+    const entryOf = (rel) =>
+      listed.find((e) => e.file.toLowerCase() === rel.toLowerCase());
     const position = (rel) => {
-      const i = listed.findIndex((e) => e.file.toLowerCase() === rel.toLowerCase());
+      const i = listed.findIndex(
+        (e) => e.file.toLowerCase() === rel.toLowerCase(),
+      );
       return i < 0 ? listed.length : i;
     };
     // Index first, then the order the index lists them in, then the rest by name.
@@ -906,13 +1283,18 @@ async function syncProject(project) {
         src = src.slice(fmMatch[0].length);
       }
       const h1 = /^# (.+)$/m.exec(src);
-      const title = fm.title || (h1 ? h1[1] : rel.replace(/\.mdx?$/i, '').replace(/[-_]/g, ' '));
+      const title =
+        fm.title ||
+        (h1 ? h1[1] : rel.replace(/\.mdx?$/i, '').replace(/[-_]/g, ' '));
       if (h1 && !fm.title) src = src.replace(h1[0], '');
       src = stripGuideNav(src);
       const isIndex = rel === indexRel;
       const entry = entryOf(rel);
-      const description = fm.description || entry?.description || firstParagraph(src);
-      const outRel = isIndex ? 'guides.md' : rel.toLowerCase().replace(/\.mdx$/i, '.md');
+      const description =
+        fm.description || entry?.description || firstParagraph(src);
+      const outRel = isIndex
+        ? 'guides.md'
+        : rel.toLowerCase().replace(/\.mdx$/i, '.md');
       const outFile = path.join(outDir, outRel);
       fs.mkdirSync(path.dirname(outFile), { recursive: true });
       fs.writeFileSync(
@@ -921,23 +1303,43 @@ async function syncProject(project) {
           title,
           description,
           editUrl: `${editBase}/${docsRel}/${rel}`,
-          sidebar: isIndex ? { label: 'All guides', order: 2 } : { order: Number(fm.order || fm.sidebar_position) || order++ },
-        }) + rewriteLinks(mermaidToHtml(src), { ...ctx, fromDir: path.posix.dirname(`${docsRel}/${rel}`) }),
+          sidebar: isIndex
+            ? { label: 'All guides', order: 2 }
+            : { order: Number(fm.order || fm.sidebar_position) || order++ },
+        }) +
+          rewriteLinks(mermaidToHtml(src), {
+            ...ctx,
+            fromDir: path.posix.dirname(`${docsRel}/${rel}`),
+          }),
       );
       const href = outRel.replace(/\.md$/, '/');
       // A blurb that only restates the title ("the privacy policy") gives way
       // to the first sentence of the page's own description.
-      const blurb = entry?.blurb && norm(entry.blurb).replace(/^(the|a|an) /, '') !== norm(title) ? entry.blurb : null;
+      const blurb =
+        entry?.blurb &&
+        norm(entry.blurb).replace(/^(the|a|an) /, '') !== norm(title)
+          ? entry.blurb
+          : null;
       if (isIndex) guidesIndex = { title, href };
-      else guides.push({ title, href, group: entry?.group ?? null, description: blurb || firstSentence(description) || null });
+      else
+        guides.push({
+          title,
+          href,
+          group: entry?.group ?? null,
+          description: blurb || firstSentence(description) || null,
+        });
     }
   }
 
   // The overview lives at /<slug>/, one level above the docs pages, so anchors
   // into the README point at guide/ and benchmark anchors at benchmarks/.
   const overviewAnchors = {};
-  for (const m of readme.matchAll(/^#{2,4} (.+)$/gm)) overviewAnchors[slugify(m[1])] = 'guide/';
+  for (const m of readme.matchAll(/^#{2,4} (.+)$/gm))
+    overviewAnchors[slugify(m[1])] = 'guide/';
   for (const k of Object.keys(benchAnchors)) overviewAnchors[k] = 'benchmarks/';
+  // The overview shows this section itself, so links to it stay on the page.
+  const memory = findSection(sections, 'memory footprint');
+  if (memory) delete overviewAnchors[slugify(memory.title)];
   const overviewCtx = { ...ctx, movedAnchors: overviewAnchors, base: './' };
 
   const changes = parseChangelog(changelog);
@@ -951,7 +1353,12 @@ async function syncProject(project) {
   }
   for (const c of changes) {
     const date = published.get(c.version);
-    if (!/^\d/.test(c.version) || !date || date < (site.blog?.releasesSince ?? '')) continue;
+    if (
+      !/^\d/.test(c.version) ||
+      !date ||
+      date < (site.blog?.releasesSince ?? '')
+    )
+      continue;
     const body = rewriteLinks(c.body, { ...ctx, base: `/${project.slug}/` });
     releases.push({
       slug: `${project.slug}-${c.version.replace(/[^\w]+/g, '-')}`,
@@ -960,47 +1367,84 @@ async function syncProject(project) {
       date,
       summary: releaseSummary(body),
       html: renderHtml(body),
-      registry: onPub ? `https://pub.dev/packages/${pkg}/versions/${c.version}` : null,
+      registry: onPub
+        ? `https://pub.dev/packages/${pkg}/versions/${c.version}`
+        : null,
       changelog: `https://github.com/${project.repo}/blob/${branch}/CHANGELOG.md`,
     });
   }
-  const introBlocks = intro.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
+  const introBlocks = intro
+    .split(/\n\s*\n/)
+    .map((b) => b.trim())
+    .filter(Boolean);
   const demo = preambleMedia(intro, dir);
   // A plain bullet list in the intro ("- Works offline") lists features,
   // else the centred "A · B · C" line of a README header.
   const featureList = introBlocks.find((b) => /^[-*+] (?!\*\*)/.test(b));
   const features = featureList
-    ? featureList.split('\n').map((l) => /^[-*+] (.+)$/.exec(l.trim())?.[1]).filter(Boolean).map((t) => marked.parseInline(rewriteLinks(t, overviewCtx)))
+    ? featureList
+        .split('\n')
+        .map((l) => /^[-*+] (.+)$/.exec(l.trim())?.[1])
+        .filter(Boolean)
+        .map((t) => marked.parseInline(rewriteLinks(t, overviewCtx)))
     : headerList(preamble);
   // An intro paragraph that opens with the tagline: the hero shows it already.
-  const introText = (introBlocks.find((b) => !isMediaBlock(b) && !/^[-*+] /.test(b)) || '').replace(
-    /^([^\n]*)\n/,
-    (line, first) => (project.tagline && plainText(first) === project.tagline ? '' : line),
+  const introText = (
+    introBlocks.find((b) => !isMediaBlock(b) && !/^[-*+] /.test(b)) || ''
+  ).replace(/^([^\n]*)\n/, (line, first) =>
+    project.tagline && plainText(first) === project.tagline ? '' : line,
   );
-  const download = parseDownloadSection(findSection(sections, 'download', 'downloads')?.body, overviewCtx);
+  const download = parseDownloadSection(
+    findSection(sections, 'download', 'downloads')?.body,
+    overviewCtx,
+  );
   // A Highlights/Features section, else a "- **Title.** text" list in the intro.
-  const hlBody = findSection(sections, 'highlights', 'features')?.body ?? introBlocks.find((b) => /^- \*\*/.test(b));
-  const highlights = parseHighlights(hlBody && rewriteLinks(hlBody, overviewCtx));
+  const hlBody =
+    findSection(sections, 'highlights', 'features')?.body ??
+    introBlocks.find((b) => /^- \*\*/.test(b));
+  const highlights = parseHighlights(
+    hlBody && rewriteLinks(hlBody, overviewCtx),
+  );
   // Prefer a code block in the project's main language, else the first one with any language.
-  const qsBody = findSection(sections, 'quickstart', 'quick start', 'usage', 'getting started')?.body;
-  const qsLangs = [...(project.languages || ['Dart']).map((l) => l.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), '[\\w+#-]+'];
+  const qsBody = findSection(
+    sections,
+    'quickstart',
+    'quick start',
+    'usage',
+    'getting started',
+  )?.body;
+  const qsLangs = [
+    ...(project.languages || ['Dart']).map((l) =>
+      l.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+    ),
+    '[\\w+#-]+',
+  ];
   let quickstart = null;
   let quickstartLang = null;
   let quickstartFile = null;
   for (const lang of qsLangs) {
-    const m = qsBody && new RegExp('```(' + lang + ')\\s*\\n([\\s\\S]*?)\\n```').exec(qsBody);
+    const m =
+      qsBody &&
+      new RegExp('```(' + lang + ')\\s*\\n([\\s\\S]*?)\\n```').exec(qsBody);
     if (m) {
       quickstart = m[2];
       quickstartLang = m[1];
       // "Save this as `benchmark/foo.dart`": the last file name in the text
       // just before the block names the file.
-      const before = qsBody.slice(0, m.index).trim().split(/\n\s*\n/).pop() ?? '';
-      quickstartFile = [...before.matchAll(/`([\w./-]+\.[a-z]+)`/gi)].pop()?.[1] ?? null;
+      const before =
+        qsBody
+          .slice(0, m.index)
+          .trim()
+          .split(/\n\s*\n/)
+          .pop() ?? '';
+      quickstartFile =
+        [...before.matchAll(/`([\w./-]+\.[a-z]+)`/gi)].pop()?.[1] ?? null;
       break;
     }
   }
   const supported =
-    (project.capabilitiesSection && findSection(sections, norm(project.capabilitiesSection))) ||
+    (project.capabilitiesSection &&
+      findSection(sections, norm(project.capabilitiesSection))) ||
     findSection(sections, 'supported', 'features', 'algorithms');
 
   return {
@@ -1011,7 +1455,9 @@ async function syncProject(project) {
     tags: project.tags || [],
     languages: project.languages || [],
     platforms,
-    comingPlatforms: (project.comingPlatforms || []).filter((pl) => !platforms.includes(pl)),
+    comingPlatforms: (project.comingPlatforms || []).filter(
+      (pl) => !platforms.includes(pl),
+    ),
     install: project.install ?? (onPub ? `dart pub add ${pkg}` : null),
     links: {
       repo: `https://github.com/${project.repo}`,
@@ -1029,18 +1475,23 @@ async function syncProject(project) {
     sdk: latest.pubspec.environment?.sdk ?? null,
     topics: latest.pubspec.topics || gh?.topics || [],
     dependencies: Object.keys(latest.pubspec.dependencies || {}),
-    pub: onPub ? {
-      url: `https://pub.dev/packages/${pkg}`,
-      docs: `https://pub.dev/documentation/${pkg}/latest/`,
-      likes: stat(score?.likeCount),
-      points: stat(score?.grantedPoints),
-      maxPoints: stat(score?.maxPoints),
-      downloads30d: stat(score?.downloadCount30Days),
-      platforms,
-      wasm: tags.includes('is:wasm-ready'),
-      flutter: tags.includes('sdk:flutter'),
-      license: (tags.find((t) => t.startsWith('license:') && !/fsf|osi/.test(t)) || '').slice(8),
-    } : null,
+    pub: onPub
+      ? {
+          url: `https://pub.dev/packages/${pkg}`,
+          docs: `https://pub.dev/documentation/${pkg}/latest/`,
+          likes: stat(score?.likeCount),
+          points: stat(score?.grantedPoints),
+          maxPoints: stat(score?.maxPoints),
+          downloads30d: stat(score?.downloadCount30Days),
+          platforms,
+          wasm: tags.includes('is:wasm-ready'),
+          flutter: tags.includes('sdk:flutter'),
+          license: (
+            tags.find((t) => t.startsWith('license:') && !/fsf|osi/.test(t)) ||
+            ''
+          ).slice(8),
+        }
+      : null,
     github: {
       url: `https://github.com/${project.repo}`,
       branch,
@@ -1053,14 +1504,35 @@ async function syncProject(project) {
     // its own and a feature list becomes the highlights.
     introHtml: renderHtml(rewriteLinks(introText, overviewCtx)),
     features,
-    demo: demo ? { ...demo, src: /^(https?:|data:|\/\/)/i.test(demo.src) ? demo.src : `https://raw.githubusercontent.com/${project.repo}/${branch}/${path.posix.normalize(demo.src)}` } : null,
+    demo: demo
+      ? {
+          ...demo,
+          src: /^(https?:|data:|\/\/)/i.test(demo.src)
+            ? demo.src
+            : `https://raw.githubusercontent.com/${project.repo}/${branch}/${path.posix.normalize(demo.src)}`,
+        }
+      : null,
     highlights,
     quickstart,
     quickstartLang,
     quickstartFile,
-    capabilitiesHtml: supported ? renderHtml(rewriteLinks(supported.body, overviewCtx)) : '',
-    capabilitiesTitle: supported?.title.replace(/^[^\p{L}]+/u, '') || 'Capabilities',
-    latestChanges: changes[0] ? { version: changes[0].version, html: renderHtml(rewriteLinks(changes[0].body, ctx)) } : null,
+    capabilitiesHtml: supported
+      ? renderHtml(rewriteLinks(supported.body, overviewCtx))
+      : '',
+    capabilitiesTitle:
+      supported?.title.replace(/^[^\p{L}]+/u, '') || 'Capabilities',
+    memory: memory
+      ? {
+          anchor: slugify(memory.title),
+          ...parseMemory(memory.body, overviewCtx),
+        }
+      : null,
+    latestChanges: changes[0]
+      ? {
+          version: changes[0].version,
+          html: renderHtml(rewriteLinks(changes[0].body, ctx)),
+        }
+      : null,
     recentVersions: changes.slice(0, 6).map((c) => c.version),
     benchmarks: bench
       ? {
@@ -1080,22 +1552,44 @@ async function syncProject(project) {
             title: g.title,
             columns: g.columns,
             sized: g.sized,
-            unit: g.rows.flatMap((r) => r.entries.flatMap((e) => e.values)).find(Boolean)?.unit ?? 'throughput',
+            unit:
+              g.rows
+                .flatMap((r) => r.entries.flatMap((e) => e.values))
+                .find(Boolean)?.unit ?? 'throughput',
             rows: g.rows.map((r) => ({
               name: r.name,
-              entries: r.entries.map((e) => ({ label: e.label, ours: e.ours, values: e.values.map((v) => (v ? v.score : null)) })),
+              entries: r.entries.map((e) => ({
+                label: e.label,
+                ours: e.ours,
+                values: e.values.map((v) => (v ? v.score : null)),
+              })),
             })),
           })),
         }
       : null,
     guides,
     guidesIndex,
-    release: release ? { url: release.html_url, checksums: release.assets?.find((a) => /^(sha\d*sums|checksums)/i.test(a.name))?.browser_download_url ?? null, attested } : null,
+    release: release
+      ? {
+          url: release.html_url,
+          checksums:
+            release.assets?.find((a) => /^(sha\d*sums|checksums)/i.test(a.name))
+              ?.browser_download_url ?? null,
+          attested,
+        }
+      : null,
     downloads,
     packages: download.packages,
     downloadNotesHtml: download.notesHtml,
     // The README section on building it, as an anchor on the guide page.
-    buildAnchor: (({ title } = {}) => (title ? slugify(title) : null))(findSection(sections, 'build from source', 'building from source', 'building')),
+    buildAnchor: (({ title } = {}) => (title ? slugify(title) : null))(
+      findSection(
+        sections,
+        'build from source',
+        'building from source',
+        'building',
+      ),
+    ),
     hasBenchmarks: !!benchmark,
     hasChangelog: !!changelog,
   };
@@ -1115,7 +1609,10 @@ async function syncDependents(ours) {
   const found = new Map();
   for (const pkg of ours) {
     for (let page = 1; page <= 20; page++) {
-      const res = await fetchJson(`https://pub.dev/api/search?q=${encodeURIComponent(`dependency:${pkg}`)}&page=${page}`, { optional: true });
+      const res = await fetchJson(
+        `https://pub.dev/api/search?q=${encodeURIComponent(`dependency:${pkg}`)}&page=${page}`,
+        { optional: true },
+      );
       if (!res) break;
       for (const { package: name } of res.packages || []) {
         if (own.has(name)) continue;
@@ -1130,22 +1627,42 @@ async function syncDependents(ours) {
   for (let i = 0; i < list.length; i += 8) {
     await Promise.all(
       list.slice(i, i + 8).map(async (d) => {
-        const score = await fetchJson(`https://pub.dev/api/packages/${d.name}/score`, { optional: true });
+        const score = await fetchJson(
+          `https://pub.dev/api/packages/${d.name}/score`,
+          { optional: true },
+        );
         d.downloads30d = score?.downloadCount30Days ?? 0;
       }),
     );
   }
-  list.sort((a, b) => b.downloads30d - a.downloads30d || a.name.localeCompare(b.name));
+  list.sort(
+    (a, b) => b.downloads30d - a.downloads30d || a.name.localeCompare(b.name),
+  );
   log(`${list.length} packages on pub.dev depend on ours`);
   return list;
 }
-const dependents = await syncDependents(results.filter((p) => p.pub).map((p) => p.pubPackage));
+const dependents = await syncDependents(
+  results.filter((p) => p.pub).map((p) => p.pubPackage),
+);
 
 fs.mkdirSync(dataOut, { recursive: true });
 fs.writeFileSync(
   path.join(dataOut, 'projects.json'),
-  JSON.stringify({ generatedAt: new Date().toISOString(), site, collections, projects: results, dependents }, null, 2),
+  JSON.stringify(
+    {
+      generatedAt: new Date().toISOString(),
+      site,
+      collections,
+      projects: results,
+      dependents,
+    },
+    null,
+    2,
+  ),
 );
 releases.sort((a, b) => b.date.localeCompare(a.date));
-fs.writeFileSync(path.join(dataOut, 'releases.json'), JSON.stringify(releases, null, 2));
+fs.writeFileSync(
+  path.join(dataOut, 'releases.json'),
+  JSON.stringify(releases, null, 2),
+);
 log(`wrote ${results.length} projects, ${releases.length} release posts`);

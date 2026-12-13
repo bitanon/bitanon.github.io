@@ -1,0 +1,142 @@
+---
+// A README "Memory footprint" section, summed up: its intro, the titles of
+// its points and its first table, in one card. The guide has the rest. Kept
+// under the README's anchor, so a highlight's "See memory" link lands here.
+import type { Project } from '../lib/data';
+import { url } from '../lib/data';
+
+interface Props {
+  project: Project;
+}
+const { project: p } = Astro.props;
+/** What scripts/sync.mjs parseMemory makes of the README section. */
+type Line =
+  { chips: string[]; html?: undefined } | { html: string; chips?: undefined };
+type Table = {
+  head: string[];
+  align: string[];
+  rows: { total: boolean; cells: Line[][] }[];
+};
+const m = p.memory as unknown as {
+  anchor: string;
+  introHtml: string;
+  points: string[];
+  table: Table | null;
+};
+const t = m.table;
+const chip =
+  'inline-block rounded-md bg-fg/[0.06] px-1.5 py-0.5 font-mono text-[0.78rem] whitespace-nowrap text-fg-soft';
+---
+
+<section
+  id={m.anchor}
+  class="scroll-mt-20 pt-24"
+  style={`--accent:${p.accent}`}
+>
+  <div>
+    <h2 class="text-2xl font-semibold tracking-tight text-fg">
+      Memory footprint
+    </h2>
+    <div
+      class="prose-site mt-4 text-muted [&_p]:my-0 [&_strong]:font-semibold [&_strong]:text-fg"
+      set:html={m.introHtml}
+    />
+  </div>
+
+  <div
+    class:list={[
+      'card mt-8 grid gap-x-10 gap-y-6 p-6 sm:p-7',
+      t && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]',
+    ]}
+  >
+    <ul class="space-y-3.5">
+      {m.points.map((title) => (
+        <li class="flex gap-2.5 text-sm leading-snug text-body">
+          <svg
+            viewBox="0 0 20 20"
+            class="mt-px size-4 shrink-0 text-accent"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m4.5 10.5 3.5 3.5 7.5-8" />
+          </svg>
+          <span>{title}</span>
+        </li>
+      ))}
+    </ul>
+    {t && (
+      <div class="table-scroll min-w-0 overflow-x-auto">
+        <table class="w-full border-collapse text-sm">
+          <thead>
+            <tr>
+              {t.head.map((h, i) => (
+                <th
+                  class:list={[
+                    'border-b border-line-10 px-3 pb-2.5 text-xs font-medium tracking-wide whitespace-nowrap text-subtle uppercase first:pl-0 last:pr-0',
+                    t.align[i] === 'right' ? 'text-right' : 'text-left',
+                  ]}
+                >
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {t.rows.map((r) => (
+              <tr
+                class:list={[
+                  r.total
+                    ? 'border-t border-line-10'
+                    : 'border-b border-line-5 last:border-b-0',
+                ]}
+              >
+                {r.cells.map((lines, i) => (
+                  <td
+                    class:list={[
+                      'px-3 py-2 align-top first:pl-0 last:pr-0',
+                      t.align[i] === 'right'
+                        ? 'text-right font-mono text-[0.8rem] whitespace-nowrap tabular-nums'
+                        : '',
+                      r.total
+                        ? 'font-medium text-fg'
+                        : i === 0
+                          ? 'text-body'
+                          : 'text-muted',
+                    ]}
+                  >
+                    {lines.map((l) =>
+                      l.chips ? (
+                        <span class="flex flex-wrap gap-1">
+                          {l.chips.map((c) => (
+                            <code class={chip}>{c}</code>
+                          ))}
+                        </span>
+                      ) : (
+                        <span
+                          class="block [&_code]:rounded-md [&_code]:bg-fg/[0.06] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.78rem] [&_code]:text-fg-soft"
+                          set:html={l.html}
+                        />
+                      ),
+                    )}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+  </div>
+  <p class="mt-5 text-right text-xs">
+    <a
+      href={url(`${p.slug}/guide/#${m.anchor}`)}
+      class="font-medium text-fg hover:underline"
+    >
+      Full details in the guide →
+    </a>
+  </p>
+</section>

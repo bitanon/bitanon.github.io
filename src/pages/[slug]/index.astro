@@ -7,6 +7,7 @@ import BenchChart from '../../components/BenchChart.astro';
 import PlatformIcon from '../../components/PlatformIcon.astro';
 import StatIcon from '../../components/StatIcon.astro';
 import AppDownloads from '../../components/AppDownloads.astro';
+import MemoryFootprint from '../../components/MemoryFootprint.astro';
 import {
   PLATFORM_LABELS,
   apiReference,
@@ -233,6 +234,8 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
       )
     }
 
+    {p.memory && <MemoryFootprint project={p} />}
+    
     <!-- What's new + docs -->
     <section class="grid grid-cols-1 gap-6 pt-24 lg:grid-cols-2">
       {
