@@ -201,6 +201,7 @@ print(toBase85(bytes, codec: Base85Codec.z85)); // HelloWorld`,
     specs: [RFC(9106)],
     dart: `import 'package:hashlib/codecs.dart';
 import 'package:hashlib/hashlib.dart';
+import 'package:hashlib/random.dart';
 
 final hash = argon2id(
   toUtf8(password),
@@ -233,12 +234,13 @@ final ok = bcryptVerify(hash, toUtf8(password));`,
     description: 'Derive a key from a password with scrypt or PBKDF2-HMAC, choosing the salt, cost and length.',
     library: 'hashlib',
     specs: [RFC(7914), RFC(8018)],
-    dart: `import 'package:hashlib/hashlib.dart';
+    dart: `import 'package:hashlib/codecs.dart';
+import 'package:hashlib/hashlib.dart';
 
-final key = scrypt(password, salt, N: 16384, r: 8, p: 1, dklen: 32);
+final key = scrypt(toUtf8(password), salt, N: 16384, r: 8, p: 1, dklen: 32);
 final key2 = sha256
     .pbkdf2(salt, iterations: 600000, keyLength: 32)
-    .convert(password);`,
+    .convert(toUtf8(password));`,
     keywords: ['key derivation', 'pbkdf2', 'scrypt'],
   },
   // Encrypt
