@@ -128,6 +128,28 @@ export const projects = [
     ],
   },
   {
+    slug: 'openzl',
+    name: 'openzl',
+    repo: 'bitanon/openzl',
+    docsDir: 'guides',
+    kind: 'library',
+    languages: ['Dart'],
+    tags: ['Compression'],
+    status: 'beta',
+    category: 'Compression',
+    seoTitle: 'OpenZL compression for Dart',
+    tagline:
+      'Pure Dart OpenZL compression for bytes and structured binary data.',
+    accent: '#ff5c8a',
+    glyph: 'Z',
+    featuredBenchmarks: [
+      'Counters @ Compression ratio',
+      'Counters @ Encode',
+      'Text @ Decode',
+      'Random @ Decode',
+    ],
+  },
+  {
     slug: 'microbench',
     name: 'microbench',
     repo: 'bitanon/microbench',

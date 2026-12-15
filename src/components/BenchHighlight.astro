@@ -2,22 +2,24 @@
 // One headline benchmark per library, against the named alternatives, from
 // each project's synced BENCHMARK.md. Rows that a sync no longer has drop out.
 import ProjectMark from './ProjectMark.astro';
-import { projects, url } from '../lib/data';
+import { fmtX, projects, speedupPhrase, url } from '../lib/data';
 
-const picks = [
+// A featured row of each project, by name, and by column when the project
+// features the same row at several columns.
+const picks: { slug: string; row: string; column?: string }[] = [
   { slug: 'hashlib', row: 'SHA-256' },
   { slug: 'cipherlib', row: 'ChaCha20 / Poly1305' },
   { slug: 'convertlib', row: 'Base-16 decoding' },
+  { slug: 'openzl', row: 'Counters', column: 'Compression ratio' },
 ];
 const charts = picks
-  .map(({ slug, row }) => {
+  .map(({ slug, row, column }) => {
     const p = projects.find((x) => x.slug === slug);
     // The chosen row, or the project's first featured row if a sync renamed it.
-    const r = p?.benchmarks?.featured?.find((f) => f.name === row) ?? p?.benchmarks?.featured?.[0];
+    const r = p?.benchmarks?.featured?.find((f) => f.name === row && (!column || f.column === column)) ?? p?.benchmarks?.featured?.[0];
     return p && r ? { p, r, entries: [...r.entries].sort((a, b) => b.ratio - a.ratio) } : null;
   })
   .filter((c) => c !== null);
-const fmt = (x: number) => (x >= 10 ? Math.round(x).toString() : x.toFixed(x >= 2 ? 1 : 2));
 ---
 
 {charts.length > 0 && (
@@ -27,7 +29,7 @@ const fmt = (x: number) => (x >= 10 ? Math.round(x).toString() : x.toFixed(x >= 
       <div>
         <p class="text-sm font-medium text-brand-violet">Benchmarks</p>
         <h2 class="mt-3 text-3xl font-semibold tracking-tight text-balance text-fg sm:text-4xl">Measured against the packages you’d otherwise use.</h2>
-        <p class="mt-4 leading-relaxed text-muted">Throughput from each library’s published benchmark tables, next to the alternatives on pub.dev. The full tables cover every algorithm and input size.</p>
+        <p class="mt-4 leading-relaxed text-muted">Speed and compression from each library’s published benchmark tables, next to the alternatives on pub.dev and in the Dart SDK. The full tables cover every algorithm and input size.</p>
         <div class="bench-tabs mt-6 flex flex-wrap gap-2" role="tablist">
           {
             charts.map((c, i) => (
@@ -65,7 +67,7 @@ const fmt = (x: number) => (x >= 10 ? Math.round(x).toString() : x.toFixed(x >= 
               </ul>
               <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line-6 pt-4 text-xs text-subtle">
                 <span>
-                  <strong class="text-base font-semibold text-accent">{fmt(c.r.speedup)}×</strong> the fastest alternative
+                  <strong class="text-base font-semibold text-accent">{fmtX(c.r.speedup)}</strong> {speedupPhrase(c.r.unit)}
                 </span>
                 <a href={url(`${c.p.slug}/benchmarks/`)} class="font-medium text-fg hover:underline">{c.p.name} benchmarks →</a>
               </div>

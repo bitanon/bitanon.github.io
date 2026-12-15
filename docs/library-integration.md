@@ -26,7 +26,7 @@ Each project's release workflow ends by starting this repo's `deploy.yml`:
 
 | Project | Where | Runs |
 | --- | --- | --- |
-| convertlib, hashlib, cipherlib, microbench | `site` job in `.github/workflows/release.yml` | After the pub.dev publish, once the pub.dev API lists the new version (at most 10 minutes) |
+| convertlib, hashlib, cipherlib, openzl, microbench | `site` job in `.github/workflows/release.yml` | After the pub.dev publish, once the pub.dev API lists the new version (at most 10 minutes) |
 | Authenticator | `.github/workflows/site.yml` | When a release draft is published |
 
 It sends one `workflow_dispatch` with the `SITE_DISPATCH_TOKEN` organization
@@ -91,7 +91,7 @@ workflows.
    ```sh
    gh auth refresh -h github.com -s admin:org
    gh secret set SITE_DISPATCH_TOKEN --org bitanon \
-     --repos convertlib,hashlib,cipherlib,microbench,authenticator
+     --repos convertlib,hashlib,cipherlib,openzl,microbench,authenticator
    ```
 
    `gh secret set` reads the token from a prompt, so it stays out of the
