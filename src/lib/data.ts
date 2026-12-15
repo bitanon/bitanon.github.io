@@ -12,9 +12,47 @@ export interface DownloadFile {
   /** "ARM64", "x64" and so on, when the file name says. */
   arch: string | null;
 }
+/** What a benchmark measures; scripts/sync.mjs parseValue(). */
+export type BenchUnit = 'throughput' | 'ops' | 'time' | 'ratio';
+/** A benchmark card of the overview page (scripts/sync.mjs featuredBenchmarks()). */
+export interface FeaturedBenchmark {
+  name: string;
+  section: string;
+  column: string;
+  unit: BenchUnit;
+  /** The project's result over the best alternative's; above 1 is a win. */
+  speedup: number;
+  entries: { library: string; text: string; score: number; ours: boolean; higherIsBetter: boolean; ratio: number }[];
+}
+/** One table of a project's benchmarks, for the explorer. */
+export interface BenchGroup {
+  title: string;
+  columns: string[];
+  sized: boolean;
+  unit: BenchUnit;
+  /** Throughput in bytes ('B/s'), binary bytes ('iB/s') or bits ('bps') per second. */
+  rate: 'B/s' | 'iB/s' | 'bps' | null;
+  rows: { name: string; entries: { label: string; ours: boolean; values: (number | null)[] }[] }[];
+}
+/** A picture of the overview: the README's demo or a pubspec screenshot. */
+export interface Screenshot {
+  src: string;
+  alt: string;
+  caption: string | null;
+  label?: string;
+  width: number | null;
+  height: number | null;
+}
+type RawBenchmarks = NonNullable<RawProject['benchmarks']>;
 /** A synced project. `pub` is null for projects that are not on pub.dev. */
-export type Project = Omit<RawProject, 'pub' | 'version' | 'published' | 'features' | 'release' | 'downloads' | 'packages' | 'buildAnchor' | 'comingPlatforms'> & {
+export type Project = Omit<RawProject, 'pub' | 'version' | 'published' | 'features' | 'release' | 'downloads' | 'packages' | 'buildAnchor' | 'comingPlatforms' | 'benchmarks' | 'highlights' | 'demo' | 'screenshots'> & {
   pub: RawProject['pub'] | null;
+  benchmarks: (Omit<RawBenchmarks, 'featured' | 'groups' | 'competitors'> & { featured: FeaturedBenchmark[]; groups: BenchGroup[]; competitors: { name: string; url: string | null }[] }) | null;
+  /** Highlight cards; a feature table gives each an emoji icon. */
+  highlights: { icon?: string; title: string; body: string }[];
+  demo: Screenshot | null;
+  /** Every picture, the demo first, when there is more than one. */
+  screenshots: Screenshot[];
   /** Planned platform ids, not supported yet. */
   comingPlatforms: string[];
   version: string | null;
@@ -127,8 +165,14 @@ export const languageColor = (l: string) => LANGUAGE_COLORS[l] ?? '#8b8b9a';
 export const hasBenchmarks = (p: Project) => !!p.benchmarks?.groups.length;
 export const benchmarked = projects.filter(hasBenchmarks);
 
-/** Speedup formatted as e.g. 0.85×, 2.9×, 12×. */
-export const fmtX = (x: number) => `${x >= 10 ? Math.round(x) : x.toFixed(x >= 2 ? 1 : 2)}×`;
+/** Speedup formatted as e.g. 0.85×, 2.9×, 12×, 14,003×. */
+export const fmtX = (x: number) => `${x >= 10 ? Math.round(x).toLocaleString('en') : x.toFixed(x >= 2 ? 1 : 2)}×`;
+
+/**
+ * What a featured card's speedup compares: a speed with the fastest
+ * alternative, a compression ratio with the best one.
+ */
+export const speedupPhrase = (unit: string | undefined) => (unit === 'ratio' ? 'smaller output than the best alternative' : 'the fastest alternative');
 
 const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
@@ -153,12 +197,14 @@ export const sizeColumn = (count: number, size: number) =>
  * into BENCH_SIZES). Groups whose columns are not input sizes (cost levels,
  * operations) count every column, as the explorer shows them all. Speedup
  * compares the project with the fastest alternative; above 1 means the
- * project is faster.
+ * project is faster. Compression ratios are not speeds, so they count only
+ * towards wins.
  */
 export function benchSummary(p: Project, size = DEFAULT_BENCH_SIZE) {
   if (!p.benchmarks?.groups.length) return null;
   const speedups: number[] = [];
   for (const g of p.benchmarks.groups) {
+    if (g.unit === 'ratio') continue;
     const cols = g.sized ? [sizeColumn(g.columns.length, size)] : g.columns.map((_, i) => i);
     for (const r of g.rows) {
       for (const ci of cols) {

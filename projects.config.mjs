@@ -48,7 +48,10 @@
  *   omitted or not found, the first "Supported…", "Features" or "Algorithms"
  *   section is used.
  * @property {string[]} [featuredBenchmarks] Benchmark rows to chart on the
- *   overview page (names as in BENCHMARK.md). Picked automatically if omitted.
+ *   overview page (names as in BENCHMARK.md, with the section after the name
+ *   when several sections have the row: "Base-64 decoding"), at their 1 KiB
+ *   or middle column, or "row @ column" for another column ("Counters @
+ *   Encode"). Picked automatically if omitted.
  */
 
 // Projects appear on the site in this order (cards, menus, footer).
@@ -58,7 +61,7 @@ export const projects = [
     slug: 'convertlib',
     name: 'convertlib',
     repo: 'bitanon/convertlib',
-    docsDir: 'doc',
+    docsDir: 'guides',
     kind: 'library',
     languages: ['Dart'],
     tags: ['Encoding'],
@@ -68,19 +71,27 @@ export const projects = [
     tagline: 'Fast, lenient, zero-dependency codecs for Dart.',
     accent: '#f5a524',
     glyph: '01',
+    featuredBenchmarks: [
+      'Base-64 encoding',
+      'Base-64 decoding',
+      'UTF-8 encoding',
+      'Base-16 decoding',
+      'Base-32 decoding',
+      'Base-58 decoding',
+    ],
   },
   {
     slug: 'hashlib',
     name: 'hashlib',
     repo: 'bitanon/hashlib',
+    docsDir: 'guides',
     kind: 'library',
     languages: ['Dart'],
     tags: ['Cryptography', 'Hashing', 'Passwords'],
     collection: 'dart-security',
     category: 'Hashing & KDF',
     seoTitle: 'SHA-2, BLAKE3, Argon2 and HMAC for Dart',
-    tagline:
-      'Secure hashes, MACs, password KDFs, OTPs and secure random — in pure Dart.',
+    tagline: 'Fast, pure-Dart hash functions, MACs, KDFs, and secure random.',
     accent: '#17c964',
     glyph: '#',
     featuredBenchmarks: [

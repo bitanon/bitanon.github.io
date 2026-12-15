@@ -5,7 +5,8 @@ synced from each project. Today that is four Dart packages (**convertlib**,
 **hashlib**, **cipherlib** and **microbench**) and the **Authenticator** app;
 the registry is built for any kind of project.
 
-- A page for every project, with its guides, changelog and benchmarks
+- A page for every project, with its screenshots, guides, changelog and
+  benchmarks
 - Docs synced from each project's repository, never copied by hand
 - API reference for every Dart package, in the site's own theme
 - A blog with a post for every release, and an RSS feed
@@ -22,10 +23,13 @@ Nothing about the libraries is written by hand here. At build time,
 and pulls live stats from pub.dev, then generates:
 
 - `/` — the brand homepage with a filterable project showcase (`src/pages/index.astro`)
-- `/<project>/` — an overview with highlights, quickstart, benchmark charts,
-  capabilities and the latest release (`src/pages/[slug]/index.astro`)
+- `/<project>/` — an overview with screenshots (the README's demo picture and
+  the `screenshots` of its `pubspec.yaml`), highlights, quickstart, benchmark
+  charts, guides, capabilities and the latest release
+  (`src/pages/[slug]/index.astro`)
 - `/<project>/guide/`, `/benchmarks/`, `/changelog/` and one page per file in
-  the library's `docs/` folder (Starlight, generated into `src/content/docs/`)
+  the library's guides folder, `docs/` unless the project sets `docsDir`
+  (Starlight, generated into `src/content/docs/`)
 - `/<project>/api/` — the API reference, generated with `dart doc` from the
   version published on pub.dev (`scripts/apidocs.mjs`) and given the site
   header and theme after the build (`src/integrations/api-docs.mjs`). Its

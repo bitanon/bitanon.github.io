@@ -6,6 +6,8 @@ import { benchSummary, benchmarked, fmtX, url } from '../lib/data';
 // Benchmarks live on each project (/<slug>/benchmarks/). This page lists the
 // projects that have them and keeps old /benchmarks/?project=<slug> links working.
 const cards = benchmarked.map((p) => ({ p, s: benchSummary(p)! }));
+// Two cards a row when three a row would leave one card alone.
+const twoUp = cards.length % 3 === 1 && cards.length % 2 === 0;
 const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction' }).format(xs);
 ---
 
@@ -30,7 +32,7 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
         Projects that publish benchmarks get their own interactive page, measured against the alternatives you would otherwise pick, with the raw data one click away.
       </p>
 
-      <div class="mt-10 grid gap-4 md:grid-cols-3">
+      <div class:list={['mt-10 grid gap-4', twoUp ? 'md:grid-cols-2' : 'md:grid-cols-3']}>
         {
           cards.map(({ p, s }) => (
             <a href={url(`${p.slug}/benchmarks/`)} class="card group relative flex flex-col overflow-hidden p-5 transition hover:-translate-y-0.5 hover:border-line-15">

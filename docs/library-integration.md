@@ -1,9 +1,10 @@
 # Keeping the site in sync with library releases
 
 The site never stores library content. Every build clones each repo listed in
-`projects.config.mjs` and reads `README.md`, `CHANGELOG.md`, `BENCHMARK.md` and
-`docs/**/*.md`, then pulls version, likes, pub points, downloads and platforms
-from the pub.dev API.
+`projects.config.mjs` and reads `README.md`, `CHANGELOG.md`, `BENCHMARK.md`,
+`pubspec.yaml` (for its `screenshots`) and the guides folder (`docs/**/*.md`,
+or the project's `docsDir`), then pulls version, likes, pub points, downloads
+and platforms from the pub.dev API.
 
 Syncing needs nothing in the project repos: adding a project to
 `projects.config.mjs` is enough for it to stay in sync. A release reaches the

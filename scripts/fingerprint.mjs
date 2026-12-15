@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Prints a fingerprint of everything the site pulls from its projects:
 // the latest released version and the git blob/tree ids of the files that
-// scripts/sync.mjs reads (README, CHANGELOG, BENCHMARK, docs/) on each
+// scripts/sync.mjs reads (README, CHANGELOG, BENCHMARK, pubspec, docs/) on each
 // default branch. It costs two small API calls per project and clones nothing.
 //
 // The deploy workflow publishes this as /sync-state.json with every build, and
@@ -41,8 +41,11 @@ const gh = (path, opts = {}) =>
     },
   });
 
-/** The files scripts/sync.mjs turns into pages. Keep in sync with it. */
-const pageFiles = ['README.md', 'CHANGELOG.md', 'BENCHMARK.md'];
+/**
+ * The files scripts/sync.mjs turns into pages. Keep in sync with it.
+ * pubspec.yaml lists the screenshots shown on the overview.
+ */
+const pageFiles = ['README.md', 'CHANGELOG.md', 'BENCHMARK.md', 'pubspec.yaml'];
 const tracked = (project) => (e) =>
   (e.type === 'blob' && pageFiles.includes(e.path)) || (e.type === 'tree' && e.path === (project.docsDir || 'docs'));
 

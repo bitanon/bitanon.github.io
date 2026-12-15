@@ -115,8 +115,9 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
               Throughput is the amount of input processed per second, so higher is better. For key encapsulation it is the seed or ciphertext bytes handled per second, which scales with operations per second.
             </p>
           )}
-          {units.has('ops') && <p>Rates such as 590K/s count whole operations per second, so higher is better.</p>}
+          {units.has('ops') && <p>Rates such as 590 kops/s count whole operations per second, so higher is better.</p>}
           {units.has('time') && <p>Timings are the time one operation takes, so lower is better.</p>}
+          {units.has('ratio') && <p>A compression ratio is the original size divided by the compressed size, so higher is better: a ratio of 100× means the output is a hundredth of the input.</p>}
           <p>
             A <span class="font-medium text-emerald-700 dark:text-emerald-400">win</span> means {p.name} was the fastest of all packages measured for that algorithm and input size; the speedup compares it with the fastest alternative. The alternatives are listed alongside. <span class="font-medium text-fg-soft">No alternative</span> marks a benchmark that none of the compared packages implement, and <span class="font-medium text-fg-soft">Not measured</span> one where they were not run, such as the costliest settings.
           </p>
@@ -145,7 +146,7 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
                     {b.competitors.map((c, i) => (
                       <>
                         {i > 0 && ', '}
-                        <a href={c.url} class="underline decoration-fg/25 underline-offset-2 hover:decoration-fg">{c.name}</a>
+                        {c.url ? <a href={c.url} class="underline decoration-fg/25 underline-offset-2 hover:decoration-fg">{c.name}</a> : c.name}
                       </>
                     ))}
                   </dd>
@@ -204,7 +205,8 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
 <script>
   type Entry = { label: string; ours: boolean; values: (number | null)[] };
   type Row = { name: string; entries: Entry[] };
-  type Group = { title: string; sized: boolean; columns: string[]; unit: 'throughput' | 'ops' | 'time'; rows: Row[] };
+  type Rate = 'B/s' | 'iB/s' | 'bps';
+  type Group = { title: string; sized: boolean; columns: string[]; unit: 'throughput' | 'ops' | 'time' | 'ratio'; rate: Rate | null; rows: Row[] };
   type Item = { r: Row; ci: number; sub: string | null; vals: number[]; speed: number | null; result: 'win' | 'loss' | 'solo'; rivals?: boolean };
   type Proj = { slug: string; name: string; accent: string; groups: Group[] };
 
@@ -230,23 +232,38 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
   type Key = keyof typeof state;
 
   const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-  const fmtRate = (v: number) => {
-    const u = [['T', 1e12], ['G', 1e9], ['M', 1e6], ['K', 1e3]] as const;
-    for (const [s, f] of u) if (v >= f) return `${+(v / f).toPrecision(3)} ${s}bps`;
-    return `${+v.toPrecision(3)} bps`;
+  // Throughput in the unit the project's BENCHMARK.md uses: SI bytes
+  // (183 MB/s), binary bytes (694 MiB/s) or bits (2.43 Gbps) per second.
+  const RATES = {
+    'B/s': { base: 1e3, prefixes: ['', 'k', 'M', 'G', 'T'], suffix: 'B/s' },
+    'iB/s': { base: 1024, prefixes: ['', 'Ki', 'Mi', 'Gi', 'Ti'], suffix: 'B/s' },
+    bps: { base: 1e3, prefixes: ['', 'K', 'M', 'G', 'T'], suffix: 'bps' },
+  } as const;
+  const fmtRate = (v: number, rate: Rate | null) => {
+    const { base, prefixes, suffix } = RATES[rate ?? 'bps'];
+    let i = 0;
+    while (i < prefixes.length - 1 && v >= base ** (i + 1)) i++;
+    return `${+(v / base ** i).toPrecision(3)} ${prefixes[i]}${suffix}`;
   };
   const fmtOps = (v: number) => {
-    const u = [['T', 1e12], ['G', 1e9], ['M', 1e6], ['K', 1e3]] as const;
-    for (const [s, f] of u) if (v >= f) return `${+(v / f).toPrecision(3)}${s}/s`;
-    return `${+v.toPrecision(3)}/s`;
+    const u = [['T', 1e12], ['G', 1e9], ['M', 1e6], ['k', 1e3]] as const;
+    for (const [s, f] of u) if (v >= f) return `${+(v / f).toPrecision(3)} ${s}ops/s`;
+    return `${+v.toPrecision(3)} ops/s`;
   };
-  const fmtTime = (v: number) => `${+v.toPrecision(3)} ms`;
-  const FMT = { throughput: fmtRate, ops: fmtOps, time: fmtTime };
+  // Times are stored in milliseconds.
+  const fmtTime = (v: number) => {
+    const u = [['s', 1e3], ['ms', 1], ['µs', 1e-3], ['ns', 1e-6]] as const;
+    for (const [s, f] of u) if (v >= f) return `${+(v / f).toPrecision(3)} ${s}`;
+    return `${+(v / 1e-6).toPrecision(3)} ns`;
+  };
+  const fmtRatio = (v: number) => `${v >= 100 ? Math.round(v).toLocaleString('en') : +v.toPrecision(3)}×`;
+  const formatter = (g: Group) => (v: number) =>
+    g.unit === 'throughput' ? fmtRate(v, g.rate) : g.unit === 'ops' ? fmtOps(v) : g.unit === 'time' ? fmtTime(v) : fmtRatio(v);
 
   // Large, Medium, Small -> first, middle, last input-size column (largest
   // first). Same rule as sizeColumn() in src/lib/data.ts.
   const sizeColumn = (count: number, size: number) => (size <= 0 ? 0 : size >= 2 ? count - 1 : Math.floor((count - 1) / 2));
-  const fmtX = (x: number) => `${x >= 10 ? Math.round(x) : x.toFixed(x >= 2 ? 1 : 2)}×`;
+  const fmtX = (x: number) => `${x >= 10 ? Math.round(x).toLocaleString('en') : x.toFixed(x >= 2 ? 1 : 2)}×`;
 
   // Score where higher is always better.
   const better = (g: Group, v: number) => (g.unit === 'time' ? 1 / v : v);
@@ -335,7 +352,7 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
           const b = better(g, v);
           return log ? Math.max((Math.log(b) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)), 0.01) : b / hi;
         };
-        const fmt = FMT[g.unit] ?? fmtRate;
+        const fmt = formatter(g);
         const axis =
           g.unit === 'time'
             ? ''
@@ -376,9 +393,13 @@ const listFmt = (xs: string[]) => new Intl.ListFormat('en', { type: 'conjunction
                         const v = e.values[x.ci]!;
                         const ours = x.r.entries.find((o) => o.ours)!.values[x.ci]!;
                         const rel = better(g, ours) / better(g, v);
+                        const versus =
+                          g.unit === 'ratio'
+                            ? `${esc(p.name)}'s output is ${rel >= 1 ? `${fmtX(rel)} smaller` : `${fmtX(1 / rel)} larger`}`
+                            : `${esc(p.name)} is ${fmtX(rel)} ${rel >= 1 ? 'as fast' : 'the speed'}`;
                         const tipText = e.ours
                           ? `<b class="text-fg">${esc(p.name)}</b> · ${esc(x.r.name)}<br>${fmt(v)}`
-                          : `<b class="text-fg">${esc(e.label)}</b> · ${esc(x.r.name)}<br>${fmt(v)} · ${esc(p.name)} is ${fmtX(rel)} ${rel >= 1 ? 'as fast' : 'the speed'}`;
+                          : `<b class="text-fg">${esc(e.label)}</b> · ${esc(x.r.name)}<br>${fmt(v)} · ${versus}`;
                         return `
                         <li class="b-row grid grid-cols-[6.5rem_1fr_5.5rem] items-center gap-3 text-xs" data-tip="${esc(tipText)}">
                           <span class="truncate ${e.ours ? 'font-medium text-fg' : 'text-subtle'}">${esc(e.ours ? p.name : e.label)}</span>

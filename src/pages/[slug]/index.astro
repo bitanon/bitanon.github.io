@@ -63,6 +63,23 @@ const compactFeatures = p.features.length > 8;
 const TOOLS_SHOWN = 6;
 const projectTools = tools.filter((t) => t.library === p.slug);
 const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmarks.wins / p.benchmarks.headToHead) * 100) : null;
+// What the featured cards measure, in the words of the section's intro.
+const featuredUnits = new Set((p.benchmarks?.featured ?? []).map((f) => f.unit));
+const measures = listFmt(
+  [
+    featuredUnits.has('ratio') && 'Compression ratio',
+    (featuredUnits.has('throughput') || featuredUnits.has('ops')) && 'throughput',
+    featuredUnits.has('time') && 'time per operation',
+  ].filter((m): m is string => !!m),
+).replace(/^\w/, (c) => c.toUpperCase());
+const betterNote = featuredUnits.has('time') && featuredUnits.size === 1 ? 'Lower is better.' : featuredUnits.has('time') ? 'Shorter times and higher rates are better.' : 'Higher is better.';
+// Screenshots: the README's demo first, then the pubspec's other pictures.
+const shots = p.screenshots ?? [];
+// Guides by the groups of the guide index ("Get started", "How-to"...).
+const guideGroups = p.guidesIndex
+  ? [...new Set(p.guides.map((g) => g.group ?? 'Guides'))].map((name) => ({ name, guides: p.guides.filter((g) => (g.group ?? 'Guides') === name) }))
+  : [];
+const showGuides = guideGroups.length > 1 && p.guides.length >= 4;
 ---
 
 <Site title={p.seoTitle ? `${p.name}: ${p.seoTitle}` : p.name} description={p.description} accent={p.accent} searchTitle={p.name} jsonLd={projectGraph(p, Astro.site)}>
@@ -151,15 +168,36 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
   </section>
 
   <div class="mx-auto max-w-6xl px-4 sm:px-6">
-    <!-- Demo: the screenshot, GIF or banner at the top of the README, if it has one -->
+    <!-- Demo: the screenshot, GIF or banner at the top of the README, if it
+         has one, with the other screenshots its pubspec lists as tabs -->
     {
-      p.demo && (
-        <figure class="pt-16">
-          <div class="overflow-hidden rounded-2xl border border-line-10 bg-surface shadow-xl shadow-shade/40">
-            <img src={p.demo.src} alt={p.demo.alt} width={p.demo.width ?? undefined} height={p.demo.height ?? undefined} decoding="async" class="block h-auto w-full" />
+      shots.length > 1 ? (
+        <section class="shots pt-16" aria-label="Screenshots" style={`--accent:${p.accent}`}>
+          <div class="flex flex-wrap items-center justify-center gap-2" role="tablist" aria-label="Screenshots">
+            {shots.map((s, i) => (
+              <button type="button" role="tab" id={`shot-tab-${i}`} aria-controls={`shot-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} class="rounded-full border border-line-10 px-3.5 py-1.5 text-sm text-muted transition hover:text-fg aria-selected:border-fg/30 aria-selected:bg-fg/10 aria-selected:text-fg">
+                {s.label}
+              </button>
+            ))}
           </div>
-          {p.demo.caption && <figcaption class="mt-3 text-center text-sm text-subtle">{p.demo.caption}</figcaption>}
-        </figure>
+          {shots.map((s, i) => (
+            <figure id={`shot-${i}`} role="tabpanel" aria-labelledby={`shot-tab-${i}`} hidden={i !== 0} class="mt-5">
+              <div class="mx-auto w-fit max-w-full overflow-hidden rounded-2xl border border-line-10 bg-surface shadow-xl shadow-shade/40">
+                <img src={s.src} alt={s.alt} width={s.width ?? undefined} height={s.height ?? undefined} loading={i === 0 ? undefined : 'lazy'} decoding="async" class="block h-auto max-h-[52rem] w-auto max-w-full" />
+              </div>
+              {s.caption && <figcaption class="mt-3 text-center text-sm text-subtle">{s.caption}</figcaption>}
+            </figure>
+          ))}
+        </section>
+      ) : (
+        p.demo && (
+          <figure class="pt-16">
+            <div class="overflow-hidden rounded-2xl border border-line-10 bg-surface shadow-xl shadow-shade/40">
+              <img src={p.demo.src} alt={p.demo.alt} width={p.demo.width ?? undefined} height={p.demo.height ?? undefined} decoding="async" class="block h-auto w-full" />
+            </div>
+            {p.demo.caption && <figcaption class="mt-3 text-center text-sm text-subtle">{p.demo.caption}</figcaption>}
+          </figure>
+        )
       )
     }
 
@@ -210,7 +248,7 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
             <div class="max-w-2xl">
               <h2 class="text-2xl font-semibold tracking-tight text-fg">Performance</h2>
               <p class="mt-4 leading-relaxed text-muted">
-                Throughput against {listFmt(p.benchmarks.competitors.map((c) => c.name))} at a typical input size (shown on each card). Higher is better.
+                {measures} against {listFmt([...new Set(p.benchmarks.featured.flatMap((f) => f.entries.filter((e) => !e.ours).map((e) => e.library)))])}, at the input shown on each card. {betterNote}
               </p>
             </div>
             {winRate !== null && (
@@ -226,6 +264,11 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
           <div class="mt-8">
             <BenchChart project={p} />
           </div>
+          {p.benchmarks.notes.length > 0 && (
+            <ul class="mt-5 space-y-1 text-xs leading-relaxed text-subtle">
+              {p.benchmarks.notes.map((n) => <li>{n}</li>)}
+            </ul>
+          )}
           <p class="mt-5 flex flex-wrap items-center justify-between gap-3 text-xs text-subtle">
             <span>{p.benchmarks.note}{p.benchmarks.sdk ? `, Dart ${p.benchmarks.sdk}` : ''}.</span>
             <a href={url(`${p.slug}/benchmarks/`)} class="font-medium text-fg hover:underline">Explore all benchmarks →</a>
@@ -235,7 +278,44 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
     }
 
     {p.memory && <MemoryFootprint project={p} />}
-    
+
+    <!-- Guides, by the groups of the repository's guide index -->
+    {
+      showGuides && (
+        <section class="pt-24" style={`--accent:${p.accent}`}>
+          <div class="flex flex-wrap items-end justify-between gap-6">
+            <div class="max-w-2xl">
+              <h2 class="text-2xl font-semibold tracking-tight text-fg">Guides</h2>
+              <p class="mt-4 leading-relaxed text-muted">
+                {p.guides.length} guides, from the first steps to how {p.name} works inside. They live next to the code in the repository, so they change with it.
+              </p>
+            </div>
+            <a href={url(`${p.slug}/${p.guidesIndex!.href}`)} class="inline-flex items-center gap-1.5 text-sm font-medium text-fg hover:underline">All guides <span aria-hidden="true">→</span></a>
+          </div>
+          <div class="mt-8 gap-4 sm:columns-2 lg:columns-3">
+            {guideGroups.map((g) => (
+              <div class="card mb-4 break-inside-avoid p-5">
+                <h3 class="text-xs font-medium tracking-wider uppercase text-accent">{g.name}</h3>
+                <ul class="mt-2 divide-y divide-line-6">
+                  {g.guides.map((guide) => (
+                    <li>
+                      <a href={url(`${p.slug}/${guide.href}`)} class="group flex items-start gap-3 py-2.5">
+                        <span class="min-w-0 flex-1">
+                          <span class="block text-sm font-medium text-fg">{guide.title}</span>
+                          {guide.description && <span class="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-subtle">{guide.description}</span>}
+                        </span>
+                        <span class="pt-0.5 text-faint transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true">→</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      )
+    }
+
     <!-- What's new + docs -->
     <section class="grid grid-cols-1 gap-6 pt-24 lg:grid-cols-2">
       {
@@ -360,4 +440,28 @@ const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmar
   };
   const ro = new ResizeObserver((entries) => entries.forEach((e) => sync(e.target as HTMLElement)));
   wraps.forEach((el) => ro.observe(el));
+
+  // Screenshot tabs: a click or the arrow keys show one picture at a time.
+  document.querySelectorAll<HTMLElement>('.shots').forEach((root) => {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const show = (tab: HTMLButtonElement, focus = false) => {
+      for (const t of tabs) {
+        const on = t === tab;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        const panel = document.getElementById(t.getAttribute('aria-controls')!);
+        if (panel) panel.hidden = !on;
+      }
+      if (focus) tab.focus();
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => show(tab));
+      tab.addEventListener('keydown', (e) => {
+        const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (!step) return;
+        e.preventDefault();
+        show(tabs[(i + step + tabs.length) % tabs.length], true);
+      });
+    });
+  });
 </script>

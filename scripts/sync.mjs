@@ -70,7 +70,10 @@ function git(args, cwd) {
     .trim();
 }
 
-/** Returns { dir, branch, sha } for a project's repo checkout. */
+/**
+ * Returns { dir, branch, sha, clone } for a project's repo checkout. A clone
+ * is sparse: `fetchFiles` adds files beyond the pages to it.
+ */
 function checkout(project) {
   if (localReposDir) {
     const dir = path.join(localReposDir, project.repo.split('/')[1]);
@@ -88,7 +91,7 @@ function checkout(project) {
         // Not fatal: links fall back to HEAD.
       }
       log(`${project.slug}: using local checkout ${dir}`);
-      return { dir, branch, sha };
+      return { dir, branch, sha, clone: false };
     }
     warn(`${project.slug}: no local checkout in ${localReposDir}, cloning`);
   }
@@ -104,8 +107,61 @@ function checkout(project) {
   const branch = git(['rev-parse', '--abbrev-ref', 'HEAD'], dir);
   const sha = git(['rev-parse', 'HEAD'], dir);
   log(`${project.slug}: cloned ${project.repo}@${branch} (${sha.slice(0, 7)})`);
-  return { dir, branch, sha };
+  return { dir, branch, sha, clone: true };
 }
+
+/** Adds repo files (such as screenshots, to read their size) to a sparse clone. */
+function fetchFiles({ dir, clone }, files) {
+  const paths = files.filter(Boolean).map((f) => `/${f.replace(/^\/+/, '')}`);
+  if (!clone || !paths.length) return;
+  try {
+    git(['sparse-checkout', 'add', ...paths], dir);
+  } catch (err) {
+    warn(`could not fetch ${paths.join(', ')}: ${err.message}`);
+  }
+}
+
+/**
+ * The `screenshots` list of a pubspec.yaml, as [{ path, description }]: the
+ * pictures pub.dev shows, each with its caption.
+ */
+function pubspecScreenshots(yaml) {
+  const lines = (yaml ?? '').split(/\r?\n/);
+  const start = lines.findIndex((l) => /^screenshots:\s*$/.test(l));
+  if (start < 0) return [];
+  const items = [];
+  let item = null;
+  let field = null;
+  for (const line of lines.slice(start + 1)) {
+    if (/^\S/.test(line)) break; // the next top-level key
+    if (!line.trim() || /^\s*#/.test(line)) continue;
+    // An item has a path and a description; any other line continues one.
+    const m = /^\s*(- )?\s*(description|path):\s*(.*)$/.exec(line);
+    if (m) {
+      if (m[1] || !item) items.push((item = {}));
+      field = m[2];
+      item[field] = /^[>|][-+]?$/.test(m[3]) ? '' : m[3];
+    } else if (item && field) {
+      item[field] = `${item[field]} ${line.trim()}`;
+    }
+  }
+  const unquote = (s) => (s ?? '').trim().replace(/^(["'])([\s\S]*)\1$/, '$2');
+  return items
+    .map((i) => ({
+      path: unquote(i.path).replace(/^\.?\//, ''),
+      description: unquote(i.description) || null,
+    }))
+    .filter((i) => i.path);
+}
+
+/** "screenshots/showcase.png" -> "Showcase". */
+const shotLabel = (file) =>
+  capitalize(
+    path.posix
+      .basename(file)
+      .replace(/\.[a-z0-9]+$/i, '')
+      .replace(/[-_]+/g, ' '),
+  );
 
 /**
  * Scales a project's icon from its checkout to a 256 px PNG in public/marks/,
@@ -134,11 +190,15 @@ const docsDirOf = (project) => project.docsDir || 'docs';
 /** A README.md or index.md at the top of the docs folder indexes the guides. */
 const isGuideIndex = (rel) => /^(readme|index)\.mdx?$/i.test(rel);
 
-/** Markdown inline text as plain text: links, code ticks and emphasis removed. */
+/**
+ * Markdown inline text as plain text: links, code ticks and emphasis removed.
+ * An underscore inside a word, as in `benchmark_harness`, stays.
+ */
 const plainText = (s) =>
   s
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/[`*_]/g, '')
+    .replace(/[`*]/g, '')
+    .replace(/(^|[^\p{L}\p{N}])_+|_+(?=[^\p{L}\p{N}]|$)/gu, '$1')
     .replace(/\s+/g, ' ')
     .trim();
 
@@ -858,68 +918,93 @@ const strip = (s) =>
     .replace(/&[#\w]+;/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-const UNIT = { '': 1, K: 1e3, k: 1e3, M: 1e6, G: 1e9, T: 1e12 };
+const SI = { '': 1, k: 1e3, K: 1e3, M: 1e6, G: 1e9, T: 1e12 };
+const BINARY = { '': 1, K: 1024, M: 1024 ** 2, G: 1024 ** 3, T: 1024 ** 4 };
+const number = (s) => parseFloat(s.replace(/,/g, ''));
 
 /**
  * One table cell as { text, score, unit, higherIsBetter }, or null when it
- * holds no measurement (an empty cell or "-"). Units: throughput ("3.8 Gbps"),
- * operations per second ("591.71K/s") and time per operation ("1.2 ms").
+ * holds no measurement (an empty cell or "-"). Units:
+ * - throughput: bytes ("183 MB/s", "694.1 MiB/s") or bits ("3.8 Gbps") per
+ *   second, with `rate` saying which ('B/s', 'iB/s' or 'bps');
+ * - ops: operations per second ("12.3 kops/s", "1.21K ops/s", "591.71K/s");
+ * - time: time per operation ("243 ns", "1.2 ms"), scored in milliseconds;
+ * - ratio: a compression ratio ("249.54×").
  */
 function parseValue(cell) {
-  const text = strip(cell);
-  let m = /([\d.]+)\s*([kKMGT]?)bps/.exec(text);
+  const text = strip(cell).replace(/\*\*/g, '');
+  let m = /([\d.,]+)\s*×/.exec(text);
+  if (m)
+    return {
+      text: `${m[1]}×`,
+      score: number(m[1]),
+      unit: 'ratio',
+      higherIsBetter: true,
+    };
+  m = /([\d.,]+)\s*([kKMGT]?)(i?)B\/s/.exec(text);
+  if (m)
+    return {
+      text: `${m[1]} ${m[2]}${m[3]}B/s`,
+      score: number(m[1]) * (m[3] ? BINARY[m[2].toUpperCase()] : SI[m[2]]),
+      unit: 'throughput',
+      rate: m[3] ? 'iB/s' : 'B/s',
+      higherIsBetter: true,
+    };
+  m = /([\d.,]+)\s*([kKMGT]?)bps/.exec(text);
   if (m)
     return {
       text: `${m[1]} ${m[2]}bps`,
-      score: parseFloat(m[1]) * UNIT[m[2]],
+      score: number(m[1]) * SI[m[2]],
       unit: 'throughput',
+      rate: 'bps',
       higherIsBetter: true,
     };
-  m = /([\d.]+)\s*([kKMGT]?)\/s\b/.exec(text);
+  m = /([\d.,]+)\s*([kKMGT]?)\s*(?:ops?\s*)?\/s\b/.exec(text);
   if (m)
     return {
-      text: `${m[1]}${m[2].toUpperCase()}/s`,
-      score: parseFloat(m[1]) * UNIT[m[2]],
+      text: `${m[1]} ${m[2]}ops/s`,
+      score: number(m[1]) * SI[m[2]],
       unit: 'ops',
       higherIsBetter: true,
     };
-  m = /([\d.]+)\s*(ms|µs|us|s)(?![\w])/.exec(text);
+  m = /([\d.,]+)\s*(ns|ms|µs|μs|us|s)(?![\w/])/.exec(text);
   // Normalise every duration to milliseconds so mixed units compare correctly.
-  const MS = { s: 1e3, ms: 1, µs: 1e-3, us: 1e-3 };
+  const MS = { s: 1e3, ms: 1, µs: 1e-3, μs: 1e-3, us: 1e-3, ns: 1e-6 };
   if (m)
     return {
       text: `${m[1]} ${m[2]}`,
-      score: parseFloat(m[1]) * MS[m[2]],
+      score: number(m[1]) * MS[m[2]],
       unit: 'time',
       higherIsBetter: false,
     };
   return null;
 }
 
-/** Bytes in a column header such as "2MB message" or "7.97KB key", else null. */
+/**
+ * Bytes in a column header such as "1 MiB message", "7.97 KiB key" or "32B
+ * message", else null.
+ */
 function columnBytes(header) {
-  const m = /([\d.]+)\s*([KMG]?)B\b/.exec(header);
-  return m
-    ? parseFloat(m[1]) * { '': 1, K: 1024, M: 1024 ** 2, G: 1024 ** 3 }[m[2]]
-    : null;
+  const m = /([\d.]+)\s*([KMG]?)i?B\b/.exec(header);
+  return m ? parseFloat(m[1]) * BINARY[m[2]] : null;
 }
 
-function parseBenchmarks(md, pkg) {
-  if (!md) return null;
-  const chunks = md.split(/^### /m).slice(1);
-  const groups = [];
-  let headToHead = 0;
-  let wins = 0;
-  for (const chunk of chunks) {
+/**
+ * Comparison tables from the HTML tables microbench writes: under a "###"
+ * heading, a first column naming the algorithm (spanning its rows) and a
+ * "Library" column, then one column per input size or setting.
+ * Returns [{ title, columns, rows: [{ name, entries: [{ library, values }] }] }].
+ */
+function htmlTables(md) {
+  const tables = [];
+  for (const chunk of md.split(/^### /m).slice(1)) {
     const title = chunk.split('\n')[0].trim();
     const table = /<table>([\s\S]*?)<\/table>/.exec(chunk);
     if (!table) continue;
     const headers = [...table[1].matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map(
       (m) => strip(m[1]),
     );
-    const libIdx = headers.findIndex((h) => /^library$/i.test(h));
-    if (libIdx !== 1) continue; // only comparison tables
-    const columns = headers.slice(2);
+    if (headers.findIndex((h) => /^library$/i.test(h)) !== 1) continue;
     const rows = new Map();
     let name = '';
     for (const tr of table[1].matchAll(/<tr>([\s\S]*?)<\/tr>/g)) {
@@ -937,16 +1022,178 @@ function parseBenchmarks(md, pkg) {
         lib = strip(tds[0]);
         vals = tds.slice(1);
       }
-      if (!rows.has(name))
-        rows.set(name, { name, section: title, entries: [] });
+      if (!rows.has(name)) rows.set(name, { name, entries: [] });
       rows
         .get(name)
         .entries.push({ library: lib, values: vals.map(parseValue) });
     }
-    for (const row of rows.values()) {
-      const ours = row.entries.find(
-        (e) => e.library.toLowerCase() === pkg.toLowerCase(),
-      );
+    tables.push({ title, columns: headers.slice(2), rows: [...rows.values()] });
+  }
+  return tables;
+}
+
+/** A header naming who was measured: "Library", "Codec", "Package"... */
+const LIBRARY_HEADER = /^(library|libraries|codec|package|implementation)$/i;
+
+/**
+ * Comparison tables written in Markdown, under any heading ("#### 3 · Codec
+ * throughput" is "Codec throughput"), in one of two shapes:
+ * - | Input | Codec | Encode (MiB/s) | Decode (MiB/s) |, one row per input
+ *   and codec, a blank first cell repeating the input above. A unit in a
+ *   header applies to the bare numbers below it.
+ * - | Codec | Text | Counters |, one row per codec and a column per input;
+ *   the table becomes one column named after its heading.
+ * Other tables, such as one with no codec column, are left out.
+ */
+function markdownTables(md) {
+  const tables = [];
+  let heading = '';
+  const lines = md.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const h = /^#{2,6}\s+(.+?)\s*#*\s*$/.exec(lines[i]);
+    if (h) {
+      heading = plainText(h[1])
+        .replace(/^[^\p{L}\p{N}]+/u, '')
+        .replace(/^\d+\s*[·.:)-]\s*/, '');
+      continue;
+    }
+    if (!/^\s*\|/.test(lines[i]) || !/^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1] ?? ''))
+      continue;
+    const cells = (line) =>
+      line
+        .trim()
+        .replace(/^\||\|$/g, '')
+        .split('|')
+        .map((c) => c.trim());
+    const head = cells(lines[i]).map(plainText);
+    const body = [];
+    for (i += 2; i < lines.length && /^\s*\|/.test(lines[i]); i++)
+      body.push(cells(lines[i]));
+    i--;
+    const libIdx = head.findIndex((c) => LIBRARY_HEADER.test(c));
+    if (libIdx === 1) {
+      // A unit in parentheses ("Encode (MiB/s)") applies to bare numbers.
+      const units = head.map((c) => /\(([^)]*\/s|×)\)\s*$/.exec(c)?.[1] ?? '');
+      const columns = head
+        .slice(2)
+        .map((c) => c.replace(/\s*\([^)]*\)\s*$/, ''));
+      const value = (cell, ci) => {
+        const text = cell.replace(/`[^`]*`/g, '');
+        return (
+          parseValue(text) ??
+          (units[ci] && /[\d.]/.test(text)
+            ? parseValue(`${/[\d.,]+/.exec(text)[0]} ${units[ci]}`)
+            : null)
+        );
+      };
+      const rows = new Map();
+      let name = '';
+      for (const r of body) {
+        if (plainText(r[0])) name = plainText(r[0]);
+        if (!name || !plainText(r[1] ?? '')) continue;
+        if (!rows.has(name)) rows.set(name, { name, entries: [] });
+        rows.get(name).entries.push({
+          library: plainText(r[1]),
+          values: r.slice(2).map((c, j) => value(c, j + 2)),
+        });
+      }
+      tables.push({ title: heading, columns, rows: [...rows.values()] });
+    } else if (libIdx === 0 && head.length > 1) {
+      const rows = head.slice(1).map((name) => ({ name, entries: [] }));
+      for (const r of body) {
+        const library = plainText(r[0]);
+        if (!library) continue;
+        rows.forEach((row, j) =>
+          row.entries.push({ library, values: [parseValue(r[j + 1] ?? '')] }),
+        );
+      }
+      tables.push({ title: heading, columns: [heading], rows });
+    }
+  }
+  return tables;
+}
+
+/**
+ * The "> Measured on …" line microbench writes under BENCHMARK.md:
+ * "Measured on <cpu>, 16 logical processors; windows "Windows 10 Pro" 10.0
+ * (Build 19045); Dart 3.14.3 (stable) (…) on "windows_x64", AOT; peak memory
+ * 240 MiB". Older files say "All benchmarks done on <machine> using <runtime>"
+ * and "Dart SDK version: …" instead.
+ */
+function benchMachine(md) {
+  const measured = /^> Measured on (.+)$/m.exec(md)?.[1];
+  if (measured) {
+    const parts = measured.split(/;\s*/);
+    const dart = parts.find((p) => /^Dart \d/.test(p)) ?? '';
+    const os = parts
+      .slice(1)
+      .map((p) => /^\w+ "([^"]+)"/.exec(p)?.[1])
+      .find(Boolean);
+    const machine = [parts[0], os].filter(Boolean).join(', ');
+    const runtime = /,\s*([^,"]+)$/.exec(dart)?.[1]?.trim() ?? null;
+    const sdk = /^Dart (\S+)/.exec(dart)?.[1] ?? null;
+    return {
+      note: `Measured on ${machine}${runtime ? `, ${runtime}` : ''}`,
+      machine,
+      runtime,
+      sdk,
+      sdkLine: dart.replace(/^Dart /, '').replace(/,\s*[^,"]+$/, '') || null,
+    };
+  }
+  const note = (md.match(/^> All benchmarks.*$/m) || [''])[0]
+    .replace(/^>\s*/, '')
+    .replace(/_/g, '');
+  const sdkLine = (md.match(/^> Dart SDK version: (.+)$/m) || [])[1];
+  return {
+    note,
+    machine: (/done on (.+?) using/.exec(note) || [])[1],
+    runtime: (/using (.+)$/.exec(note) || [])[1],
+    sdk: sdkLine?.split(' ')[0],
+    sdkLine,
+  };
+}
+
+/**
+ * Notes for the methodology: quoted lines ("> UTF-8 throughput is measured
+ * per code point") other than the machine line and per-table summaries, a
+ * paragraph before the first heading, and "**Inputs** · …" paragraphs.
+ */
+function benchNotes(md) {
+  const notes = [
+    ...md.matchAll(/^> (?!All benchmarks|Dart SDK|Measured on|\*\*Geomean)(.+)$/gm),
+  ].map((m) => m[1]);
+  const intro = md.split(/\n\s*\n/)[0].trim();
+  if (intro && !/^(#|>|\||<|[-*] )/.test(intro)) notes.unshift(intro);
+  for (const m of md.matchAll(/^\*\*([^*]+)\*\*\s*[·:—–-]\s*(.+)$/gm))
+    notes.push(`${m[1]}: ${m[2]}`);
+  return notes.map((n) => plainText(n.replace(/\*\*/g, ''))).filter(Boolean);
+}
+
+function parseBenchmarks(md, pkg) {
+  if (!md) return null;
+  const own = pkg.toLowerCase();
+  const groups = [];
+  let headToHead = 0;
+  let wins = 0;
+  for (const { title, columns, rows } of [
+    ...htmlTables(md),
+    ...markdownTables(md),
+  ]) {
+    for (const row of rows) {
+      row.section = title;
+      // A table may list several settings of this package ("OpenZL auto",
+      // "OpenZL store"): the first is the one compared, the rest are not
+      // alternatives to it, so they are left out.
+      if (!row.entries.some((e) => e.library.toLowerCase() === own)) {
+        const mine = row.entries.filter((e) =>
+          e.library.toLowerCase().startsWith(`${own} `),
+        );
+        if (mine.length) {
+          mine[0].library = pkg;
+          row.entries = row.entries.filter((e) => !mine.slice(1).includes(e));
+        }
+      }
+      const ours = row.entries.find((e) => e.library.toLowerCase() === own);
       if (!ours || row.entries.length < 2) continue;
       columns.forEach((_, ci) => {
         const scores = row.entries.map((e) => e.values[ci]).filter(Boolean);
@@ -965,28 +1212,14 @@ function parseBenchmarks(md, pkg) {
     const sized = bytes.every((b) => b != null);
     const order = columns.map((_, i) => i);
     if (sized) order.sort((a, b) => bytes[b] - bytes[a]);
-    for (const row of rows.values())
+    for (const row of rows)
       for (const e of row.entries)
         e.values = order.map((i) => e.values[i] ?? null);
-    groups.push({
-      title,
-      sized,
-      columns: order.map((i) => columns[i]),
-      rows: [...rows.values()],
-    });
+    groups.push({ title, sized, columns: order.map((i) => columns[i]), rows });
   }
-  const note = (md.match(/^> All benchmarks.*$/m) || [''])[0]
-    .replace(/^>\s*/, '')
-    .replace(/_/g, '');
-  const machine = (/done on (.+?) using/.exec(note) || [])[1];
-  const runtime = (/using (.+)$/.exec(note) || [])[1];
-  const sdkLine = (md.match(/^> Dart SDK version: (.+)$/m) || [])[1];
-  const sdk = sdkLine?.split(' ')[0];
-  const notes = [...md.matchAll(/^> (?!All benchmarks|Dart SDK)(.+)$/gm)]
-    .map((m) => m[1].trim())
-    .filter(Boolean);
 
-  // Compared packages, with their pub.dev / docs links from the "Libraries" list.
+  // Compared packages, with their pub.dev / docs links from the "Libraries"
+  // list. One the list leaves out (a dart:io codec, say) gets no link.
   const key = (n) => n.toLowerCase().replace(/[^a-z0-9]/g, '');
   const listed = new Map(
     [...md.matchAll(/^- \*\*(.+?)\*\* : (\S+)/gm)].map((m) => [
@@ -998,14 +1231,12 @@ function parseBenchmarks(md, pkg) {
   for (const g of groups)
     for (const r of g.rows)
       for (const e of r.entries) {
-        e.ours = e.library.toLowerCase() === pkg.toLowerCase();
+        e.ours = e.library.toLowerCase() === own;
         e.label = e.ours ? pkg : e.library;
         if (!e.ours && !competitors.has(e.library))
           competitors.set(e.library, {
             name: e.library,
-            url:
-              listed.get(key(e.library)) ||
-              `https://pub.dev/packages/${e.library}`,
+            url: listed.get(key(e.library)) ?? null,
           });
         delete e.library;
       }
@@ -1013,24 +1244,36 @@ function parseBenchmarks(md, pkg) {
     groups,
     headToHead,
     wins,
-    note,
-    machine,
-    runtime,
-    sdk,
-    sdkLine,
-    notes,
+    ...benchMachine(md),
+    notes: benchNotes(md),
     competitors: [...competitors.values()],
   };
 }
 
-function featuredBenchmarks(bench, project, pkg) {
+/**
+ * The benchmark cards of the overview page. Each candidate is a row at one
+ * column: for input sizes the 1 KiB (or middle) column, otherwise any column,
+ * the middle one first. `featuredBenchmarks` in the registry picks rows by
+ * name ("SHA-256", or "Base-64 decoding" for the Decoding section's row), or
+ * by "name @ column" for another column ("Counters @ Encode"); left out, rows
+ * are picked in turn from each section.
+ */
+function featuredBenchmarks(bench, project) {
   if (!bench) return [];
   const all = bench.groups.flatMap((g) =>
-    g.rows.map((r) => {
+    g.rows.flatMap((r) => {
       // Prefer the mid-size message column; it reflects typical usage best.
-      let ci = g.columns.findIndex((c) => /\b1KB\b/i.test(c));
-      if (ci < 0) ci = Math.floor((g.columns.length - 1) / 2);
-      return { ...r, column: g.columns[ci], ci };
+      let mid = g.columns.findIndex((c) => /\b1\s*Ki?B\b/i.test(c));
+      if (mid < 0) mid = Math.floor((g.columns.length - 1) / 2);
+      const cols = g.sized
+        ? [mid]
+        : [mid, ...g.columns.map((_, i) => i).filter((i) => i !== mid)];
+      return cols.map((ci, i) => ({
+        ...r,
+        column: g.columns[ci],
+        ci,
+        preferred: i === 0,
+      }));
     }),
   );
   const comparable = all.filter(
@@ -1041,13 +1284,26 @@ function featuredBenchmarks(bench, project, pkg) {
   );
   let picked;
   if (project.featuredBenchmarks?.length) {
+    // A row by its name, or by name and section ("Base-64 decoding") when
+    // several sections have it.
+    const named = (r, name) =>
+      r.name === name ||
+      `${r.name} ${r.section}`.toLowerCase() === name.toLowerCase();
     picked = project.featuredBenchmarks
-      .map((n) => comparable.find((r) => r.name === n))
+      .map((spec) => {
+        const [name, column] = spec.split(/\s+@\s+/);
+        return comparable.find((r) =>
+          column
+            ? named(r, name) &&
+              r.column.toLowerCase() === column.toLowerCase()
+            : named(r, name) && r.preferred,
+        );
+      })
       .filter(Boolean);
   } else {
     // Round-robin across sections so every group is represented.
     const bySection = new Map();
-    for (const r of comparable) {
+    for (const r of comparable.filter((r) => r.preferred)) {
       if (!bySection.has(r.section)) bySection.set(r.section, []);
       bySection.get(r.section).push(r);
     }
@@ -1058,8 +1314,9 @@ function featuredBenchmarks(bench, project, pkg) {
   }
   // The same algorithm can appear in several sections (e.g. Base-64 under
   // both Encoding and Decoding); name the section so the cards differ.
+  const card = (r) => `${r.name}\u0000${r.column}`;
   const dupes = new Set(
-    picked.map((r) => r.name).filter((n, i, a) => a.indexOf(n) !== i),
+    picked.map(card).filter((n, i, a) => a.indexOf(n) !== i),
   );
   return picked.map((r) => {
     const entries = r.entries.map((e) => ({
@@ -1077,9 +1334,12 @@ function featuredBenchmarks(bench, project, pkg) {
     );
     const oursScore = ours.higherIsBetter ? ours.score : 1 / ours.score;
     return {
-      name: dupes.has(r.name) ? `${r.name} ${r.section.toLowerCase()}` : r.name,
+      name: dupes.has(card(r))
+        ? `${r.name} ${r.section.toLowerCase()}`
+        : r.name,
       section: r.section,
       column: r.column,
+      unit: ours.unit,
       speedup: oursScore / bestOther,
       entries: entries.map((e) => ({
         ...e,
@@ -1093,7 +1353,8 @@ function featuredBenchmarks(bench, project, pkg) {
 
 async function syncProject(project) {
   const pkg = project.pubPackage || project.name;
-  const { dir, branch, sha } = checkout(project);
+  const repoCheckout = checkout(project);
+  const { dir, branch, sha } = repoCheckout;
   const readme = readIf(path.join(dir, 'README.md'));
   if (!readme) throw new Error(`${project.repo} has no README.md`);
   const changelog = readIf(path.join(dir, 'CHANGELOG.md'));
@@ -1377,7 +1638,48 @@ async function syncProject(project) {
     .split(/\n\s*\n/)
     .map((b) => b.trim())
     .filter(Boolean);
-  const demo = preambleMedia(intro, dir);
+  // The README's demo picture, then the other screenshots its pubspec lists
+  // for pub.dev. A picture the README links on raw.githubusercontent.com is
+  // read from the checkout, for its size.
+  const rawBase = `https://raw.githubusercontent.com/${project.repo}/${branch}/`;
+  const repoPath = (src) =>
+    src.startsWith(rawBase)
+      ? src.slice(rawBase.length)
+      : /^(https?:|data:|\/\/)/i.test(src)
+        ? null
+        : path.posix.normalize(src).replace(/^\.\//, '');
+  const shots = pubspecScreenshots(readIf(path.join(dir, 'pubspec.yaml')));
+  const readmeMedia = preambleMedia(intro, dir);
+  const demoPath = readmeMedia && repoPath(readmeMedia.src);
+  fetchFiles(repoCheckout, [demoPath, ...shots.map((s) => s.path)]);
+  const shotOf = (file) => shots.find((s) => s.path === file);
+  const gallery = [
+    ...(readmeMedia
+      ? [
+          {
+            ...readmeMedia,
+            ...(demoPath ? imageSize(path.join(dir, demoPath)) : null),
+            src: demoPath ? rawBase + demoPath : readmeMedia.src,
+            caption: shotOf(demoPath)?.description ?? readmeMedia.caption,
+            label: shotLabel(demoPath ?? readmeMedia.src),
+          },
+        ]
+      : []),
+    ...shots
+      .filter((s) => s.path !== demoPath)
+      .map((s) => {
+        const size = imageSize(path.join(dir, s.path));
+        return {
+          src: rawBase + s.path,
+          alt: s.description ?? shotLabel(s.path),
+          caption: s.description,
+          label: shotLabel(s.path),
+          width: size?.width ?? null,
+          height: size?.height ?? null,
+        };
+      }),
+  ];
+  const demo = gallery[0] ?? null;
   // A plain bullet list in the intro ("- Works offline") lists features,
   // else the centred "A · B · C" line of a README header.
   const featureList = introBlocks.find((b) => /^[-*+] (?!\*\*)/.test(b));
@@ -1504,14 +1806,9 @@ async function syncProject(project) {
     // its own and a feature list becomes the highlights.
     introHtml: renderHtml(rewriteLinks(introText, overviewCtx)),
     features,
-    demo: demo
-      ? {
-          ...demo,
-          src: /^(https?:|data:|\/\/)/i.test(demo.src)
-            ? demo.src
-            : `https://raw.githubusercontent.com/${project.repo}/${branch}/${path.posix.normalize(demo.src)}`,
-        }
-      : null,
+    demo,
+    // Every picture, the demo first, when there is more than one to show.
+    screenshots: gallery.length > 1 ? gallery : [],
     highlights,
     quickstart,
     quickstartLang,
@@ -1547,24 +1844,28 @@ async function syncProject(project) {
           competitors: bench.competitors,
           updated: benchUpdated,
           source: `https://github.com/${project.repo}/blob/${branch}/BENCHMARK.md`,
-          featured: featuredBenchmarks(bench, project, pkg),
-          groups: bench.groups.map((g) => ({
-            title: g.title,
-            columns: g.columns,
-            sized: g.sized,
-            unit:
-              g.rows
-                .flatMap((r) => r.entries.flatMap((e) => e.values))
-                .find(Boolean)?.unit ?? 'throughput',
-            rows: g.rows.map((r) => ({
-              name: r.name,
-              entries: r.entries.map((e) => ({
-                label: e.label,
-                ours: e.ours,
-                values: e.values.map((v) => (v ? v.score : null)),
+          featured: featuredBenchmarks(bench, project),
+          groups: bench.groups.map((g) => {
+            const first = g.rows
+              .flatMap((r) => r.entries.flatMap((e) => e.values))
+              .find(Boolean);
+            return {
+              title: g.title,
+              columns: g.columns,
+              sized: g.sized,
+              unit: first?.unit ?? 'throughput',
+              // Throughput in bytes ('B/s'), binary bytes ('iB/s') or bits ('bps').
+              rate: first?.rate ?? null,
+              rows: g.rows.map((r) => ({
+                name: r.name,
+                entries: r.entries.map((e) => ({
+                  label: e.label,
+                  ours: e.ours,
+                  values: e.values.map((v) => (v ? v.score : null)),
+                })),
               })),
-            })),
-          })),
+            };
+          }),
         }
       : null,
     guides,
