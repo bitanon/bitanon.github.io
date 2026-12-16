@@ -107,6 +107,7 @@ export const projects = [
     slug: 'cipherlib',
     name: 'cipherlib',
     repo: 'bitanon/cipherlib',
+    docsDir: 'guides',
     kind: 'library',
     languages: ['Dart'],
     tags: ['Cryptography', 'Encryption', 'Post-quantum'],
@@ -143,10 +144,10 @@ export const projects = [
     accent: '#ff5c8a',
     glyph: 'Z',
     featuredBenchmarks: [
-      'Counters @ Compression ratio',
-      'Counters @ Encode',
-      'Text @ Decode',
-      'Random @ Decode',
+      'Records @ Compression ratio',
+      'Timestamps @ Compression ratio',
+      'Counters @ Encode speed',
+      'Logs @ Decode speed',
     ],
   },
   {

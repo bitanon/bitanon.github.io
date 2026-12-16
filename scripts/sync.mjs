@@ -1042,12 +1042,28 @@ const LIBRARY_HEADER = /^(library|libraries|codec|package|implementation)$/i;
  *   and codec, a blank first cell repeating the input above. A unit in a
  *   header applies to the bare numbers below it.
  * - | Codec | Text | Counters |, one row per codec and a column per input;
- *   the table becomes one column named after its heading.
- * Other tables, such as one with no codec column, are left out.
+ *   the table becomes one column named after its heading. A unit in the
+ *   heading ("Encode speed (MiB/s)") applies to the bare numbers.
+ * Other tables, such as one with no codec column or no value read (frame
+ * sizes in bytes), are left out.
  */
 function markdownTables(md) {
   const tables = [];
   let heading = '';
+  let headingUnit = '';
+  const UNIT = /\s*\(([^)]*\/s|×)\)\s*$/;
+  // A cell's value, or with a unit from its header, of a bare number.
+  const value = (cell, unit) => {
+    const text = cell.replace(/`[^`]*`/g, '');
+    return (
+      parseValue(text) ??
+      (unit && /[\d.]/.test(text)
+        ? parseValue(`${/[\d.,]+/.exec(text)[0]} ${unit}`)
+        : null)
+    );
+  };
+  const measured = (rows) =>
+    rows.some((r) => r.entries.some((e) => e.values.some(Boolean)));
   const lines = md.split('\n');
   for (let i = 0; i < lines.length; i++) {
     const h = /^#{2,6}\s+(.+?)\s*#*\s*$/.exec(lines[i]);
@@ -1055,6 +1071,8 @@ function markdownTables(md) {
       heading = plainText(h[1])
         .replace(/^[^\p{L}\p{N}]+/u, '')
         .replace(/^\d+\s*[·.:)-]\s*/, '');
+      headingUnit = UNIT.exec(heading)?.[1] ?? '';
+      heading = heading.replace(UNIT, '');
       continue;
     }
     if (!/^\s*\|/.test(lines[i]) || !/^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1] ?? ''))
@@ -1077,15 +1095,6 @@ function markdownTables(md) {
       const columns = head
         .slice(2)
         .map((c) => c.replace(/\s*\([^)]*\)\s*$/, ''));
-      const value = (cell, ci) => {
-        const text = cell.replace(/`[^`]*`/g, '');
-        return (
-          parseValue(text) ??
-          (units[ci] && /[\d.]/.test(text)
-            ? parseValue(`${/[\d.,]+/.exec(text)[0]} ${units[ci]}`)
-            : null)
-        );
-      };
       const rows = new Map();
       let name = '';
       for (const r of body) {
@@ -1094,20 +1103,25 @@ function markdownTables(md) {
         if (!rows.has(name)) rows.set(name, { name, entries: [] });
         rows.get(name).entries.push({
           library: plainText(r[1]),
-          values: r.slice(2).map((c, j) => value(c, j + 2)),
+          values: r.slice(2).map((c, j) => value(c, units[j + 2])),
         });
       }
-      tables.push({ title: heading, columns, rows: [...rows.values()] });
+      if (measured([...rows.values()]))
+        tables.push({ title: heading, columns, rows: [...rows.values()] });
     } else if (libIdx === 0 && head.length > 1) {
       const rows = head.slice(1).map((name) => ({ name, entries: [] }));
       for (const r of body) {
         const library = plainText(r[0]);
         if (!library) continue;
         rows.forEach((row, j) =>
-          row.entries.push({ library, values: [parseValue(r[j + 1] ?? '')] }),
+          row.entries.push({
+            library,
+            values: [value(r[j + 1] ?? '', headingUnit)],
+          }),
         );
       }
-      tables.push({ title: heading, columns: [heading], rows });
+      if (measured(rows))
+        tables.push({ title: heading, columns: [heading], rows });
     }
   }
   return tables;
