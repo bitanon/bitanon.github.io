@@ -79,12 +79,12 @@ void main() {
   },
   {
     id: 'hmac',
-    name: 'HMAC and keyed BLAKE2',
+    name: 'HMAC',
     category: 'Hash',
-    summary: 'Sign a message with a secret key: HMAC with any hash, or keyed BLAKE2.',
-    description: 'Compute an HMAC with SHA-256, SHA-512, SHA-3 and more, or a keyed BLAKE2b or BLAKE2s MAC, in your browser. The key never leaves your device.',
+    summary: 'Sign a message with a secret key: HMAC with SHA-2, SHA-3, BLAKE2, BLAKE3 and more.',
+    description: 'Compute an HMAC with SHA-256, SHA-512, SHA-3, BLAKE2, BLAKE3, Keccak, RIPEMD, SM3, Streebog, Whirlpool or a legacy hash, in your browser. The key never leaves your device.',
     library: 'hashlib',
-    specs: [RFC(2104), RFC(4231), RFC(7693)],
+    specs: [RFC(2104), RFC(4231)],
     dart: `import 'package:hashlib/codecs.dart';
 import 'package:hashlib/hashlib.dart';
 
@@ -93,9 +93,9 @@ void main() {
   final mac = sha256.hmac.by(key);
   print(mac.string('message').hex());
 
-  print(blake2b256.mac.by(key).string('message').hex());
+  print(sha3_256.hmac.by(key).string('message').hex());
 }`,
-    keywords: ['mac', 'signature', 'hmac-sha256', 'keyed hash', 'blake2 mac', 'keyed blake2b'],
+    keywords: ['mac', 'signature', 'hmac-sha256', 'hmac-sha512', 'hmac-sha3', 'webhook signature', 'keyed hash'],
   },
   {
     id: 'mac',
@@ -651,5 +651,31 @@ export const engine = generated as {
   sdk?: string;
   error?: string;
   cli?: { version: string; tools: CliTool[] } | null;
+  options?: EngineOptions | null;
 };
+
+/** Every choice the engine's operations take (its `options` op), with display names. */
+export interface EngineOptions {
+  formats: { id: string; label: string; kind: string }[];
+  hashes: { id: string; name: string; kind: 'secure' | 'legacy' | 'fast' | 'checksum'; hmac: boolean }[];
+  hashKinds: Record<string, string>;
+  macs: { id: string; name: string; keySize?: number; maxBits?: number }[];
+  aeads: { id: string; name: string; keySizes: number[]; aad: boolean }[];
+  blockCiphers: { id: string; name: string; blockSize: number; modes: { id: string; name: string }[] }[];
+  paddings: { id: string; name: string }[];
+  streamCiphers: { id: string; name: string; nonceSize: number }[];
+  transcoders: Record<string, string>;
+  argon2Presets: { id: string; memory: number; iterations: number; parallelism: number }[];
+  generators: string[];
+  uuidVersions: number[];
+  mlkem: { level: number; encapsulationKey: number; decapsulationKey: number; ciphertext: number }[];
+}
+/**
+ * The engine's choices, or null when this build has no engine. Pages
+ * list what the engine offers, so the two never drift apart.
+ */
+export function engineOptions(): EngineOptions | null {
+  return engine.options ?? null;
+}
+
 export const workerUrl = engine.engine ? url(`toolbox/worker.js?engine=${engine.engine}`) : null;

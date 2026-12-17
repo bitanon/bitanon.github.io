@@ -1,32 +1,31 @@
 ---
 // Block ciphers (AES, Blowfish, Twofish) in the classic modes. The AEAD
 // modes (GCM, GCM-SIV, CCM) live on the "Encrypt and decrypt" tool.
-const ciphers = [
-  ['aes', 'AES'],
-  ['twofish', 'Twofish'],
-  ['blowfish', 'Blowfish'],
+import { engineOptions } from '../../lib/toolbox';
+
+// Ciphers, modes and paddings as the engine lists them (its `options`);
+// these are the fallbacks for a build without an engine.
+const options = engineOptions();
+const fallbackModes = { cbc: 'CBC', ctr: 'CTR', ecb: 'ECB', cfb: 'CFB (128-bit)', cfb8: 'CFB8', ofb: 'OFB', xts: 'XTS (disk encryption)', pcbc: 'PCBC', ige: 'IGE' };
+const blockCiphers = options?.blockCiphers ?? [
+  { id: 'aes', name: 'AES', blockSize: 16, modes: Object.entries(fallbackModes).map(([id, name]) => ({ id, name })) },
+  { id: 'twofish', name: 'Twofish', blockSize: 16, modes: ['cbc', 'ctr', 'ecb'].map((id) => ({ id, name: fallbackModes[id as 'cbc'] })) },
+  { id: 'blowfish', name: 'Blowfish', blockSize: 8, modes: ['cbc', 'ctr', 'ecb'].map((id) => ({ id, name: fallbackModes[id as 'cbc'] })) },
 ];
-const modes = [
-  ['cbc', 'CBC'],
-  ['ctr', 'CTR'],
-  ['ecb', 'ECB'],
-  ['cfb', 'CFB (128-bit)'],
-  ['cfb8', 'CFB8'],
-  ['ofb', 'OFB'],
-  ['xts', 'XTS (disk encryption)'],
-  ['pcbc', 'PCBC'],
-  ['ige', 'IGE'],
-];
-const paddings = [
-  ['pkcs7', 'PKCS#7'],
-  ['ansi', 'ANSI X9.23'],
-  ['byte', 'ISO/IEC 7816-4'],
-  ['zero', 'Zero bytes'],
-  ['none', 'None'],
-];
+const ciphers = blockCiphers.map((c) => [c.id, c.name]);
+// Every mode once, in the order of the cipher with the most.
+const modes = [...new Map(blockCiphers.flatMap((c) => c.modes.map((m) => [m.id, m.name] as const))).entries()];
+const modesOf = Object.fromEntries(blockCiphers.map((c) => [c.id, c.modes.map((m) => m.id)]));
+const paddings = (options?.paddings ?? [
+  { id: 'pkcs7', name: 'PKCS#7' },
+  { id: 'ansi', name: 'ANSI X9.23' },
+  { id: 'byte', name: 'ISO/IEC 7816-4' },
+  { id: 'zero', name: 'Zero bytes' },
+  { id: 'none', name: 'None' },
+]).map((p) => [p.id, p.name]);
 ---
 
-<div id="tb-aes" class="grid gap-5">
+<div id="tb-aes" class="grid gap-5" data-modes={JSON.stringify(modesOf)}>
   <div class="flex flex-wrap items-end gap-4">
     <div>
       <label for="aes-cipher" class="tb-label">Cipher</label>
@@ -102,7 +101,7 @@ const paddings = [
   const el = <T extends HTMLElement = HTMLInputElement>(id: string) => $<T>(root, `#${id}`);
   const mode = () => el<HTMLSelectElement>('aes-mode').value;
   const cipher = () => el<HTMLSelectElement>('aes-cipher').value;
-  const MODES: Record<string, string[]> = { blowfish: ['cbc', 'ctr', 'ecb'], twofish: ['cbc', 'ctr', 'ecb'] };
+  const MODES: Record<string, string[]> = JSON.parse(root.dataset.modes ?? '{}');
   const dir = () => radio(root, 'aes-dir');
 
   const ABOUT: Record<string, string> = {

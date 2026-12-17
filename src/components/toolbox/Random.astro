@@ -2,6 +2,13 @@
 // Random bytes or passwords from the platform's secure source (hashlib's
 // randomBytes / randomString, backed by crypto.getRandomValues in browsers),
 // or from one of hashlib's seeded generators, which repeat for a seed.
+import { engineOptions } from '../../lib/toolbox';
+
+// hashlib's generators, as the engine lists them. `system` is the platform's
+// non-cryptographic source, which repeats for a seed only on one platform,
+// so it is left out.
+const names: Record<string, string> = { xxh64: 'xxh64', keccak: 'Keccak', sha256: 'SHA-256', md5: 'MD5', sm3: 'SM3' };
+const seeded = (engineOptions()?.generators ?? ['xxh64', 'keccak', 'sha256']).filter((g) => g !== 'secure' && g !== 'system');
 ---
 
 <div id="tb-random" class="grid gap-5">
@@ -29,9 +36,7 @@
       <label for="rnd-generator" class="tb-label">Source</label>
       <select id="rnd-generator" class="tb-select w-auto">
         <option value="secure">Secure (your device)</option>
-        <option value="xxh64">Seeded: xxh64</option>
-        <option value="keccak">Seeded: Keccak</option>
-        <option value="sha256">Seeded: SHA-256</option>
+        {seeded.map((g) => <option value={g}>Seeded: {names[g] ?? g}</option>)}
       </select>
     </div>
     <div id="rnd-seed-field" hidden>
