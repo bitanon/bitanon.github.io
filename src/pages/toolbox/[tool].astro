@@ -133,10 +133,10 @@ const checksumIds = ofKind(['checksum', 'fast'], checksumFirst, checksumFirst);
           </div>
           <p class="px-5 pt-1 text-xs leading-relaxed text-subtle" data-tb-dart-note>An example. Use the tool and this shows the exact calls behind your result.</p>
           <div class="tb-code px-5 pt-2 pb-4 text-xs" data-tb-dart-static>
-            <Code code={tool.dart} lang="dart" themes={{ light: 'github-light-default', dark: 'github-dark-default' }} defaultColor={false} wrap />
+            <Code code={tool.dart} lang="dart" themes={{ light: 'github-light-default', dark: 'github-dark-default' }} defaultColor={false} />
           </div>
           <div class="tb-code px-5 pt-2 pb-4 text-xs" data-tb-dart-live hidden>
-            <pre class="whitespace-pre-wrap break-words text-body"><code id="tb-dart-code">{tool.dart}</code></pre>
+            <pre class="overflow-x-auto whitespace-pre text-body"><code id="tb-dart-code">{tool.dart}</code></pre>
           </div>
           <p class="px-5 pb-4 text-xs text-subtle">
             <a href={url(`${tool.library}/`)} class="hover:text-fg hover:underline">Learn {tool.library} →</a>
