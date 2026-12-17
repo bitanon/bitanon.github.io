@@ -1,6 +1,7 @@
 ---
 // Random bytes or passwords from the platform's secure source (hashlib's
-// randomBytes / randomString, backed by crypto.getRandomValues in browsers).
+// randomBytes / randomString, backed by crypto.getRandomValues in browsers),
+// or from one of hashlib's seeded generators, which repeat for a seed.
 ---
 
 <div id="tb-random" class="grid gap-5">
@@ -19,10 +20,23 @@
       <select id="rnd-format" class="tb-select w-auto">
         <option value="hex">Hex</option>
         <option value="base64">Base64</option>
-        <option value="base64url-nopad">Base64URL</option>
+        <option value="base64UrlSafeNoPadding">Base64URL</option>
         <option value="base32">Base32</option>
         <option value="base58">Base58</option>
       </select>
+    </div>
+    <div>
+      <label for="rnd-generator" class="tb-label">Source</label>
+      <select id="rnd-generator" class="tb-select w-auto">
+        <option value="secure">Secure (your device)</option>
+        <option value="xxh64">Seeded: xxh64</option>
+        <option value="keccak">Seeded: Keccak</option>
+        <option value="sha256">Seeded: SHA-256</option>
+      </select>
+    </div>
+    <div id="rnd-seed-field" hidden>
+      <label for="rnd-seed" class="tb-label">Seed</label>
+      <input id="rnd-seed" class="tb-input w-28" type="number" value="42" />
     </div>
     <div class="flex flex-wrap gap-x-4" data-kind="password">
       <label class="tb-check"><input type="checkbox" id="rnd-lower" checked />a–z</label>
@@ -41,6 +55,7 @@
     <span data-copy-from="rnd-out" data-copy-label="value"></span>
   </div>
   <p class="tb-hint -mt-3" id="rnd-entropy"></p>
+  <p class="tb-hint" id="rnd-note" hidden></p>
 </div>
 
 <script>
@@ -59,7 +74,10 @@
       kind() === 'bytes'
         ? { kind: 'bytes', length: length.value, format: $<HTMLSelectElement>(root, '#rnd-format').value }
         : { kind: 'password', length: length.value, lower: checked('rnd-lower'), upper: checked('rnd-upper'), numeric: checked('rnd-numeric'), symbols: checked('rnd-symbols') };
-    const r = await call('random', args);
+    const generator = $<HTMLSelectElement>(root, '#rnd-generator').value;
+    const seeded = generator !== 'secure';
+    $(root, '#rnd-seed-field').hidden = !seeded;
+    const r = await call('random', { ...args, generator, ...(seeded ? { seed: Number($<HTMLInputElement>(root, '#rnd-seed').value) || 0 } : {}) });
     if (!isLatest()) return;
     showError($(root, '#rnd-error'), r.ok ? null : r.error);
     $(root, '#rnd-out').textContent = r.ok ? r.value : '';
@@ -71,7 +89,10 @@
       const size = (checked('rnd-lower') ? 26 : 0) + (checked('rnd-upper') ? 26 : 0) + (checked('rnd-numeric') ? 10 : 0) + (checked('rnd-symbols') ? 32 : 0);
       bits = size ? Math.floor(n * Math.log2(size)) : 0;
     }
-    $(root, '#rnd-entropy').textContent = r.ok ? `About ${bits.toLocaleString()} bits of entropy.` : '';
+    $(root, '#rnd-entropy').textContent = r.ok && !seeded ? `About ${bits.toLocaleString()} bits of entropy.` : '';
+    const note = $(root, '#rnd-note');
+    note.textContent = r.ok && r.note ? r.note : '';
+    note.hidden = !note.textContent;
   };
   const update = live(run);
 
@@ -85,6 +106,7 @@
   }
   for (const el of $$(root, 'input[type=checkbox], select')) el.addEventListener('change', () => update(true));
   length.addEventListener('input', () => update());
+  $(root, '#rnd-seed').addEventListener('input', () => update());
   $(root, '#rnd-again').addEventListener('click', () => update(true));
   update(true);
 </script>

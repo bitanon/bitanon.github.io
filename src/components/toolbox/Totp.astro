@@ -42,6 +42,17 @@
     </div>
   </div>
 
+  <div class="grid gap-4 sm:grid-cols-2" data-otp="totp">
+    <div>
+      <label for="totp-label" class="tb-label">Account (optional)</label>
+      <input id="totp-label" class="tb-input" placeholder="alice@example.com" autocomplete="off" spellcheck="false" />
+    </div>
+    <div>
+      <label for="totp-issuer" class="tb-label">Issuer (optional)</label>
+      <input id="totp-issuer" class="tb-input" placeholder="Example" autocomplete="off" spellcheck="false" />
+    </div>
+  </div>
+
   <p class="tb-error" id="totp-error" hidden></p>
   <div class="tb-panel overflow-hidden" id="hotp-card" data-otp="hotp" hidden></div>
   <div class="tb-panel flex flex-wrap items-center justify-between gap-4 p-5" id="totp-card" data-otp="totp">
@@ -61,6 +72,7 @@
   <p class="tb-hint -mt-3" data-otp="totp">
     Time:{' '}<span id="totp-now" class="font-mono text-body tabular-nums"></span>{' '}<span id="totp-source">(device clock)</span>{' '}<span id="totp-skew"></span>
   </p>
+  <div class="tb-panel overflow-hidden" id="totp-uri" data-otp="totp" hidden></div>
 </div>
 
 <script>
@@ -94,7 +106,7 @@
       offset = date + 500 - (t0 + t1) / 2;
       $(root, '#totp-source').textContent = '(bitanon.dev time)';
       $(root, '#totp-skew').textContent = Math.abs(offset) >= 2000 ? `Your device clock is ${describe(offset)} ${offset > 0 ? 'slow' : 'fast'}.` : '';
-      void tick();
+      void tick(true);
     } catch {
       // Offline, slow or blocked: keep using the device clock.
     }
@@ -115,11 +127,18 @@
   }
   $(root, '#hotp-counter').addEventListener('input', () => void hotp());
 
-  const tick = async () => {
+  // The clock ticks quietly: only a change you make updates the Dart panel.
+  const tick = async (quiet = false) => {
     if (kind() !== 'totp') return void (await hotp());
     if (busy || document.hidden) return;
     busy = true;
-    const r = await call('totp', { secret: v('totp-secret'), algorithm: v('totp-algorithm'), digits: Number(v('totp-digits')), period: v('totp-period'), time: now() / 1000 });
+    const label = v('totp-label').trim();
+    const issuer = v('totp-issuer').trim();
+    const r = await call(
+      'totp',
+      { secret: v('totp-secret'), algorithm: v('totp-algorithm'), digits: Number(v('totp-digits')), period: v('totp-period'), time: now() / 1000, ...(label ? { label } : {}), ...(issuer ? { issuer } : {}) },
+      { quiet },
+    );
     busy = false;
     showError($(root, '#totp-error'), r.ok ? null : r.error);
     $(root, '#totp-card').hidden = !r.ok;
@@ -129,16 +148,22 @@
     ring.setAttribute('stroke-dashoffset', String(94.25 * (1 - r.remaining / r.period)));
     $(root, '#totp-left').textContent = `${Math.ceil(r.remaining)} s left`;
     $(root, '#totp-now').textContent = new Date(now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const uri = $(root, '#totp-uri');
+    uri.hidden = !r.uri;
+    if (r.uri && uri.dataset.value !== r.uri) {
+      uri.dataset.value = r.uri;
+      renderRows(uri, [{ name: 'otpauth:// link (for a QR code)', value: r.uri }]);
+    }
   };
 
-  for (const id of ['totp-secret', 'totp-period']) $(root, `#${id}`).addEventListener('input', tick);
-  for (const id of ['totp-algorithm', 'totp-digits']) $(root, `#${id}`).addEventListener('change', tick);
+  for (const id of ['totp-secret', 'totp-period', 'totp-label', 'totp-issuer']) $(root, `#${id}`).addEventListener('input', () => void tick());
+  for (const id of ['totp-algorithm', 'totp-digits']) $(root, `#${id}`).addEventListener('change', () => void tick());
   $(root, '#totp-new').addEventListener('click', async () => {
-    const r = await call('random', { length: 20, format: 'base32-nopad' });
+    const r = await call('random', { length: 20, format: 'base32NoPadding' }, { quiet: true });
     if (r.ok) $<HTMLInputElement>(root, '#totp-secret').value = r.value;
     void tick();
   });
   void tick();
   void syncClock();
-  setInterval(() => kind() === 'totp' && tick(), 1000);
+  setInterval(() => kind() === 'totp' && tick(true), 1000);
 </script>

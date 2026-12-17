@@ -26,7 +26,7 @@ export const toolCopy: Record<string, ToolCopy> = {
     title: 'SHA-256, SHA-3 and MD5 hash generator',
     about: [
       'A hash function turns any input into a short, fixed-size digest. The same input always gives the same digest, and changing one byte changes it completely. Hashes are used to check downloads, spot changed files, and build signatures and identifiers.',
-      'Type text or drop in a file of up to 256 MB, and this page shows its digest under every supported algorithm at once: SHA-256, SHA-512, SHA-3, BLAKE2, Keccak-256, RIPEMD-160, SM3, SHA-1, MD5 and more. Input can be UTF-8 text, hex or Base64, and digests are shown in lowercase hex, uppercase hex or Base64. Under “Show all algorithms” you can also set the output length of SHAKE128 and SHAKE256.',
+      'Type text or drop in a file of up to 256 MB, and this page shows its digest under every supported algorithm at once: SHA-256, SHA-512, SHA-3, BLAKE3, BLAKE2, Keccak-256, Whirlpool, Streebog (GOST R 34.11-2012), RIPEMD-160, SM3, SHA-1, MD5 and more. Algorithms with known collisions are marked legacy. Input can be UTF-8 text, hex or Base64, and digests are shown in lowercase hex, uppercase hex or Base64. Under “Show all algorithms” you can also set the output length of BLAKE3, SHAKE128 and SHAKE256.',
     ],
     faq: [
       {
@@ -48,7 +48,7 @@ export const toolCopy: Record<string, ToolCopy> = {
     title: 'CRC-32, Adler-32 and xxHash checksum calculator',
     about: [
       'Checksums are short values that detect accidental changes to data, such as a corrupted download or a bad disk sector. They are much faster than cryptographic hashes, but they are not designed to resist deliberate tampering.',
-      'This page computes CRC-16, CRC-32, CRC-64, Adler-32 and xxHash for text or a file. CRC-32 is the checksum used in ZIP, PNG and Ethernet, and Adler-32 is the one inside zlib.',
+      'This page computes CRC-16 (ARC, MODBUS, XMODEM), CRC-32, CRC-32C, CRC-64 (ISO and XZ), Adler-32, xxHash and rapidhash for text or a file. CRC-32 is the checksum used in ZIP, PNG and Ethernet, CRC-32C the one in iSCSI, ext4 and SSE 4.2, and Adler-32 the one inside zlib.',
     ],
     faq: [
       {
@@ -195,7 +195,7 @@ export const toolCopy: Record<string, ToolCopy> = {
   converter: {
     title: 'Base85, Z85, Base62 and Base45 converter',
     about: [
-      'Different systems store binary data in different text encodings. This page converts between any two of them: text, hex, binary, octal, Base32, Base36, Base45, Base58, Base62, Base64, Base64URL, Base85 and Z85.',
+      'Different systems store binary data in different text encodings. This page converts between any two of them: text, hex, binary, octal, Base32, Base36, Base45, Base58, Base62, Base64, Base64URL, Base85 in three alphabets, Z85 and quoted-printable. Text can also be read or written as UTF-16, UTF-32, Latin-1 or ASCII, to see the bytes each character set gives.',
       'Base85 packs 4 bytes into 5 characters, which is denser than Base64. Z85 is the ZeroMQ variant of Base85 that is safe to put in source code. Base45 is the encoding used in QR codes such as the EU digital COVID certificate, and Base62 and Base36 are common in short IDs.',
     ],
     faq: [
@@ -261,15 +261,20 @@ export const toolCopy: Record<string, ToolCopy> = {
     ],
   },
   encrypt: {
-    title: 'AES-GCM and ChaCha20-Poly1305 encryption',
+    title: 'AES-GCM, ChaCha20-Poly1305 and XChaCha20 encryption',
     about: [
-      'AES-GCM and ChaCha20-Poly1305 are authenticated ciphers: besides encrypting, they produce a 16-byte tag, and decryption fails if the ciphertext, tag or associated data were changed. They are the ciphers TLS 1.3 uses.',
-      'Encrypt text with a 256-bit key and get the ciphertext and tag in hex, or paste them back to decrypt. XChaCha20-Poly1305 takes a 24-byte nonce, long enough to choose at random for every message.',
+      'AES-GCM and ChaCha20-Poly1305 are authenticated ciphers (AEADs): besides encrypting, they produce a 16-byte tag, and decryption fails if the ciphertext, tag or associated data were changed. They are the ciphers TLS 1.3 uses.',
+      'Six are here. XChaCha20-Poly1305 takes a 24-byte nonce, long enough to choose at random for every message. AES-GCM-SIV (RFC 8452) survives a repeated nonce, revealing only that two messages were equal. AES-CCM (RFC 3610) is the one in Wi-Fi and Bluetooth, and XSalsa20-Poly1305 is NaCl’s secretbox.',
+      'Encrypt text and get the ciphertext, tag and nonce in hex, and the sealed box: all three in one Base64 string, the way you would store or send them. Paste either back to decrypt.',
     ],
     faq: [
       {
         q: 'What happens if I reuse a nonce?',
-        a: 'With AES-GCM and ChaCha20-Poly1305, reusing a nonce with the same key can reveal the XOR of the two plaintexts and let an attacker forge messages. Use a fresh nonce for every message, or XChaCha20-Poly1305 with random nonces.',
+        a: 'With AES-GCM and ChaCha20-Poly1305, reusing a nonce with the same key can reveal the XOR of the two plaintexts and let an attacker forge messages. Use a fresh nonce for every message, XChaCha20-Poly1305 with random nonces, or AES-GCM-SIV where a repeat could happen.',
+      },
+      {
+        q: 'Which one should I use?',
+        a: 'XChaCha20-Poly1305 with a random nonce is the hardest to misuse. Use AES-GCM or ChaCha20-Poly1305 when a protocol calls for them, and AES-CCM or secretbox to work with systems that use them.',
       },
       {
         q: 'What is associated data?',
@@ -279,10 +284,11 @@ export const toolCopy: Record<string, ToolCopy> = {
     ],
   },
   aes: {
-    title: 'AES encryption and decryption: CBC, CTR, ECB, CCM, XTS',
+    title: 'AES, Twofish and Blowfish encryption: CBC, CTR, ECB, XTS',
     about: [
       'AES is a block cipher: on its own it encrypts exactly 16 bytes. A mode of operation turns it into something that can encrypt a whole message, and the mode decides how blocks are chained, whether padding is needed and what the IV does.',
-      'Pick a mode, enter a key and IV in hex, and encrypt text, hex or Base64. Paste a ciphertext to decrypt it. CBC, ECB, PCBC and IGE pad the message to whole blocks, with PKCS#7 by default; CTR, CFB and OFB need no padding. CCM adds an authentication tag, as RFC 3610 defines, and XTS is the mode used for disk encryption.',
+      'Pick a cipher and mode, enter a key and IV in hex, and encrypt text, hex or Base64. Paste a ciphertext to decrypt it. CBC, ECB, PCBC and IGE pad the message to whole blocks, with PKCS#7 by default; CTR, CFB and OFB need no padding, and XTS is the mode used for disk encryption.',
+      'Twofish, an AES finalist, and Blowfish, its 1993 predecessor with 8-byte blocks, run in ECB, CBC and CTR for files and systems that use them.',
     ],
     faq: [
       {
@@ -291,7 +297,7 @@ export const toolCopy: Record<string, ToolCopy> = {
       },
       {
         q: 'Which AES mode should I use?',
-        a: 'For new designs, an authenticated mode: AES-GCM (on the Encrypt and decrypt tool) or CCM. Use CBC, CTR and the others to work with existing systems. Avoid ECB, which leaks patterns in the data.',
+        a: 'For new designs, an authenticated mode: AES-GCM, GCM-SIV or CCM, on the Encrypt and decrypt tool. Use CBC, CTR and the others to work with existing systems. Avoid ECB, which leaks patterns in the data.',
       },
       {
         q: 'What is PKCS#7 padding?',
@@ -319,9 +325,9 @@ export const toolCopy: Record<string, ToolCopy> = {
     ],
   },
   uuid: {
-    title: 'UUID generator (v4, v7, v1, v5)',
+    title: 'UUID generator (v4, v7, v1, v5, v8)',
     about: [
-      'A UUID is a 128-bit identifier written as 32 hex digits in five groups. RFC 9562 defines several versions: v4 is random, v7 starts with a Unix timestamp so new IDs sort in creation order, v1 and v6 use a timestamp and node ID, and v3 and v5 are derived from a namespace and a name.',
+      'A UUID is a 128-bit identifier written as 32 hex digits in five groups. RFC 9562 defines several versions: v4 is random, v7 starts with a Unix timestamp so new IDs sort in creation order, v1 and v6 use a timestamp and node ID, v3 and v5 are derived from a namespace and a name, and v8 leaves its bits to the application.',
       'Generate up to 100 UUIDs of any version at once, or get the fixed v3 or v5 UUID for a name in the DNS, URL, OID or X.500 namespace.',
     ],
     faq: [
@@ -341,6 +347,7 @@ export const toolCopy: Record<string, ToolCopy> = {
     about: [
       'Passwords, encryption keys, salts and nonces need randomness an attacker cannot predict. This page draws it from the cryptographically secure random generator built into your browser.',
       'Generate a password of up to 4,096 characters from lowercase, uppercase, digits and symbols, or random bytes in hex, Base64, Base64URL, Base32 or Base58 for keys and tokens.',
+      'For tests, pick a seeded source instead: hashlib’s generators built on xxh64, Keccak or SHA-256 give the same sequence for the same seed, on every platform. Anyone with the seed can repeat them, so never use one for a secret.',
     ],
     faq: [
       {
@@ -359,6 +366,7 @@ export const toolCopy: Record<string, ToolCopy> = {
     about: [
       'TOTP (RFC 6238) is the algorithm behind authenticator apps. The app and the server share a secret, and every 30 seconds both compute an HMAC of the current time step and turn it into a short code.',
       'Paste a Base32 secret to see the current code and a countdown to the next one. Most services use SHA-1, 6 digits and a 30-second period, and all three can be changed. HOTP (RFC 4226), the counter-based original that hardware tokens use, is here too: enter a counter to see its code and the next four.',
+      'Add an account and issuer to get the otpauth:// link that authenticator apps read from a QR code.',
     ],
     faq: [
       {
@@ -368,6 +376,148 @@ export const toolCopy: Record<string, ToolCopy> = {
       {
         q: 'Why doesn’t my code match?',
         a: 'Check that the hash, digits and period match what the service uses. Codes depend on the time, so this page reads the current time from bitanon.dev instead of trusting your device clock, and says if your device is off. If your authenticator app’s codes are wrong, its device clock is probably off.',
+      },
+      LOCAL,
+    ],
+  },
+  mac: {
+    title: 'Keyed BLAKE3, BLAKE2 and Poly1305 MAC generator',
+    about: [
+      'HMAC turns any hash into a message authentication code by hashing twice. BLAKE2 and BLAKE3 were designed with a key input of their own, so a keyed BLAKE hash is a MAC in one pass, and as strong as HMAC.',
+      'Poly1305 is different: a very fast authenticator whose key must be used for one message only. It is the tag inside ChaCha20-Poly1305, where each message gets a fresh key from the cipher.',
+    ],
+    faq: [
+      {
+        q: 'Should I use keyed BLAKE3 or HMAC-SHA-256?',
+        a: 'Both are secure. HMAC-SHA-256 is what most protocols and APIs specify; keyed BLAKE3 is faster in software and takes a 32-byte key. Use whichever the other side expects.',
+      },
+      {
+        q: 'Can I reuse a Poly1305 key?',
+        a: 'No. Two tags under the same Poly1305 key let an attacker forge others. Use it inside an AEAD such as ChaCha20-Poly1305, which derives a new key for every message.',
+      },
+      LOCAL,
+    ],
+  },
+  unicode: {
+    title: 'Unicode inspector: code points, UTF-8, UTF-16 and UTF-32 bytes',
+    about: [
+      'Text is a sequence of Unicode code points, and an encoding decides how each becomes bytes: UTF-8 uses 1 to 4 bytes, UTF-16 two or four, UTF-32 always four. An emoji outside the Basic Multilingual Plane takes a surrogate pair of two UTF-16 units.',
+      'Type any text to see each code point with its bytes in all three encodings, and the length of the whole text in each. That is why a string’s length in JavaScript or Dart, which counts UTF-16 units, can differ from the number of characters you see.',
+    ],
+    faq: [
+      {
+        q: 'Why does an emoji count as 2 in String.length?',
+        a: 'Dart and JavaScript strings are UTF-16. Code points above U+FFFF, which include most emoji, are stored as a surrogate pair of two units. Skin tones and flags combine several code points into one symbol, so they count even more.',
+      },
+      LOCAL,
+    ],
+  },
+  bech32: {
+    title: 'Bech32 decoder and encoder (Nostr npub, nsec)',
+    about: [
+      'Bech32 writes bytes as a human-readable prefix, the separator 1, and data in a 32-character alphabet that avoids look-alikes, ending in a 6-character checksum that catches typos. Bitcoin addresses, Lightning invoices and Nostr keys (npub, nsec, note) use it.',
+      'Paste a Bech32 or Bech32m string to see its prefix and bytes, or encode hex, text or Base64 under a prefix of your choice.',
+    ],
+    faq: [
+      {
+        q: 'What is the difference between Bech32 and Bech32m?',
+        a: 'Only the checksum constant. BIP 350 introduced Bech32m because the original checksum misses some insertions before a final p. SegWit version 0 addresses use Bech32; Taproot and later use Bech32m. Nostr uses Bech32.',
+      },
+      {
+        q: 'Is it safe to paste an nsec here?',
+        a: 'It never leaves your browser, but an nsec is a private key: treat any place you paste it with care.',
+      },
+      LOCAL,
+    ],
+  },
+  'bitcoin-address': {
+    title: 'Bitcoin bc1 address decoder (SegWit, Taproot)',
+    about: [
+      'A native SegWit address is Bech32 with a network prefix (bc for mainnet, tb for testnet), a witness version, and a witness program: a 20-byte key hash (P2WPKH), a 32-byte script hash (P2WSH), or a 32-byte Taproot key (P2TR).',
+      'Paste an address to see its network, version, program and type, with the checksum checked; or make an address from a program in hex.',
+    ],
+    faq: [
+      {
+        q: 'Why do bc1q and bc1p addresses differ?',
+        a: 'The character after bc1 is the witness version: q is 0 (SegWit, Bech32 checksum) and p is 1 (Taproot, Bech32m checksum).',
+      },
+      LOCAL,
+    ],
+  },
+  multibase: {
+    title: 'Multibase encoder and decoder',
+    about: [
+      'Multibase makes an encoded string say which encoding it is: the first character is a prefix, such as z for Base58 (Bitcoin), f for hex or m for Base64. IPFS content IDs and decentralized identifiers (DIDs) use it.',
+      'Encode bytes in every multibase base at once, or paste a multibase string to decode it by its prefix.',
+    ],
+    faq: [
+      {
+        q: 'Why do CIDs start with b or Qm?',
+        a: 'Version 1 CIDs are usually written in Base32 with the multibase prefix b. Version 0 CIDs predate multibase and are plain Base58, which happens to start with Qm.',
+      },
+      LOCAL,
+    ],
+  },
+  bigint: {
+    title: 'Convert bytes to a big integer and back',
+    about: [
+      'Keys, hashes and signatures are often numbers written as bytes. Big-endian puts the most significant byte first, as network protocols and most cryptography do; little-endian puts it last, as x86 memory and many file formats do.',
+      'Paste bytes in hex to read them as a number of any size, in decimal and hex, or enter a number to see its bytes in either order.',
+    ],
+    faq: [
+      {
+        q: 'Why is my number different from another tool’s?',
+        a: 'Most likely the byte order. 03 f1 is 1009 big-endian but 61,699 little-endian. Switch the byte order and compare again.',
+      },
+      LOCAL,
+    ],
+  },
+  'hash-parser': {
+    title: 'Password hash inspector: Argon2, bcrypt, scrypt',
+    about: [
+      'A stored password hash is a string that carries everything needed to check a password later: the algorithm, its version and cost parameters, the salt and the hash, separated by $ signs. The PHC string format standardizes this for Argon2, scrypt and PBKDF2.',
+      'Paste a hash to see its parts, with the salt and hash decoded to hex. bcrypt is older than the PHC format and is read its own way: the cost, then 22 characters of salt and 31 of hash.',
+    ],
+    faq: [
+      {
+        q: 'What do m, t and p mean in an Argon2 hash?',
+        a: 'm is the memory in KiB, t the number of passes over it, and p the parallelism. $argon2id$v=19$m=19456,t=2,p=1 is OWASP’s minimum: 19 MiB, two passes, one lane.',
+      },
+      {
+        q: 'Does this reveal the password?',
+        a: 'No. The string holds only the salt and the hash; finding the password still takes guessing it and hashing each guess at the stored cost.',
+      },
+      LOCAL,
+    ],
+  },
+  'stream-cipher': {
+    title: 'ChaCha20, XChaCha20 and Salsa20 encryption',
+    about: [
+      'A stream cipher turns a key and a nonce into a keystream and XORs it with the data, so the output is exactly as long as the input and needs no padding. ChaCha20 (RFC 8439) and its predecessor Salsa20 are the stream ciphers of modern protocols; the X variants take a 24-byte nonce.',
+      'Encrypt and decrypt with your own key, nonce and starting counter, for example to check a test vector. The raw ciphers have no tag: anyone can flip bits of the ciphertext unnoticed. For real data, use an AEAD on the Encrypt and decrypt tool.',
+    ],
+    faq: [
+      {
+        q: 'Why are encryption and decryption the same?',
+        a: 'Both XOR the data with the same keystream, and XOR undoes itself. It also means a reused key and nonce leak the XOR of two plaintexts.',
+      },
+      {
+        q: 'What is the counter for?',
+        a: 'The keystream comes in 64-byte blocks, numbered by the counter. RFC 8439 starts encryption at block 1 because ChaCha20-Poly1305 uses block 0 for the Poly1305 key.',
+      },
+      LOCAL,
+    ],
+  },
+  hkdf: {
+    title: 'HKDF key derivation (RFC 5869)',
+    about: [
+      'HKDF turns a shared secret, such as the output of a key exchange, into keys. It extracts the secret’s entropy into a pseudorandom key with HMAC and a salt, then expands that into as many bytes as you ask for, bound to a context string, the info.',
+      'Different info gives independent keys from one secret: one for encryption, one for authentication, one per direction. HKDF is for secrets that are already random; for passwords use Argon2, scrypt or PBKDF2.',
+    ],
+    faq: [
+      {
+        q: 'Do I need a salt?',
+        a: 'It is optional. A random or protocol-specific salt makes the extract step stronger when the secret is not uniformly random; without one, HKDF uses a string of zero bytes.',
       },
       LOCAL,
     ],

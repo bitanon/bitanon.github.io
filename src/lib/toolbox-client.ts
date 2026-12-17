@@ -24,15 +24,54 @@ function engine(): Worker | null {
   return worker;
 }
 
-/** Runs one engine operation. Never throws: failures come back as `ok: false`. */
-export function call(op: string, args: Record<string, unknown> = {}): Promise<Result> {
+/**
+ * Runs one engine operation. Never throws: failures come back as `ok: false`.
+ *
+ * Every result carries `dart`, the program that gives the same answer with
+ * the library; it goes to the page's "Do the same in Dart" panel. Pass
+ * `quiet` for a helper call (a random key for a form) that should not.
+ */
+export function call(op: string, args: Record<string, unknown> = {}, { quiet = false } = {}): Promise<Result> {
   const w = engine();
   if (!w) return Promise.resolve({ ok: false, error: 'The Toolbox engine is missing from this build.' });
   const id = ++seq;
-  return new Promise((resolve) => {
+  return new Promise<Result>((resolve) => {
     pending.set(id, resolve);
     w.postMessage({ id, op, args });
+  }).then((r) => {
+    if (!quiet && r.ok && typeof r.dart === 'string') showDart(r.dart);
+    return r;
   });
+}
+
+const TOKEN = /(\/\/[^\n]*)|('(?:[^'\\\n]|\\.)*')|\b(import|final|const|var|void|for|in|if|else|return|true|false|null|try|catch|on|throw|await|async)\b|\b(0x[0-9a-fA-F]+|\d+)\b|\b([A-Z][A-Za-z0-9]*)\b/g;
+const KIND = ['', 'tk-c', 'tk-s', 'tk-k', 'tk-n', 'tk-t'];
+
+/** Dart source as text and coloured spans: comments, strings, keywords, numbers, types. */
+function highlight(code: string): Node[] {
+  const out: Node[] = [];
+  let at = 0;
+  for (const m of code.matchAll(TOKEN)) {
+    if (m.index! > at) out.push(document.createTextNode(code.slice(at, m.index)));
+    const span = document.createElement('span');
+    span.className = KIND[m.slice(1).findIndex((g) => g !== undefined) + 1];
+    span.textContent = m[0];
+    out.push(span);
+    at = m.index! + m[0].length;
+  }
+  out.push(document.createTextNode(code.slice(at)));
+  return out;
+}
+
+/** Puts `code` in the "Do the same in Dart" panel, in place of the example. */
+function showDart(code: string) {
+  const live = document.querySelector<HTMLElement>('[data-tb-dart-live]');
+  if (!live) return;
+  live.querySelector('code')!.replaceChildren(...highlight(code));
+  live.hidden = false;
+  document.querySelector<HTMLElement>('[data-tb-dart-static]')?.setAttribute('hidden', '');
+  const note = document.querySelector<HTMLElement>('[data-tb-dart-note]');
+  if (note) note.textContent = 'The calls behind your last result. Copy it into a Dart file and run it.';
 }
 
 /**

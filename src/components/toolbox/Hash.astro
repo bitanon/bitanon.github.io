@@ -39,7 +39,7 @@ const { ids, common } = Astro.props;
     <p class="text-sm text-muted" id="hash-meta" aria-live="polite"></p>
     <div class="tb-seg" role="radiogroup" aria-label="Output format">
       <label><input type="radio" name="hash-out" value="hex" checked /><span>hex</span></label>
-      <label><input type="radio" name="hash-out" value="HEX" /><span>HEX</span></label>
+      <label><input type="radio" name="hash-out" value="hexUpper" /><span>HEX</span></label>
       <label><input type="radio" name="hash-out" value="base64" /><span>Base64</span></label>
     </div>
   </div>
@@ -49,7 +49,7 @@ const { ids, common } = Astro.props;
   <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
     <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" id="hash-more" hidden>Show all algorithms</button>
     <div class="flex items-center gap-2" id="hash-shake" hidden>
-      <label for="hash-shake-bits" class="text-xs whitespace-nowrap text-subtle">SHAKE output (bits)</label>
+      <label for="hash-shake-bits" class="text-xs whitespace-nowrap text-subtle">SHAKE and BLAKE3 output (bits)</label>
       <input id="hash-shake-bits" class="tb-input w-28" type="number" min="8" max="8192" step="8" placeholder="256 / 512" />
     </div>
   </div>
@@ -75,7 +75,7 @@ const { ids, common } = Astro.props;
 
   const shake = $(root, '#hash-shake');
   const shakeBits = $<HTMLInputElement>(root, '#hash-shake-bits');
-  const hasShake = ids.some((id) => id.startsWith('shake'));
+  const hasShake = ids.some((id) => id.startsWith('shake') || id === 'blake3');
   more.hidden = showAll;
   shake.hidden = !(showAll && hasShake);
   more.addEventListener('click', () => {
@@ -101,7 +101,7 @@ const { ids, common } = Astro.props;
       showError(error, null);
       return;
     }
-    const shakeArg = showAll && hasShake && shakeBits.value ? { shakeBits: Number(shakeBits.value) } : {};
+    const shakeArg = showAll && hasShake && shakeBits.value ? { outputBits: Number(shakeBits.value) } : {};
     const r = await call('hash', { ...args, ...shakeArg, algorithms, outputFormat: radio(root, 'hash-out') });
     if (!isLatest()) return;
     showError(error, r.ok ? null : r.error);
@@ -109,7 +109,11 @@ const { ids, common } = Astro.props;
     if (!r.ok) return;
     const size = `${r.bytes.toLocaleString()} byte${r.bytes === 1 ? '' : 's'}`;
     meta.textContent = mode() === 'file' && file ? `${file.name} · ${size}` : size;
-    renderRows(results, r.results);
+    // Broken algorithms say so: fine to match a checksum, not for security.
+    renderRows(
+      results,
+      (r.results as { name: string; value: string; kind: string }[]).map((x) => ({ name: x.kind === 'legacy' ? `${x.name} · legacy` : x.name, value: x.value })),
+    );
   };
   const update = live(run);
 

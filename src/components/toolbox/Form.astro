@@ -1,0 +1,216 @@
+---
+// A tool made from a description: a few fields, one engine operation, and the
+// result as rows (and a table, for lists). Live by default: it runs as you
+// type. The newer, simpler tools use this instead of a component of their own.
+export interface Field {
+  /** The engine argument. */
+  name: string;
+  label: string;
+  type?: 'text' | 'textarea' | 'select' | 'segment' | 'number';
+  value?: string;
+  options?: [string, string][];
+  hint?: string;
+  placeholder?: string;
+  mono?: boolean;
+  /** Shown only while another field has one of these values. */
+  when?: [string, string[]];
+  /** A "New random" button that fills this many random bytes, in hex. */
+  random?: number;
+}
+export interface Row {
+  /** The result key; `params.*` lists every entry of the object `params`. */
+  key: string;
+  label: string;
+  when?: [string, string[]];
+}
+export interface Props {
+  op: string;
+  fields: Field[];
+  rows: Row[];
+  table?: { key: string; columns: [string, string][] };
+  /** Arguments sent every time. */
+  fixed?: Record<string, unknown>;
+  /** A button label: the tool runs only when it is pressed. */
+  submit?: string;
+}
+const props = Astro.props;
+const { fields, submit } = props;
+const id = (name: string) => `form-${name}`;
+---
+
+<div id="tb-form" class="grid gap-5" data-config={JSON.stringify(props)}>
+  <div class="grid gap-4 sm:grid-cols-2">
+    {
+      fields.map((f) => (
+        <div class:list={[f.type === 'textarea' || f.type === 'segment' ? 'sm:col-span-2' : '']} data-field={f.name} data-when={f.when ? JSON.stringify(f.when) : undefined}>
+          {f.type === 'segment' ? (
+            <div class="tb-seg w-fit" role="radiogroup" aria-label={f.label}>
+              {f.options!.map(([v, l], i) => (
+                <label>
+                  <input type="radio" name={id(f.name)} value={v} checked={f.value ? f.value === v : i === 0} />
+                  <span>{l}</span>
+                </label>
+              ))}
+            </div>
+          ) : (
+            <>
+              <div class="flex items-end justify-between gap-3">
+                <label for={id(f.name)} class="tb-label">
+                  {f.label}
+                </label>
+                {f.random && (
+                  <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm mb-1.5" data-random={f.name} data-bytes={f.random}>
+                    New random
+                  </button>
+                )}
+              </div>
+              {f.type === 'textarea' ? (
+                <textarea id={id(f.name)} name={f.name} class="tb-textarea" rows="3" spellcheck="false" autocomplete="off" placeholder={f.placeholder}>
+                  {f.value ?? ''}
+                </textarea>
+              ) : f.type === 'select' ? (
+                <select id={id(f.name)} name={f.name} class="tb-select">
+                  {f.options!.map(([v, l]) => (
+                    <option value={v} selected={v === f.value}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  id={id(f.name)}
+                  name={f.name}
+                  type={f.type === 'number' ? 'number' : 'text'}
+                  class:list={['tb-input', f.mono && 'tb-mono']}
+                  value={f.value ?? ''}
+                  placeholder={f.placeholder}
+                  spellcheck="false"
+                  autocomplete="off"
+                />
+              )}
+            </>
+          )}
+          {f.hint && <p class="tb-hint">{f.hint}</p>}
+        </div>
+      ))
+    }
+  </div>
+  {submit && <div><button type="button" class="tb-btn" id="form-go">{submit}</button></div>}
+  <p class="tb-error" id="form-error" hidden></p>
+  <p class="text-sm text-muted" id="form-note" hidden></p>
+  <div class="tb-panel overflow-hidden" id="form-rows" hidden></div>
+  <div class="tb-panel overflow-x-auto" id="form-table" hidden></div>
+</div>
+
+<script>
+  import { $, $$, call, latest, live, radio, renderRows, showError } from '../../lib/toolbox-client';
+
+  type When = [string, string[]];
+  type Props = {
+    op: string;
+    fields: { name: string; type?: string; when?: When }[];
+    rows: { key: string; label: string; when?: When }[];
+    table?: { key: string; columns: [string, string][] };
+    fixed?: Record<string, unknown>;
+    submit?: string;
+  };
+
+  const root = document.getElementById('tb-form')!;
+  const config = JSON.parse(root.dataset.config!) as Props;
+  const fresh = latest();
+
+  const value = (name: string): string => {
+    const f = config.fields.find((x) => x.name === name);
+    if (f?.type === 'segment') return radio(root, `form-${name}`);
+    return ($(root, `[name="${name}"]`) as HTMLInputElement | null)?.value ?? '';
+  };
+  const visible = (when?: When) => !when || when[1].includes(value(when[0]));
+  const text = (v: unknown) => (v === true ? 'yes' : v === false ? 'no' : v == null || v === '' ? null : String(v));
+
+  const refresh = () => {
+    for (const el of $$(root, '[data-when]')) el.hidden = !visible(JSON.parse(el.dataset.when!));
+  };
+
+  const run = async () => {
+    const isLatest = fresh();
+    const args: Record<string, unknown> = { ...config.fixed };
+    for (const f of config.fields) {
+      if (!visible(f.when)) continue;
+      const v = value(f.name);
+      if (v === '') continue;
+      args[f.name] = f.type === 'number' ? Number(v) : v;
+    }
+    const r = await call(config.op, args);
+    if (!isLatest()) return;
+    showError($(root, '#form-error'), r.ok ? null : r.error);
+    const rows = $(root, '#form-rows');
+    const table = $(root, '#form-table');
+    const note = $(root, '#form-note');
+    rows.hidden = table.hidden = note.hidden = true;
+    if (!r.ok) return;
+
+    const out: { name: string; value: string | null }[] = [];
+    for (const row of config.rows) {
+      if (!visible(row.when)) continue;
+      if (row.key.endsWith('.*')) {
+        const obj = (r[row.key.slice(0, -2)] ?? {}) as Record<string, unknown>;
+        for (const [k, v] of Object.entries(obj)) out.push({ name: `${row.label} ${k}`, value: text(v) });
+      } else if (text(r[row.key]) != null) {
+        out.push({ name: row.label, value: text(r[row.key]) });
+      }
+    }
+    if (out.length) {
+      renderRows(rows, out);
+      rows.hidden = false;
+    }
+    if (typeof r.note === 'string') {
+      note.textContent = r.note;
+      note.hidden = false;
+    }
+    const list = config.table && (r[config.table.key] as Record<string, unknown>[] | undefined);
+    if (config.table && list?.length) {
+      const t = document.createElement('table');
+      t.className = 'w-full text-left text-sm';
+      const head = t.createTHead().insertRow();
+      for (const [, label] of config.table.columns) {
+        const th = document.createElement('th');
+        th.className = 'px-4 py-2 font-medium text-fg-soft';
+        th.textContent = label;
+        head.append(th);
+      }
+      const body = t.createTBody();
+      for (const item of list) {
+        const tr = body.insertRow();
+        tr.className = 'border-t border-line-6';
+        for (const [key] of config.table.columns) {
+          const td = tr.insertCell();
+          td.className = 'px-4 py-2 font-mono text-body whitespace-nowrap';
+          td.textContent = text(item[key]) ?? '';
+        }
+      }
+      table.replaceChildren(t);
+      table.hidden = false;
+    }
+  };
+  const update = live(run, 200);
+
+  for (const b of $$<HTMLButtonElement>(root, '[data-random]')) {
+    b.addEventListener('click', async () => {
+      const r = await call('random', { length: Number(b.dataset.bytes), format: 'hex' }, { quiet: true });
+      if (!r.ok) return;
+      ($(root, `[name="${b.dataset.random}"]`) as HTMLInputElement).value = r.value;
+      if (!config.submit) update(true);
+    });
+  }
+  for (const el of $$<HTMLInputElement>(root, 'input, textarea, select')) {
+    const now = el.tagName === 'SELECT' || el.type === 'radio';
+    el.addEventListener(now ? 'change' : 'input', () => {
+      refresh();
+      if (!config.submit) update(now);
+    });
+  }
+  if (config.submit) $(root, '#form-go').addEventListener('click', () => update(true));
+  for (const t of $$<HTMLTextAreaElement>(root, 'textarea')) t.value = t.value.trim();
+  refresh();
+  if (!config.submit) update(true);
+</script>
