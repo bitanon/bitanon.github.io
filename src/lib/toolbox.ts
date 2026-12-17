@@ -500,20 +500,25 @@ void main() {
     id: 'ml-kem',
     name: 'ML-KEM key exchange',
     category: 'Encrypt',
-    summary: 'Try the FIPS 203 post-quantum KEM step by step.',
-    description: 'Run an ML-KEM-512, 768 or 1024 key exchange in your browser and see both sides arrive at the same shared secret.',
+    summary: 'The FIPS 203 post-quantum KEM step by step, or on your own keys.',
+    description: 'Run an ML-KEM-512, 768 or 1024 key exchange in your browser, use the shared secret to seal a message, see a changed ciphertext rejected, or generate, encapsulate and decapsulate with your own keys.',
     library: 'cipherlib',
     specs: [FIPS('203', 'https://csrc.nist.gov/pubs/fips/203/final')],
     dart: `import 'package:cipherlib/cipherlib.dart';
+import 'package:cipherlib/codecs.dart';
 
 void main() {
   final kem = MLKEM.kem768();
-  final alice = kem.keygen();
+  final alice = kem.keygen(); // or keygen(seed: 64 bytes)
   final bob = kem.encaps(alice.encapsulationKey);
   final secret = kem.decaps(alice.decapsulationKey, bob.cipherText);
   print(secret.isEqual(bob.sharedSecret)); // true, in constant time
+
+  // The secret keys an AEAD
+  final sealed = XChaCha20Poly1305(bob.sharedSecret.bytes).seal(toUtf8('hi'));
+  print(fromUtf8(XChaCha20Poly1305(secret.bytes).open(sealed)));
 }`,
-    keywords: ['kyber', 'post-quantum', 'pqc', 'kem'],
+    keywords: ['kyber', 'post-quantum', 'pqc', 'kem', 'encapsulate', 'decapsulate', 'implicit rejection', 'hybrid encryption'],
   },
   {
     id: 'stream-cipher',
