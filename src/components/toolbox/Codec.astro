@@ -7,9 +7,13 @@ interface Props {
   leftLabel?: string;
   rightLabel?: string;
 }
+import { engineOptions } from '../../lib/toolbox';
+
 const { left, right, leftLabel = 'Input', rightLabel = 'Output' } = Astro.props;
 
-const LABELS: Record<string, string> = {
+// Our wording where we have it, else the engine's label for its format.
+const engineLabels = Object.fromEntries((engineOptions()?.formats ?? []).map((f) => [f.id, f.label]));
+const OURS: Record<string, string> = {
   text: 'UTF-8 text',
   hex: 'Hex',
   hexUpper: 'Hex (upper case)',
@@ -52,6 +56,7 @@ const LABELS: Record<string, string> = {
   latin1: 'Latin-1 text',
   ascii: 'ASCII text',
 };
+const LABELS: Record<string, string> = { ...engineLabels, ...OURS };
 ---
 
 <div id="tb-codec" class="grid gap-4 md:grid-cols-2">

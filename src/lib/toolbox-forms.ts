@@ -1,20 +1,22 @@
 // The tools built from Form.astro: their fields, engine operation and the
 // result rows. One entry per tool id in toolbox.ts.
 import type { Props as FormProps } from '../components/toolbox/Form.astro';
+import { engineOptions } from './toolbox';
 
 const bytesAs: [string, string][] = [
   ['hex', 'Hex'],
   ['text', 'UTF-8 text'],
   ['base64', 'Base64'],
 ];
-const hashes: [string, string][] = [
-  ['sha256', 'SHA-256'],
-  ['sha512', 'SHA-512'],
-  ['sha384', 'SHA-384'],
-  ['sha3-256', 'SHA3-256'],
-  ['blake2b512', 'BLAKE2b-512'],
-  ['sha1', 'SHA-1'],
-];
+// Every hash the engine can key (HMAC, HKDF), legacy ones marked.
+const options = engineOptions();
+const hashes: [string, string][] = options
+  ? options.hashes.filter((h) => h.hmac).map((h) => [h.id, h.kind === 'legacy' ? `${h.name} (legacy)` : h.name])
+  : [
+      ['sha256', 'SHA-256'],
+      ['sha512', 'SHA-512'],
+      ['sha3-256', 'SHA3-256'],
+    ];
 const encode = (on: string[]): [string, string[]] => ['direction', on];
 
 export const forms: Record<string, FormProps> = {

@@ -1,6 +1,11 @@
 ---
 // scrypt and PBKDF2. The salt is shown and editable, because a derived key is
 // useless without it.
+import { engineOptions } from '../../lib/toolbox';
+
+// PBKDF2 takes any hash the engine can key; SHA-256 first, as most use it.
+const keyed = engineOptions()?.hashes.filter((h) => h.hmac) ?? [{ id: 'sha256', name: 'SHA-256', kind: 'secure' }];
+const hashes = keyed.map((h) => [h.id, h.kind === 'legacy' ? `${h.name} (legacy)` : h.name]);
 ---
 
 <form id="tb-kdf" class="grid gap-4">
@@ -53,11 +58,7 @@
     <div>
       <label for="kdf-hash" class="tb-label">HMAC hash</label>
       <select id="kdf-hash" class="tb-select">
-        <option value="sha256">SHA-256</option>
-        <option value="sha512">SHA-512</option>
-        <option value="sha384">SHA-384</option>
-        <option value="sha3-256">SHA3-256</option>
-        <option value="sha1">SHA-1</option>
+        {hashes.map(([v, l]) => <option value={v}>{l}</option>)}
       </select>
     </div>
     <div>

@@ -63,10 +63,10 @@ export const toolCopy: Record<string, ToolCopy> = {
     ],
   },
   hmac: {
-    title: 'HMAC-SHA256 and keyed BLAKE2 generator',
+    title: 'HMAC generator: HMAC-SHA256, SHA-512, SHA-3 and more',
     about: [
       'An HMAC is a hash of a message mixed with a secret key. Anyone holding the key can recompute it to check that the message came from someone else with the key and was not changed. Webhooks, API request signing and session cookies commonly use HMAC-SHA256.',
-      'Enter a key and a message as text, hex or Base64, pick the hash, and read the HMAC in hex, Base64 or Base64URL. BLAKE2 also has its own keyed mode, defined in RFC 7693, which is faster than HMAC and is offered here at every BLAKE2b and BLAKE2s length.',
+      'Enter a key and a message as text, hex or Base64, pick any of the hashes hashlib can key, and read the HMAC in hex, Base64 or Base64URL. BLAKE2, BLAKE3 and Poly1305 also have keyed modes of their own, which are on the MAC tool.',
     ],
     faq: [
       {
@@ -79,7 +79,7 @@ export const toolCopy: Record<string, ToolCopy> = {
       },
       {
         q: 'Is keyed BLAKE2 the same as HMAC-BLAKE2?',
-        a: 'No, they give different results. Keyed BLAKE2 feeds the key into the hash’s own parameter block and needs a single pass, while HMAC wraps BLAKE2 in two passes. Use whichever the other side expects.',
+        a: 'No, they give different results. Keyed BLAKE2 feeds the key into the hash’s own parameter block and needs a single pass, while HMAC wraps BLAKE2 in two passes. Use whichever the other side expects: HMAC-BLAKE2 is here, keyed BLAKE2 on the MAC tool.',
       },
       LOCAL,
     ],

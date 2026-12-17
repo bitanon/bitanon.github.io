@@ -1,13 +1,8 @@
 ---
-const versions = [
-  ['4', 'v4'],
-  ['7', 'v7'],
-  ['1', 'v1'],
-  ['6', 'v6'],
-  ['5', 'v5'],
-  ['3', 'v3'],
-  ['8', 'v8'],
-];
+import { engineOptions } from '../../lib/toolbox';
+
+// The versions the engine makes, in its order.
+const versions = (engineOptions()?.uuidVersions ?? [4, 7, 1, 6, 5, 3, 8]).map((v) => [String(v), `v${v}`]);
 ---
 
 <div id="tb-uuid" class="grid gap-5">

@@ -1,14 +1,13 @@
 ---
 // AEAD encrypt and decrypt. Key and nonce are hex; an empty nonce on encrypt
 // means a fresh random one, which the result shows.
-const algorithms = [
-  ['xchacha20-poly1305', 'XChaCha20-Poly1305'],
-  ['chacha20-poly1305', 'ChaCha20-Poly1305'],
-  ['aes-gcm', 'AES-GCM'],
-  ['aes-gcm-siv', 'AES-GCM-SIV (nonce misuse resistant)'],
-  ['aes-ccm', 'AES-CCM'],
-  ['xsalsa20-poly1305', 'XSalsa20-Poly1305 (NaCl secretbox)'],
-];
+import { engineOptions } from '../../lib/toolbox';
+
+// The AEADs the engine offers, with a word on when to pick each.
+const hints: Record<string, string> = {
+  'aes-gcm-siv': ' (nonce misuse resistant)',
+};
+const algorithms = (engineOptions()?.aeads ?? [{ id: 'xchacha20-poly1305', name: 'XChaCha20-Poly1305' }]).map((a) => [a.id, a.name + (hints[a.id] ?? '')]);
 ---
 
 <div id="tb-encrypt" class="grid gap-5">

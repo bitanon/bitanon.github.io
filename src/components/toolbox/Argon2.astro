@@ -1,6 +1,11 @@
 ---
 // Argon2 hash + verify. Defaults follow the OWASP minimum for Argon2id
-// (19 MiB, 2 passes, 1 lane).
+// (19 MiB, 2 passes, 1 lane). The presets are hashlib's Argon2Security
+// values, as the engine lists them; picking one fills in the fields.
+import { engineOptions } from '../../lib/toolbox';
+
+// Presets above 1 GiB are left out: a browser tab can't give them the memory.
+const presets = (engineOptions()?.argon2Presets ?? []).filter((p) => p.memory <= 1048576);
 ---
 
 <div id="tb-argon2" class="grid gap-6">
@@ -15,6 +20,21 @@
       <label><input type="radio" name="argon2-type" value="argon2i" /><span>Argon2i</span></label>
       <label><input type="radio" name="argon2-type" value="argon2d" /><span>Argon2d</span></label>
     </div>
+    {
+      presets.length > 0 && (
+        <div>
+          <label for="argon2-preset" class="tb-label">Preset</label>
+          <select id="argon2-preset" class="tb-select w-auto" data-presets={JSON.stringify(presets)}>
+            <option value="">Custom</option>
+            {presets.map((p) => (
+              <option value={p.id} selected={p.id === 'owasp2'}>
+                {`Argon2Security.${p.id}: ${p.memory.toLocaleString('en-US')} KiB, ${p.iterations} pass${p.iterations === 1 ? '' : 'es'}, ${p.parallelism} lane${p.parallelism === 1 ? '' : 's'}`}
+              </option>
+            ))}
+          </select>
+        </div>
+      )
+    }
     <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
       <div>
         <label for="argon2-memory" class="tb-label">Memory (KiB)</label>
@@ -66,6 +86,23 @@
 
   const root = document.getElementById('tb-argon2')!;
   const v = (id: string) => $<HTMLInputElement>(root, `#${id}`).value;
+
+  // A preset fills in memory, passes and lanes; editing them makes it custom.
+  const preset = root.querySelector<HTMLSelectElement>('#argon2-preset');
+  if (preset) {
+    const presets: { id: string; memory: number; iterations: number; parallelism: number }[] = JSON.parse(preset.dataset.presets!);
+    const fields = ['argon2-memory', 'argon2-iterations', 'argon2-parallelism'];
+    const apply = () => {
+      const p = presets.find((x) => x.id === preset.value);
+      if (!p) return;
+      $<HTMLInputElement>(root, '#argon2-memory').value = String(p.memory);
+      $<HTMLInputElement>(root, '#argon2-iterations').value = String(p.iterations);
+      $<HTMLInputElement>(root, '#argon2-parallelism').value = String(p.parallelism);
+    };
+    preset.addEventListener('change', apply);
+    for (const f of fields) $(root, `#${f}`).addEventListener('input', () => (preset.value = ''));
+    apply();
+  }
 
   $(root, '#argon2-hash').addEventListener('submit', async (e) => {
     e.preventDefault();

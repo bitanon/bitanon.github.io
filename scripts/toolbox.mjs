@@ -152,6 +152,22 @@ if (fs.existsSync(path.join(pkg, 'bin', 'bitanon.dart'))) {
   cli = JSON.parse(fs.readFileSync(cachedCli, 'utf8'));
 }
 
+// Every choice the operations take, with display names, from the engine the
+// site ships: the tool pages build their menus from it, so a hash, mode or
+// format the engine adds appears without being listed here too.
+let options = null;
+try {
+  const probe = `globalThis.self = globalThis; require(${JSON.stringify(cached)}); process.stdout.write(self.bitanonToolbox('options', '{}'));`;
+  const r = JSON.parse(execFileSync('node', ['-e', probe], { encoding: 'utf8' }));
+  if (r.ok) {
+    delete r.ok;
+    options = r;
+  }
+} catch {
+  /* an engine without the options op: the pages keep their own lists */
+}
+if (!options) log('warning: the engine has no options list; the pages use their built-in menus');
+
 // Publish under a content-addressed name, so browsers never mix an old engine
 // with new pages.
 fs.mkdirSync(publicDir, { recursive: true });
@@ -160,5 +176,5 @@ for (const f of fs.readdirSync(publicDir)) {
 }
 const engine = `engine.${key}.js`;
 fs.copyFileSync(cached, path.join(publicDir, engine));
-writeData({ engine, versions, sdk: sdk.replace(/^Dart SDK version: /, '').split(' ')[0], cli });
+writeData({ engine, versions, sdk: sdk.replace(/^Dart SDK version: /, '').split(' ')[0], cli, options });
 log(`wrote public/toolbox/${engine} (${Math.round(fs.statSync(cached).size / 1024)} KB)`);
