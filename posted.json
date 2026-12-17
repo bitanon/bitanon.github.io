@@ -597,6 +597,26 @@
         "url": "https://mastodon.social/@bitan0n/117797068599338096",
         "at": "2026-12-16T17:03:42.180Z"
       }
+    },
+    "https://bitanon.dev/blog/openzl-0-4-0/": {
+      "bluesky": {
+        "url": "https://bsky.app/profile/bitan0n.bsky.social/post/3n4t6lgvlyz24",
+        "at": "2026-12-17T00:04:32.830Z"
+      },
+      "mastodon": {
+        "url": "https://mastodon.social/@bitan0n/117798723597650888",
+        "at": "2026-12-17T00:04:35.384Z"
+      }
+    },
+    "https://bitanon.dev/blog/cipherlib-0-10-0/": {
+      "bluesky": {
+        "url": "https://bsky.app/profile/bitan0n.bsky.social/post/3n4t6liinha2g",
+        "at": "2026-12-17T00:04:34.561Z"
+      },
+      "mastodon": {
+        "url": "https://mastodon.social/@bitan0n/117798723618605059",
+        "at": "2026-12-17T00:04:35.829Z"
+      }
     }
   }
 }
