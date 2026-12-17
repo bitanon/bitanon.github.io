@@ -20,6 +20,8 @@ import Random from '../../components/toolbox/Random.astro';
 import Totp from '../../components/toolbox/Totp.astro';
 import Punycode from '../../components/toolbox/Punycode.astro';
 import Aes from '../../components/toolbox/Aes.astro';
+import Form from '../../components/toolbox/Form.astro';
+import { forms } from '../../lib/toolbox-forms';
 
 export function getStaticPaths() {
   return tools.map((tool) => ({ params: { tool: tool.id }, props: { tool } }));
@@ -36,25 +38,25 @@ const more = [...related, ...others].slice(0, 3);
 
 const text = ['text', 'hex', 'base64'];
 const codecs: Record<string, { left: string[]; right: string[]; leftLabel?: string; rightLabel?: string }> = {
-  base64: { left: text.slice(0, 2), right: ['base64', 'base64url', 'base64-nopad', 'base64url-nopad'], rightLabel: 'Base64' },
-  base32: { left: text.slice(0, 2), right: ['base32', 'base32-lower', 'base32-nopad', 'base32-hex', 'base32-crockford', 'base32-z'], rightLabel: 'Base32' },
-  hex: { left: ['text'], right: ['hex', 'HEX', 'binary', 'octal', 'decimal'], rightLabel: 'Bytes' },
-  base58: { left: text.slice(0, 2), right: ['base58', 'base58-flickr', 'base58-ripple'], rightLabel: 'Base58' },
-  url: { left: ['text'], right: ['percent', 'percent-component', 'percent-form'], leftLabel: 'Text', rightLabel: 'URL-encoded' },
+  base64: { left: text.slice(0, 2), right: ['base64', 'base64UrlSafe', 'base64NoPadding', 'base64UrlSafeNoPadding', 'base64Mime', 'base64Imap', 'base64Bcrypt'], rightLabel: 'Base64' },
+  base32: { left: text.slice(0, 2), right: ['base32', 'base32Lower', 'base32NoPadding', 'base32Hex', 'base32Crockford', 'base32Z', 'base32Geohash', 'base32WordSafe'], rightLabel: 'Base32' },
+  hex: { left: ['text'], right: ['hex', 'hexUpper', 'binary', 'octal', 'decimal'], rightLabel: 'Bytes' },
+  base58: { left: text.slice(0, 2), right: ['base58', 'base58Flickr', 'base58Ripple'], rightLabel: 'Base58' },
+  url: { left: ['text'], right: ['percent', 'percentComponent', 'percentForm', 'quotedPrintable'], leftLabel: 'Text', rightLabel: 'Encoded' },
   converter: {
-    left: ['text', 'hex', 'base64', 'base32', 'base58', 'base85', 'z85', 'base62', 'base36', 'base45', 'binary'],
-    right: ['base85', 'z85', 'base62', 'base36', 'base45', 'base58', 'base64', 'base64url', 'base32', 'hex', 'binary', 'octal', 'text'],
+    left: ['text', 'hex', 'base64', 'base32', 'base58', 'base85', 'z85', 'base62', 'base36', 'base45', 'binary', 'utf16le', 'utf16be', 'utf32le', 'latin1', 'ascii'],
+    right: ['base85', 'z85', 'base85Git', 'base85Ipv6', 'base62', 'base36', 'base45', 'base58', 'base64', 'base64UrlSafe', 'base32', 'base32Crockford', 'hex', 'binary', 'octal', 'decimal', 'quotedPrintable', 'utf16le', 'utf16be', 'utf32le', 'utf32be', 'latin1', 'ascii', 'text'],
     leftLabel: 'From',
     rightLabel: 'To',
   },
 };
 const hashIds = [
-  ...['sha256', 'sha512', 'sha3-256', 'blake2b512', 'keccak256', 'sha1', 'md5'],
+  ...['sha256', 'sha512', 'sha3-256', 'blake3', 'blake2b512', 'keccak256', 'sha1', 'md5'],
   ...['sha384', 'sha224', 'sha512-256', 'sha512-224', 'sha3-512', 'sha3-384', 'sha3-224', 'shake128', 'shake256'],
   ...['keccak512', 'keccak384', 'keccak224', 'blake2b384', 'blake2b256', 'blake2b160', 'blake2s256', 'blake2s224', 'blake2s160', 'blake2s128'],
-  ...['ripemd160', 'ripemd128', 'ripemd256', 'ripemd320', 'sm3', 'md4', 'md2'],
+  ...['whirlpool', 'streebog256', 'streebog512', 'ripemd160', 'ripemd128', 'ripemd256', 'ripemd320', 'sm3', 'md4', 'md2'],
 ];
-const checksumIds = ['crc32', 'crc16', 'crc64', 'adler32', 'xxh32', 'xxh64', 'xxh3', 'xxh128'];
+const checksumIds = ['crc32', 'crc32c', 'crc16', 'crc16-modbus', 'crc16-xmodem', 'crc64', 'crc64-xz', 'adler32', 'xxh32', 'xxh64', 'xxh3', 'xxh128', 'rapidhash'];
 ---
 
 <Site title={copy.title} description={tool.description} accent={lib?.accent} searchTitle={`${tool.name} · Toolbox`} jsonLd={toolGraph(tool, copy.faq, Astro.site)}>
@@ -77,7 +79,7 @@ const checksumIds = ['crc32', 'crc16', 'crc64', 'adler32', 'xxh32', 'xxh64', 'xx
 
     <div class="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div class="tb-panel min-w-0 p-4 sm:p-6">
-        {tool.id === 'hash' && <Hash ids={hashIds} common={7} />}
+        {tool.id === 'hash' && <Hash ids={hashIds} common={8} />}
         {tool.id === 'checksum' && <Hash ids={checksumIds} />}
         {tool.id === 'hmac' && <Hmac />}
         {codecs[tool.id] && <Codec {...codecs[tool.id]} />}
@@ -91,6 +93,7 @@ const checksumIds = ['crc32', 'crc16', 'crc64', 'adler32', 'xxh32', 'xxh64', 'xx
         {tool.id === 'totp' && <Totp />}
         {tool.id === 'punycode' && <Punycode />}
         {tool.id === 'aes' && <Aes />}
+        {forms[tool.id] && <Form {...forms[tool.id]} />}
       </div>
 
       <aside class="grid min-w-0 gap-4">
@@ -116,11 +119,21 @@ const checksumIds = ['crc32', 'crc16', 'crc64', 'adler32', 'xxh32', 'xxh64', 'xx
           }
         </div>
 
-        <div class="tb-panel min-w-0 overflow-hidden">
-          <p class="px-5 pt-4 text-sm font-semibold text-fg">Do the same in Dart</p>
-          <div class="tb-code px-5 pt-2 pb-4 text-xs">
+        <div class="tb-panel min-w-0 overflow-hidden" id="tb-dart">
+          <div class="flex items-center justify-between gap-2 px-5 pt-4">
+            <p class="text-sm font-semibold text-fg">Do the same in Dart</p>
+            <span data-copy-from="tb-dart-code" data-copy-label="Dart code" />
+          </div>
+          <p class="px-5 pt-1 text-xs leading-relaxed text-subtle" data-tb-dart-note>An example. Use the tool and this shows the exact calls behind your result.</p>
+          <div class="tb-code px-5 pt-2 pb-4 text-xs" data-tb-dart-static>
             <Code code={tool.dart} lang="dart" themes={{ light: 'github-light-default', dark: 'github-dark-default' }} defaultColor={false} wrap />
           </div>
+          <div class="tb-code px-5 pt-2 pb-4 text-xs" data-tb-dart-live hidden>
+            <pre class="whitespace-pre-wrap break-words text-body"><code id="tb-dart-code">{tool.dart}</code></pre>
+          </div>
+          <p class="px-5 pb-4 text-xs text-subtle">
+            <a href={url(`${tool.library}/`)} class="hover:text-fg hover:underline">Learn {tool.library} →</a>
+          </p>
         </div>
 
         <div class="tb-panel p-5">
@@ -173,7 +186,43 @@ const checksumIds = ['crc32', 'crc16', 'crc64', 'adler32', 'xxh32', 'xxh64', 'xx
   </div>
 </Site>
 
+<script>
+  import { wireCopyButtons } from '../../lib/toolbox-client';
+  wireCopyButtons(document.getElementById('tb-dart')!);
+</script>
+
 <style>
+  /* The live Dart panel: github-dark-default, or -light-default, like Shiki. */
+  [data-tb-dart-live] :global(.tk-c) {
+    color: #8b949e;
+  }
+  [data-tb-dart-live] :global(.tk-s) {
+    color: #a5d6ff;
+  }
+  [data-tb-dart-live] :global(.tk-k) {
+    color: #ff7b72;
+  }
+  [data-tb-dart-live] :global(.tk-n) {
+    color: #79c0ff;
+  }
+  [data-tb-dart-live] :global(.tk-t) {
+    color: #ffa657;
+  }
+  :global([data-theme='light']) [data-tb-dart-live] :global(.tk-c) {
+    color: #59636e;
+  }
+  :global([data-theme='light']) [data-tb-dart-live] :global(.tk-s) {
+    color: #0a3069;
+  }
+  :global([data-theme='light']) [data-tb-dart-live] :global(.tk-k) {
+    color: #cf222e;
+  }
+  :global([data-theme='light']) [data-tb-dart-live] :global(.tk-n) {
+    color: #0550ae;
+  }
+  :global([data-theme='light']) [data-tb-dart-live] :global(.tk-t) {
+    color: #953800;
+  }
   .tb-code :global(pre) {
     margin: 0;
     background: transparent !important;

@@ -103,7 +103,7 @@
   $(root, '#kdf-r').addEventListener('input', hint);
 
   $(root, '#kdf-salt-random').addEventListener('click', async () => {
-    const r = await call('random', { length: 16, format: 'hex' });
+    const r = await call('random', { length: 16, format: 'hex' }, { quiet: true });
     if (!r.ok) return;
     $<HTMLInputElement>(root, '#kdf-salt').value = r.value;
     $<HTMLSelectElement>(root, '#kdf-salt-format').value = 'hex';

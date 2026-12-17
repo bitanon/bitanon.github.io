@@ -1,5 +1,11 @@
 ---
-// AES in the classic modes. GCM lives on the "Encrypt and decrypt" tool.
+// Block ciphers (AES, Blowfish, Twofish) in the classic modes. The AEAD
+// modes (GCM, GCM-SIV, CCM) live on the "Encrypt and decrypt" tool.
+const ciphers = [
+  ['aes', 'AES'],
+  ['twofish', 'Twofish'],
+  ['blowfish', 'Blowfish'],
+];
 const modes = [
   ['cbc', 'CBC'],
   ['ctr', 'CTR'],
@@ -7,7 +13,6 @@ const modes = [
   ['cfb', 'CFB (128-bit)'],
   ['cfb8', 'CFB8'],
   ['ofb', 'OFB'],
-  ['ccm', 'CCM (authenticated)'],
   ['xts', 'XTS (disk encryption)'],
   ['pcbc', 'PCBC'],
   ['ige', 'IGE'],
@@ -24,16 +29,16 @@ const paddings = [
 <div id="tb-aes" class="grid gap-5">
   <div class="flex flex-wrap items-end gap-4">
     <div>
+      <label for="aes-cipher" class="tb-label">Cipher</label>
+      <select id="aes-cipher" class="tb-select w-auto">{ciphers.map(([v, l]) => <option value={v}>{l}</option>)}</select>
+    </div>
+    <div>
       <label for="aes-mode" class="tb-label">Mode</label>
       <select id="aes-mode" class="tb-select w-auto">{modes.map(([v, l]) => <option value={v}>{l}</option>)}</select>
     </div>
     <div id="aes-padding-field">
       <label for="aes-padding" class="tb-label">Padding</label>
       <select id="aes-padding" class="tb-select w-auto">{paddings.map(([v, l]) => <option value={v}>{l}</option>)}</select>
-    </div>
-    <div id="aes-tag-field" hidden>
-      <label for="aes-tag" class="tb-label">Tag bytes</label>
-      <select id="aes-tag" class="tb-select w-auto">{[16, 14, 12, 10, 8, 6, 4].map((n) => <option>{n}</option>)}</select>
     </div>
   </div>
   <p class="-mt-2 text-sm text-muted" id="aes-about"></p>
@@ -53,10 +58,6 @@ const paddings = [
     </div>
     <input id="aes-iv" class="tb-input tb-mono" placeholder="Empty: a random one each time you encrypt" autocomplete="off" spellcheck="false" />
     <p class="tb-hint" id="aes-iv-hint"></p>
-  </div>
-  <div id="aes-aad-field" hidden>
-    <label for="aes-aad" class="tb-label">Associated data (optional)</label>
-    <input id="aes-aad" class="tb-input" placeholder="Authenticated, not encrypted" autocomplete="off" spellcheck="false" />
   </div>
 
   <div class="tb-seg w-fit" role="radiogroup" aria-label="Direction">
@@ -100,6 +101,8 @@ const paddings = [
   const root = document.getElementById('tb-aes')!;
   const el = <T extends HTMLElement = HTMLInputElement>(id: string) => $<T>(root, `#${id}`);
   const mode = () => el<HTMLSelectElement>('aes-mode').value;
+  const cipher = () => el<HTMLSelectElement>('aes-cipher').value;
+  const MODES: Record<string, string[]> = { blowfish: ['cbc', 'ctr', 'ecb'], twofish: ['cbc', 'ctr', 'ecb'] };
   const dir = () => radio(root, 'aes-dir');
 
   const ABOUT: Record<string, string> = {
@@ -109,17 +112,23 @@ const paddings = [
     cfb: 'A stream mode that feeds back the previous ciphertext block. No padding needed.',
     cfb8: 'CFB one byte at a time, as some older protocols use. No padding needed.',
     ofb: 'A stream mode whose keystream does not depend on the data. No padding needed.',
-    ccm: 'Counter mode plus a CBC-MAC tag, as used in Wi-Fi (WPA2) and Bluetooth. Detects tampering.',
     xts: 'For disk and storage encryption: the tweak is usually the sector number. Takes two AES keys joined together, and at least 16 bytes of data.',
     pcbc: 'A CBC variant where an error spreads to every later block. Used by Kerberos v4.',
     ige: 'Infinite Garble Extension, used by Telegram’s MTProto. Takes a 32-byte IV.',
   };
   const usesPadding = (m: string) => ['ecb', 'cbc', 'pcbc', 'ige'].includes(m);
-  const ivBytes = (m: string) => (m === 'ecb' ? 0 : m === 'ccm' ? 13 : m === 'ige' ? 32 : 16);
-  const keyBytes = (m: string) => (m === 'xts' ? 64 : 32);
+  const block = () => (cipher() === 'blowfish' ? 8 : 16);
+  const ivBytes = (m: string) => (m === 'ecb' ? 0 : m === 'ige' ? 32 : block());
+  const keyBytes = (m: string) => (m === 'xts' ? 64 : cipher() === 'blowfish' ? 16 : 32);
+  const keyOk = (hex: string) => {
+    const n = hex.length / 2;
+    if (mode() === 'xts') return [32, 48, 64].includes(n);
+    if (cipher() === 'blowfish') return n >= 4 && n <= 56;
+    return [16, 24, 32].includes(n);
+  };
 
   const random = async (n: number) => {
-    const r = await call('random', { length: n, format: 'hex' });
+    const r = await call('random', { length: n, format: 'hex' }, { quiet: true });
     return r.ok ? (r.value as string) : '';
   };
   const newKey = async () => (el('aes-key').value = await random(keyBytes(mode())));
@@ -127,26 +136,31 @@ const paddings = [
   el('aes-iv-random').addEventListener('click', async () => (el('aes-iv').value = await random(ivBytes(mode()))));
 
   const refresh = () => {
+    const allowed = MODES[cipher()];
+    for (const o of el<HTMLSelectElement>('aes-mode').options) o.hidden = !!allowed && !allowed.includes(o.value);
+    if (allowed && !allowed.includes(mode())) el<HTMLSelectElement>('aes-mode').value = 'cbc';
     const m = mode();
-    const what = m === 'ccm' ? 'Nonce' : m === 'xts' ? 'Tweak' : 'IV';
+    const what = m === 'xts' ? 'Tweak' : 'IV';
     el('aes-about').textContent = ABOUT[m];
     el('aes-padding-field').hidden = !usesPadding(m);
-    el('aes-tag-field').hidden = m !== 'ccm';
-    el('aes-aad-field').hidden = m !== 'ccm';
     el('aes-iv-field').hidden = m === 'ecb';
     el('aes-iv-label').textContent = `${what} (hex)`;
     el('aes-iv-random').textContent = `New random ${what.toLowerCase()}`;
-    el('aes-iv-hint').textContent =
-      m === 'ccm' ? '7 to 13 bytes; 13 is common. Never reuse a nonce with the same key.' : m === 'ige' ? '32 bytes.' : m === 'xts' ? '16 bytes, often the sector number.' : '16 bytes.';
-    el('aes-key-hint').textContent = m === 'xts' ? '32, 48 or 64 bytes: two AES keys joined (64 bytes for AES-256-XTS).' : '16, 24 or 32 bytes for AES-128, AES-192 or AES-256.';
+    el('aes-iv-hint').textContent = m === 'ige' ? '32 bytes: two blocks.' : m === 'xts' ? '16 bytes, often the sector number.' : `${block()} bytes: one block.`;
+    el('aes-key-hint').textContent =
+      m === 'xts'
+        ? '32, 48 or 64 bytes: two AES keys joined (64 bytes for AES-256-XTS), whose halves must differ.'
+        : cipher() === 'blowfish'
+          ? '4 to 56 bytes. Blowfish has 8-byte blocks: fine for old formats, not for large amounts of data.'
+          : `16, 24 or 32 bytes for ${cipher() === 'aes' ? 'AES' : 'Twofish'}-128, -192 or -256.`;
     const key = el('aes-key').value.replace(/\s/g, '');
-    const xtsKey = [64, 96, 128].includes(key.length);
-    if (key && (m === 'xts') !== xtsKey) void newKey();
+    if (key && !keyOk(key)) void newKey();
     const iv = el('aes-iv').value.replace(/\s/g, '');
-    if (iv && iv.length !== ivBytes(m) * 2 && !(m === 'ccm' && iv.length >= 14 && iv.length <= 26)) el('aes-iv').value = '';
+    if (iv && iv.length !== ivBytes(m) * 2) el('aes-iv').value = '';
     el('aes-result').hidden = true;
   };
   el('aes-mode').addEventListener('change', refresh);
+  el('aes-cipher').addEventListener('change', refresh);
 
   const direction = (d: string) => {
     for (const r of $$<HTMLInputElement>(root, 'input[name="aes-dir"]')) r.checked = r.value === d;
@@ -164,14 +178,13 @@ const paddings = [
   el('aes-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const outFormat = el<HTMLSelectElement>('aes-output-format').value;
-    const r = await call('aes', {
+    const r = await call('blockCipher', {
+      cipher: cipher(),
       mode: mode(),
       direction: dir(),
       key: el('aes-key').value,
       iv: el('aes-iv').value,
       padding: el<HTMLSelectElement>('aes-padding').value,
-      tagSize: Number(el<HTMLSelectElement>('aes-tag').value),
-      aad: el('aes-aad').value,
       input: el<HTMLTextAreaElement>('aes-input').value,
       inputFormat: el<HTMLSelectElement>('aes-input-format').value,
       outputFormat: outFormat,
@@ -181,8 +194,8 @@ const paddings = [
     if (!r.ok) return;
     const rows: { name: string; value: string | null; note?: string }[] = [];
     if (dir() === 'encrypt') {
-      rows.push({ name: mode() === 'ccm' ? 'Ciphertext ‖ tag' : 'Ciphertext', value: r.value });
-      if (r.iv) rows.push({ name: mode() === 'ccm' ? 'Nonce' : mode() === 'xts' ? 'Tweak' : 'IV', value: r.iv });
+      rows.push({ name: 'Ciphertext', value: r.value });
+      if (r.iv) rows.push({ name: mode() === 'xts' ? 'Tweak' : 'IV', value: r.iv });
       last = { value: r.value, iv: r.iv, format: outFormat };
     } else {
       rows.push({ name: 'Plaintext', value: r.text, note: 'Not valid UTF-8 text; see the bytes below.' });

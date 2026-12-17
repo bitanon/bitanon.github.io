@@ -6,6 +6,7 @@ const versions = [
   ['6', 'v6'],
   ['5', 'v5'],
   ['3', 'v3'],
+  ['8', 'v8'],
 ];
 ---
 
@@ -59,6 +60,7 @@ const versions = [
     '6': 'Like v1, reordered so it sorts by time.',
     '5': 'The SHA-1 of a namespace and a name. Same input, same UUID.',
     '3': 'The MD5 of a namespace and a name. Same input, same UUID.',
+    '8': 'Custom: 122 bits that are yours to lay out (random here), with only the version and variant fixed.',
   };
   const out = $<HTMLTextAreaElement>(root, '#uuid-out');
   const named = () => ['3', '5'].includes(radio(root, 'uuid-version'));

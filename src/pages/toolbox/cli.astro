@@ -25,9 +25,11 @@ bitanon argon2-hash "correct horse battery staple"
 bitanon aead-encrypt "secret" --key $(bitanon random --length 32)
 bitanon uuid --version 7 --count 3
 bitanon totp --secret JBSWY3DPEHPK3PXP
+bitanon bech32 --direction decode npub10elfcs4fr0l0r8af98jlmgdh9c8tcxjvz9qkw038js35mp4dma8qzvjptg
 
+bitanon hash abc --dart   # the Dart code behind the answer
 bitanon help              # every tool
-bitanon help aes          # one tool's options`;
+bitanon help block-cipher # one tool's options`;
 
 const raw = 'https://raw.githubusercontent.com/bitanon/toolbox/main';
 const installSh = `curl -fsSL ${raw}/install.sh | sh`;
@@ -105,6 +107,7 @@ const options = (t: CliTool) =>
       <ul class="mt-4 grid gap-2 text-sm leading-relaxed text-muted">
         <li>Data comes from the argument, <code class="font-mono text-fg">--file &lt;path&gt;</code> or standard input. Files and standard input are read byte for byte, so <code class="font-mono text-fg">bitanon hash &lt; file</code> gives the same answer as <code class="font-mono text-fg">sha256sum</code>. Set the format flag (for example <code class="font-mono text-fg">--from base64</code>) to read them as text instead.</li>
         <li><code class="font-mono text-fg">--json</code> prints the full result as JSON, for scripts.</li>
+        <li><code class="font-mono text-fg">--dart</code> prints a Dart program that gives the same result with convertlib, hashlib or cipherlib: a way to learn the libraries one answer at a time.</li>
         <li>Exit codes: 0 on success, 1 when a tool fails or a password does not match, 2 for a usage mistake.</li>
       </ul>
     </section>

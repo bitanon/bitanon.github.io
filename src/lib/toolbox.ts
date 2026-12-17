@@ -39,8 +39,8 @@ export const tools: Tool[] = [
     id: 'hash',
     name: 'Hash text or file',
     category: 'Hash',
-    summary: 'SHA-2, SHA-3, SHAKE, BLAKE2, Keccak, RIPEMD, SM3 and MD5, all at once.',
-    description: 'Compute SHA-256, SHA-512, SHA-3, SHAKE at any length, BLAKE2, Keccak-256, RIPEMD, SM3, SHA-1, MD5 and more for any text or file, in your browser.',
+    summary: 'SHA-2, SHA-3, BLAKE3, BLAKE2, Keccak, Whirlpool, Streebog, RIPEMD, SM3 and MD5, all at once.',
+    description: 'Compute SHA-256, SHA-512, SHA-3, SHAKE and BLAKE3 at any length, BLAKE2, Keccak-256, Whirlpool, Streebog, RIPEMD, SM3, SHA-1, MD5 and more for any text or file, in your browser.',
     library: 'hashlib',
     specs: [
       FIPS('180-4', 'https://csrc.nist.gov/pubs/fips/180-4/upd1/final'),
@@ -51,25 +51,31 @@ export const tools: Tool[] = [
     ],
     dart: `import 'package:hashlib/hashlib.dart';
 
-final digest = sha256.string('hello world');
-print(digest.hex());
-
-print(sha3_256.convert(bytes).hex());`,
-    keywords: ['sha256', 'sha512', 'sha3', 'sha1', 'md5', 'blake2', 'keccak', 'ripemd', 'sm3', 'digest', 'checksum', 'file'],
+void main() {
+  print(sha256.string('hello world').hex());
+  print(sha3_256.string('hello world').hex());
+  print(blake3.string('hello world').hex());
+  // SHAKE and BLAKE3 give any length
+  print(blake3.of(64).string('hello world').hex());
+}`,
+    keywords: ['sha256', 'sha512', 'sha3', 'sha1', 'md5', 'blake2', 'blake3', 'keccak', 'whirlpool', 'streebog', 'gost', 'ripemd', 'sm3', 'digest', 'checksum', 'file'],
   },
   {
     id: 'checksum',
     name: 'Checksums',
     category: 'Hash',
-    summary: 'CRC-16, CRC-32, CRC-64, Adler-32 and xxHash.',
-    description: 'Compute CRC-16, CRC-32, CRC-64, Adler-32 and xxHash checksums of text or bytes, in your browser.',
+    summary: 'CRC-16, CRC-32, CRC-32C, CRC-64, Adler-32, xxHash and rapidhash.',
+    description: 'Compute CRC-16 (ARC, MODBUS, XMODEM), CRC-32, CRC-32C, CRC-64 (ISO, XZ), Adler-32, xxHash and rapidhash checksums of text or bytes, in your browser.',
     library: 'hashlib',
     specs: [{ label: 'CRC catalogue', href: 'https://reveng.sourceforge.io/crc-catalogue/' }, { label: 'xxHash spec', href: 'https://github.com/Cyan4973/xxHash/blob/dev/doc/xxhash_spec.md' }],
     dart: `import 'package:hashlib/hashlib.dart';
 
-print(crc32code('hello world'));
-print(xxh32code('hello world'));`,
-    keywords: ['crc', 'crc32', 'adler', 'xxhash', 'xxh3'],
+void main() {
+  print(crc32code('123456789').toRadixString(16)); // cbf43926
+  print(xxh3.string('hello world').hex());
+  print(rapidhash.string('hello world').hex());
+}`,
+    keywords: ['crc', 'crc32', 'crc32c', 'castagnoli', 'modbus', 'xmodem', 'crc64', 'adler', 'xxhash', 'xxh3', 'rapidhash'],
   },
   {
     id: 'hmac',
@@ -82,12 +88,35 @@ print(xxh32code('hello world'));`,
     dart: `import 'package:hashlib/codecs.dart';
 import 'package:hashlib/hashlib.dart';
 
-final mac = sha256.hmac.byString('secret key');
-print(mac.string('message').hex());
+void main() {
+  final key = toUtf8('secret key');
+  final mac = sha256.hmac.by(key);
+  print(mac.string('message').hex());
 
-final key = toUtf8('secret key');
-print(blake2b256.mac.by(key).string('message').hex());`,
+  print(blake2b256.mac.by(key).string('message').hex());
+}`,
     keywords: ['mac', 'signature', 'hmac-sha256', 'keyed hash', 'blake2 mac', 'keyed blake2b'],
+  },
+  {
+    id: 'mac',
+    name: 'BLAKE3, BLAKE2 and Poly1305 MACs',
+    category: 'Hash',
+    summary: 'Keyed hashes without HMAC: keyed BLAKE3, BLAKE2 and Poly1305.',
+    description: 'Compute a keyed BLAKE3, BLAKE2b or BLAKE2s MAC, or a Poly1305 one-time authenticator, in your browser. The key never leaves your device.',
+    library: 'hashlib',
+    specs: [{ label: 'BLAKE3 spec', href: 'https://github.com/BLAKE3-team/BLAKE3-specs/blob/master/blake3.pdf' }, RFC(7693), RFC(8439)],
+    dart: `import 'package:hashlib/codecs.dart';
+import 'package:hashlib/hashlib.dart';
+
+void main() {
+  final key = fromHex(
+      '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f');
+  print(blake3.mac.by(key).string('message').hex());
+  print(blake2b256.mac.by(key).string('message').hex());
+  // Poly1305: a new key for every message
+  print(poly1305.by(key).string('message').hex());
+}`,
+    keywords: ['blake3 mac', 'keyed blake3', 'keyed blake2', 'poly1305', 'mac', 'authenticator'],
   },
   // Encode
   {
@@ -100,9 +129,12 @@ print(blake2b256.mac.by(key).string('message').hex());`,
     specs: [RFC(4648)],
     dart: `import 'package:convertlib/convertlib.dart';
 
-final encoded = toBase64(toUtf8('hello world'));
-final decoded = fromUtf8(fromBase64(encoded));
-print(toBase64(bytes, url: true, padding: false));`,
+void main() {
+  final encoded = toBase64(toUtf8('hello world'));
+  print(encoded); // aGVsbG8gd29ybGQ=
+  print(fromUtf8(fromBase64(encoded)));
+  print(Codecs.base64UrlSafeNoPadding.encode(toUtf8('hello world')));
+}`,
     keywords: ['b64', 'base64url', 'encode', 'decode'],
   },
   {
@@ -115,8 +147,11 @@ print(toBase64(bytes, url: true, padding: false));`,
     specs: [RFC(4648), { label: 'Crockford Base32', href: 'https://www.crockford.com/base32.html' }],
     dart: `import 'package:convertlib/convertlib.dart';
 
-print(toBase32(toUtf8('hello world')));
-print(toBase32(bytes, codec: Base32Codec.crockford));`,
+void main() {
+  print(toBase32(toUtf8('hello world')));
+  print(Codecs.base32Crockford.encode(toUtf8('hello world')));
+  print(Codecs.base32Z.encode(toUtf8('hello world')));
+}`,
     keywords: ['b32', 'crockford', 'zbase32', 'totp secret'],
   },
   {
@@ -129,9 +164,12 @@ print(toBase32(bytes, codec: Base32Codec.crockford));`,
     specs: [RFC(4648)],
     dart: `import 'package:convertlib/convertlib.dart';
 
-final bytes = toUtf8('hello');
-print(toHex(bytes));     // 68656c6c6f
-print(toBinary(bytes));`,
+void main() {
+  final bytes = toUtf8('hello');
+  print(toHex(bytes)); // 68656c6c6f
+  print(toBinary(bytes));
+  print(Codecs.octal.encode(bytes));
+}`,
     keywords: ['base16', 'hexadecimal', 'binary', 'octal', 'bytes', 'utf-8'],
   },
   {
@@ -144,7 +182,10 @@ print(toBinary(bytes));`,
     specs: [{ label: 'draft-msporny-base58', href: 'https://datatracker.ietf.org/doc/html/draft-msporny-base58-03' }],
     dart: `import 'package:convertlib/convertlib.dart';
 
-print(toBase58(toUtf8('Hello World!'))); // 2NEpo7TZRRrLZSi2U`,
+void main() {
+  print(toBase58(toUtf8('Hello World!'))); // 2NEpo7TZRRrLZSi2U
+  print(Codecs.base58Flickr.encode(toUtf8('Hello World!')));
+}`,
     keywords: ['bitcoin', 'b58', 'address'],
   },
   {
@@ -157,9 +198,11 @@ print(toBase58(toUtf8('Hello World!'))); // 2NEpo7TZRRrLZSi2U`,
     specs: [RFC(3986)],
     dart: `import 'package:convertlib/convertlib.dart';
 
-print(toPercent(toUtf8('a b&c'))); // a%20b%26c
-print(toPercent(toUtf8('a b'), form: true)); // a+b
-print(fromUtf8(fromPercent('caf%C3%A9'))); // café`,
+void main() {
+  print(Codecs.percent.encode(toUtf8('a b&c'))); // a%20b%26c
+  print(Codecs.percentForm.encode(toUtf8('a b'))); // a+b
+  print(fromUtf8(Codecs.percent.decode('caf%C3%A9'))); // café
+}`,
     keywords: ['percent encoding', 'urlencode', 'urldecode', 'query string', 'uri', 'escape'],
   },
   {
@@ -172,23 +215,137 @@ print(fromUtf8(fromPercent('caf%C3%A9'))); // café`,
     specs: [RFC(3492), RFC(3490)],
     dart: `import 'package:convertlib/convertlib.dart';
 
-print(toPunycode('münchen.de', domain: true)); // xn--mnchen-3ya.de
-print(fromPunycode('xn--mnchen-3ya.de', domain: true));`,
+void main() {
+  print(toPunycode('münchen.de', domain: true)); // xn--mnchen-3ya.de
+  print(fromPunycode('xn--mnchen-3ya.de', domain: true));
+}`,
     keywords: ['idn', 'idna', 'xn--', 'international domain', 'unicode domain', 'emoji domain'],
   },
   {
     id: 'converter',
     name: 'Encoding converter',
     category: 'Encode',
-    summary: 'Any format to any other: Base85, Z85, Base62, Base45 and more.',
-    description: 'Convert data between text, hex, binary, Base32, Base36, Base45, Base58, Base62, Base64, Base85 and Z85.',
+    summary: 'Any format to any other: every Base-N encoding and character set.',
+    description: 'Convert data between text, hex, binary, every Base32, Base36, Base45, Base58, Base62, Base64 and Base85 variant, Z85, quoted-printable, UTF-16, UTF-32, Latin-1 and ASCII.',
     library: 'convertlib',
     specs: [RFC(4648), RFC(9285), { label: 'ZeroMQ Z85', href: 'https://rfc.zeromq.org/spec/32/' }],
     dart: `import 'package:convertlib/convertlib.dart';
 
-final bytes = fromHex('864fd26fb559f75b');
-print(toBase85(bytes, codec: Base85Codec.z85)); // HelloWorld`,
-    keywords: ['base85', 'z85', 'ascii85', 'base62', 'base36', 'base45'],
+void main() {
+  final bytes = fromHex('864fd26fb559f75b');
+  print(Codecs.z85.encode(bytes)); // HelloWorld
+
+  // Character sets are formats too
+  print(toHex(Codecs.utf16le.encode('A€'))); // 4100ac20
+}`,
+    keywords: ['base85', 'z85', 'ascii85', 'base62', 'base36', 'base45', 'geohash', 'quoted-printable', 'utf-16', 'utf-32', 'latin-1', 'charset'],
+  },
+  {
+    id: 'unicode',
+    name: 'Unicode inspector',
+    category: 'Encode',
+    summary: 'See each code point and its UTF-8, UTF-16 and UTF-32 bytes.',
+    description: 'Split text into Unicode code points and see the UTF-8, UTF-16 and UTF-32 bytes of each, with the length of the text in every encoding.',
+    library: 'convertlib',
+    specs: [RFC(3629), RFC(2781), { label: 'Unicode', href: 'https://www.unicode.org/versions/latest/' }],
+    dart: `import 'package:convertlib/convertlib.dart';
+
+void main() {
+  const text = 'Café 👋';
+  print(text.length); // 7: UTF-16 code units
+  print(text.runes.length); // 6: code points
+  print(toHex(toUtf8(text))); // 10 bytes
+  print(toHex(toUtf16(text)));
+  print(toHex(toUtf32(text)));
+}`,
+    keywords: ['utf-8', 'utf-16', 'utf-32', 'code point', 'emoji', 'surrogate pair', 'string length', 'character'],
+  },
+  {
+    id: 'bech32',
+    name: 'Bech32 and Nostr keys',
+    category: 'Encode',
+    summary: 'Decode and make Bech32 and Bech32m strings: npub, nsec, note, lnbc.',
+    description: 'Decode a Bech32 or Bech32m string, such as a Nostr npub or nsec key, to its prefix and bytes, or encode bytes under a prefix. A typo fails the checksum.',
+    library: 'convertlib',
+    specs: [
+      { label: 'BIP 173', href: 'https://github.com/bitcoin/bips/blob/master/bip-0173.mediawiki' },
+      { label: 'BIP 350', href: 'https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki' },
+      { label: 'NIP-19', href: 'https://github.com/nostr-protocol/nips/blob/master/19.md' },
+    ],
+    dart: `import 'package:convertlib/convertlib.dart';
+
+void main() {
+  final key = fromHex(
+      '7e7e9c42a91bfef19fa929e5fda1b72e0ebc1a4c1141673e2794234d86addf4e');
+  final npub = toBech32('npub', key);
+  print(npub); // npub10elfcs4fr0l...
+
+  final data = fromBech32(npub);
+  print(data.hrp); // npub
+  print(toHex(data.bytes));
+}`,
+    keywords: ['npub', 'nsec', 'nostr', 'bech32m', 'nip-19', 'lightning', 'checksum'],
+  },
+  {
+    id: 'bitcoin-address',
+    name: 'Bitcoin SegWit addresses',
+    category: 'Encode',
+    summary: 'Decode bc1 addresses to their witness program, or make one.',
+    description: 'Decode a native SegWit Bitcoin address (bc1q, bc1p, tb1) into its network, witness version and program, and tell P2WPKH, P2WSH and Taproot apart; or make an address from a program.',
+    library: 'convertlib',
+    specs: [
+      { label: 'BIP 173', href: 'https://github.com/bitcoin/bips/blob/master/bip-0173.mediawiki' },
+      { label: 'BIP 350', href: 'https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki' },
+      { label: 'BIP 141', href: 'https://github.com/bitcoin/bips/blob/master/bip-0141.mediawiki' },
+    ],
+    dart: `import 'package:convertlib/convertlib.dart';
+
+void main() {
+  final address = fromSegwitAddress(
+      'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4');
+  print(address.hrp); // bc
+  print(address.version); // 0
+  print(toHex(address.program)); // 751e76e8...
+
+  print(toSegwitAddress('bc', 0, address.program));
+}`,
+    keywords: ['bc1', 'segwit', 'taproot', 'p2wpkh', 'p2wsh', 'p2tr', 'bitcoin address', 'bech32'],
+  },
+  {
+    id: 'multibase',
+    name: 'Multibase',
+    category: 'Encode',
+    summary: 'Self-describing encodings: the first character names the base.',
+    description: 'Encode bytes in every multibase base at once, or decode a multibase string by its prefix, as IPFS CIDs and DIDs use.',
+    library: 'convertlib',
+    specs: [{ label: 'Multibase', href: 'https://github.com/multiformats/multibase' }],
+    dart: `import 'package:convertlib/convertlib.dart';
+
+void main() {
+  final data = toUtf8('yes mani !');
+  print(toMultibase(data, Multibase.base58Btc)); // z7paNL19xttacUY
+  print(fromUtf8(fromMultibase('z7paNL19xttacUY')));
+}`,
+    keywords: ['ipfs', 'cid', 'did', 'multiformats', 'base58btc', 'prefix'],
+  },
+  {
+    id: 'bigint',
+    name: 'Big numbers and bytes',
+    category: 'Encode',
+    summary: 'Read bytes as a big integer, or write one as bytes, either byte order.',
+    description: 'Turn bytes into an arbitrarily large integer in decimal and hex, or a number into its bytes, big-endian or little-endian.',
+    library: 'convertlib',
+    specs: [],
+    dart: `import 'package:convertlib/convertlib.dart';
+
+void main() {
+  final n = toBigInt(fromHex('03f1'), msbFirst: true);
+  print(n); // 1009
+  print(toHex(fromBigInt(BigInt.from(1009), msbFirst: true))); // 03f1
+  // The default is least significant byte first
+  print(toHex(fromBigInt(BigInt.from(1009)))); // f103
+}`,
+    keywords: ['bigint', 'big integer', 'endian', 'byte order', 'decimal', 'number to bytes'],
   },
   // Passwords
   {
@@ -201,14 +358,15 @@ print(toBase85(bytes, codec: Base85Codec.z85)); // HelloWorld`,
     specs: [RFC(9106)],
     dart: `import 'package:hashlib/codecs.dart';
 import 'package:hashlib/hashlib.dart';
-import 'package:hashlib/random.dart';
 
-final hash = argon2id(
-  toUtf8(password),
-  randomBytes(16),
-  security: Argon2Security.owasp2,
-).encoded();
-final ok = argon2Verify(hash, toUtf8(password));`,
+void main() {
+  final password = toUtf8('correct horse battery staple');
+  final hash = Argon2.fromSecurity(Argon2Security.owasp2)
+      .convert(password)
+      .encoded();
+  print(hash);
+  print(argon2Verify(hash, password)); // true
+}`,
     keywords: ['password hash', 'argon2id', 'kdf', 'phc'],
   },
   {
@@ -222,8 +380,12 @@ final ok = argon2Verify(hash, toUtf8(password));`,
     dart: `import 'package:hashlib/codecs.dart';
 import 'package:hashlib/hashlib.dart';
 
-final hash = bcrypt(toUtf8(password), bcryptSalt(nb: 10));
-final ok = bcryptVerify(hash, toUtf8(password));`,
+void main() {
+  final password = toUtf8('correct horse battery staple');
+  final hash = bcrypt(password, bcryptSalt(nb: 10));
+  print(hash);
+  print(bcryptVerify(hash, password)); // true
+}`,
     keywords: ['password hash', '$2b$', 'blowfish'],
   },
   {
@@ -236,50 +398,103 @@ final ok = bcryptVerify(hash, toUtf8(password));`,
     specs: [RFC(7914), RFC(8018)],
     dart: `import 'package:hashlib/codecs.dart';
 import 'package:hashlib/hashlib.dart';
+import 'package:hashlib/random.dart';
 
-final key = scrypt(toUtf8(password), salt, N: 16384, r: 8, p: 1, dklen: 32);
-final key2 = sha256
-    .pbkdf2(salt, iterations: 600000, keyLength: 32)
-    .convert(toUtf8(password));`,
+void main() {
+  final password = toUtf8('correct horse battery staple');
+  final salt = randomBytes(16);
+  final key = scrypt(password, salt, N: 16384, r: 8, p: 1, dklen: 32);
+  print(key.hex());
+
+  final key2 = sha256
+      .pbkdf2(salt, iterations: 600000, keyLength: 32)
+      .convert(password);
+  print(key2.hex());
+}`,
     keywords: ['key derivation', 'pbkdf2', 'scrypt'],
+  },
+  {
+    id: 'hash-parser',
+    name: 'Password hash inspector',
+    category: 'Passwords',
+    summary: 'Read the algorithm, cost, salt and hash out of an Argon2, bcrypt or scrypt string.',
+    description: 'Split a PHC or crypt password hash string ($argon2id$…, $2b$…, $scrypt$…) into its algorithm, version, parameters, salt and hash.',
+    library: 'convertlib',
+    specs: [{ label: 'PHC string format', href: 'https://github.com/P-H-C/phc-string-format/blob/master/phc-sf-spec.md' }, RFC(9106)],
+    dart: `import 'package:convertlib/convertlib.dart';
+
+void main() {
+  final data = fromCrypt(
+      r'$argon2id$v=19$m=19456,t=2,p=1$c29tZXNhbHQ$AAECAwQFBgcICQoLDA0ODw');
+  print(data.id); // argon2id
+  print(data.getParam('m')); // 19456
+  print(toHex(data.saltBytes()!));
+}`,
+    keywords: ['phc', 'crypt', 'argon2 parameters', 'bcrypt cost', 'parse password hash', 'salt'],
   },
   // Encrypt
   {
     id: 'encrypt',
     name: 'Encrypt and decrypt',
     category: 'Encrypt',
-    summary: 'AES-GCM, ChaCha20-Poly1305 and XChaCha20-Poly1305.',
-    description: 'Encrypt and decrypt with AES-GCM, ChaCha20-Poly1305 and XChaCha20-Poly1305 in your browser. Tampering is detected.',
+    summary: 'XChaCha20-Poly1305, ChaCha20-Poly1305, AES-GCM, AES-GCM-SIV, AES-CCM and secretbox.',
+    description: 'Encrypt and decrypt with XChaCha20-Poly1305, ChaCha20-Poly1305, AES-GCM, AES-GCM-SIV, AES-CCM and XSalsa20-Poly1305 (NaCl secretbox) in your browser. Tampering is detected.',
     library: 'cipherlib',
-    specs: [{ label: 'NIST SP 800-38D', href: 'https://csrc.nist.gov/pubs/sp/800/38/d/final' }, RFC(8439), { label: 'XChaCha draft', href: 'https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-xchacha' }],
+    specs: [{ label: 'NIST SP 800-38D', href: 'https://csrc.nist.gov/pubs/sp/800/38/d/final' }, RFC(8439), { label: 'XChaCha draft', href: 'https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-xchacha' }, RFC(8452), RFC(3610)],
     dart: `import 'package:cipherlib/cipherlib.dart';
+import 'package:cipherlib/codecs.dart';
+import 'package:cipherlib/random.dart';
 
-final aes = AES(key).gcm(nonce, aad: aad);
-final sealed = aes.encrypt(plaintext); // ciphertext + tag
-final opened = aes.decrypt(sealed);    // throws if tampered`,
-    keywords: ['aes', 'gcm', 'chacha20', 'poly1305', 'aead', 'cipher'],
+void main() {
+  final aead = XChaCha20Poly1305(randomBytes(32));
+  // seal picks a random nonce and puts it in front
+  final sealed = aead.seal(toUtf8('Meet me at ten.'));
+  print(toBase64(sealed));
+  print(fromUtf8(aead.open(sealed))); // throws if changed
+  aead.dispose();
+
+  final aes = AES(randomBytes(32));
+  final out = aes.gcm().encryptDetached(
+        toUtf8('hello'),
+        nonce: randomBytes(12),
+      );
+  print(toHex(out.tag));
+  aes.dispose();
+}`,
+    keywords: ['aes', 'gcm', 'gcm-siv', 'ccm', 'chacha20', 'xchacha20', 'poly1305', 'secretbox', 'nacl', 'aead', 'cipher'],
   },
   {
     id: 'aes',
-    name: 'AES modes',
+    name: 'AES, Blowfish and Twofish',
     category: 'Encrypt',
-    summary: 'AES in CBC, CTR, ECB, CFB, OFB, CCM, XTS and more, with padding options.',
-    description: 'Encrypt and decrypt with AES in CBC, CTR, ECB, CFB, OFB, CCM, PCBC, IGE and XTS modes, with PKCS#7 or other padding, in your browser.',
+    summary: 'Block ciphers in CBC, CTR, ECB, CFB, OFB, XTS and more, with padding options.',
+    description: 'Encrypt and decrypt with AES in CBC, CTR, ECB, CFB, OFB, PCBC, IGE and XTS modes, or Blowfish and Twofish in ECB, CBC and CTR, with PKCS#7 or other padding, in your browser.',
     library: 'cipherlib',
     specs: [
       { label: 'NIST SP 800-38A', href: 'https://csrc.nist.gov/pubs/sp/800/38/a/final' },
-      RFC(3610),
       { label: 'IEEE 1619', href: 'https://standards.ieee.org/ieee/1619/4205/' },
       { label: 'FIPS 197', href: 'https://csrc.nist.gov/pubs/fips/197/final' },
+      { label: 'Blowfish', href: 'https://www.schneier.com/academic/blowfish/' },
+      { label: 'Twofish', href: 'https://www.schneier.com/academic/twofish/' },
     ],
     dart: `import 'package:cipherlib/cipherlib.dart';
+import 'package:cipherlib/codecs.dart';
+import 'package:cipherlib/random.dart';
 
-final cbc = AES(key).cbc(iv); // PKCS#7 by default
-final ciphertext = cbc.encrypt(plaintext);
-final plain = cbc.decrypt(ciphertext);
+void main() {
+  final aes = AES(randomBytes(32));
+  final cbc = aes.cbc(); // PKCS#7 by default
+  final iv = randomBytes(16); // new for every message
+  final ciphertext = cbc.encrypt(toUtf8('Attack at dawn.'), iv: iv);
+  print(toHex(ciphertext));
+  print(fromUtf8(cbc.decrypt(ciphertext, iv: iv)));
+  aes.dispose();
 
-final ctr = AES(key).ctr(iv);`,
-    keywords: ['aes-cbc', 'aes-ctr', 'aes-ecb', 'aes-ccm', 'aes-xts', 'pkcs7', 'padding', 'iv', 'decrypt aes', 'cfb', 'ofb'],
+  final tf = Twofish(randomBytes(32));
+  print(toHex(tf.ctr().encrypt(toUtf8('hi'), iv: randomBytes(16))));
+  tf.dispose();
+}`,
+    keywords: ['aes-cbc', 'aes-ctr', 'aes-ecb', 'aes-xts', 'blowfish', 'twofish', 'pkcs7', 'padding', 'iv', 'decrypt aes', 'cfb', 'ofb', 'block cipher'],
   },
   {
     id: 'ml-kem',
@@ -291,39 +506,95 @@ final ctr = AES(key).ctr(iv);`,
     specs: [FIPS('203', 'https://csrc.nist.gov/pubs/fips/203/final')],
     dart: `import 'package:cipherlib/cipherlib.dart';
 
-final kem = MLKEM.kem768();
-final alice = kem.keygen();
-final bob = kem.encaps(alice.encapsulationKey);
-final secret = kem.decaps(alice.decapsulationKey, bob.cipherText);`,
+void main() {
+  final kem = MLKEM.kem768();
+  final alice = kem.keygen();
+  final bob = kem.encaps(alice.encapsulationKey);
+  final secret = kem.decaps(alice.decapsulationKey, bob.cipherText);
+  print(secret.isEqual(bob.sharedSecret)); // true, in constant time
+}`,
     keywords: ['kyber', 'post-quantum', 'pqc', 'kem'],
+  },
+  {
+    id: 'stream-cipher',
+    name: 'ChaCha20 and Salsa20',
+    category: 'Encrypt',
+    summary: 'The raw stream ciphers: ChaCha20, XChaCha20, Salsa20, XSalsa20 and XOR.',
+    description: 'Encrypt and decrypt with the ChaCha20, XChaCha20, Salsa20 and XSalsa20 stream ciphers, choosing the nonce and counter, in your browser.',
+    library: 'cipherlib',
+    specs: [RFC(8439), { label: 'XChaCha draft', href: 'https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-xchacha' }, { label: 'Salsa20 spec', href: 'https://cr.yp.to/snuffle/spec.pdf' }],
+    dart: `import 'package:cipherlib/cipherlib.dart';
+import 'package:cipherlib/codecs.dart';
+import 'package:cipherlib/random.dart';
+
+void main() {
+  final cipher = XChaCha20(randomBytes(32));
+  final nonce = randomBytes(24); // never reuse with the same key
+  final out = cipher.encrypt(toUtf8('no tag: use an AEAD'), nonce: nonce);
+  print(toHex(out));
+  print(fromUtf8(cipher.decrypt(out, nonce: nonce)));
+  cipher.dispose();
+}`,
+    keywords: ['chacha20', 'xchacha20', 'salsa20', 'xsalsa20', 'stream cipher', 'keystream', 'nonce', 'xor'],
+  },
+  {
+    id: 'hkdf',
+    name: 'HKDF key derivation',
+    category: 'Encrypt',
+    summary: 'Turn a shared secret into as many independent keys as you need.',
+    description: 'Derive keys from a shared secret with HKDF (RFC 5869) over SHA-256, SHA-512, SHA-3 and more, with a salt and a context string.',
+    library: 'hashlib',
+    specs: [RFC(5869)],
+    dart: `import 'package:hashlib/codecs.dart';
+import 'package:hashlib/hashlib.dart';
+
+void main() {
+  final secret = fromHex('0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b');
+  final kdf = sha256.hkdf(
+    salt: fromHex('000102030405060708090a0b0c'),
+    info: toUtf8('my-app v1 encryption key'),
+    keyLength: 32,
+  );
+  print(kdf.convert(secret).hex());
+}`,
+    keywords: ['hkdf', 'key derivation', 'extract and expand', 'shared secret', 'subkey'],
   },
   // Generate
   {
     id: 'uuid',
     name: 'UUID generator',
     category: 'Generate',
-    summary: 'Versions 1, 3, 4, 5, 6 and 7.',
-    description: 'Generate UUIDs of version 1, 3, 4, 5, 6 or 7, one at a time or in bulk.',
+    summary: 'Versions 1, 3, 4, 5, 6, 7 and 8.',
+    description: 'Generate UUIDs of version 1, 3, 4, 5, 6, 7 or 8, one at a time or in bulk.',
     library: 'hashlib',
     specs: [RFC(9562)],
     dart: `import 'package:hashlib/random.dart';
 
-print(uuid.v4());
-print(uuid.v7());`,
+void main() {
+  print(uuid.v4());
+  print(uuid.v7()); // sorts by time
+  print(uuid.v5(namespace: Namespace.dns.value, name: 'example.com'));
+}`,
     keywords: ['guid', 'uuidv4', 'uuidv7', 'unique id'],
   },
   {
     id: 'random',
     name: 'Secure random',
     category: 'Generate',
-    summary: 'Random bytes, keys and passwords from the system source.',
-    description: 'Generate random bytes, keys and passwords from your device’s secure random source.',
+    summary: 'Random bytes, keys and passwords, or a seeded sequence for tests.',
+    description: 'Generate random bytes, keys and passwords from your device’s secure random source, or a repeatable sequence from a seeded generator for tests.',
     library: 'hashlib',
     specs: [],
     dart: `import 'package:hashlib/random.dart';
 
-final key = randomBytes(32);
-final password = randomString(20, lower: true, upper: true, numeric: true);`,
+void main() {
+  print(randomBytes(32));
+  print(randomString(20, lower: true, upper: true, numeric: true));
+
+  // A seeded generator repeats: for tests, never for secrets
+  final rng = HashlibRandom(RNG.xxh64, seed: 42);
+  print(rng.nextInt());
+}`,
     keywords: ['password generator', 'key', 'nonce', 'salt', 'entropy'],
   },
   {
@@ -331,17 +602,22 @@ final password = randomString(20, lower: true, upper: true, numeric: true);`,
     name: 'TOTP and HOTP codes',
     category: 'Generate',
     summary: 'Two-factor codes from a shared secret: live TOTP, or HOTP by counter.',
-    description: 'Show live TOTP two-factor codes, or HOTP codes for a counter, from a Base32 secret, with SHA-1, SHA-256 or SHA-512 and 6 to 8 digits.',
+    description: 'Show live TOTP two-factor codes, or HOTP codes for a counter, from a Base32 secret, with SHA-1, SHA-256 or SHA-512 and 6 to 8 digits, and the otpauth:// link for an authenticator app.',
     library: 'hashlib',
     specs: [RFC(6238), RFC(4226)],
     dart: `import 'package:hashlib/codecs.dart';
 import 'package:hashlib/hashlib.dart';
 
-final totp = TOTP(fromBase32(secret));
-print(totp.valueString());
-
-final hotp = HOTP(fromBase32(secret), counter: fromHex('0000000000000001'));
-print(hotp.valueString());`,
+void main() {
+  final totp = TOTP(
+    fromBase32('JBSWY3DPEHPK3PXP'),
+    label: 'alice@example.com',
+    issuer: 'Example',
+  );
+  print(totp.valueString());
+  print(totp.uri); // for a QR code
+  totp.dispose();
+}`,
     keywords: ['2fa', 'otp', 'authenticator', 'one-time password', 'mfa', 'hotp', 'counter'],
   },
 ];

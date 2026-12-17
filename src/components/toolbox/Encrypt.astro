@@ -1,13 +1,21 @@
 ---
 // AEAD encrypt and decrypt. Key and nonce are hex; an empty nonce on encrypt
 // means a fresh random one, which the result shows.
+const algorithms = [
+  ['xchacha20-poly1305', 'XChaCha20-Poly1305'],
+  ['chacha20-poly1305', 'ChaCha20-Poly1305'],
+  ['aes-gcm', 'AES-GCM'],
+  ['aes-gcm-siv', 'AES-GCM-SIV (nonce misuse resistant)'],
+  ['aes-ccm', 'AES-CCM'],
+  ['xsalsa20-poly1305', 'XSalsa20-Poly1305 (NaCl secretbox)'],
+];
 ---
 
 <div id="tb-encrypt" class="grid gap-5">
-  <div class="tb-seg w-fit" role="radiogroup" aria-label="Algorithm">
-    <label><input type="radio" name="enc-algo" value="aes-gcm" checked /><span>AES-256-GCM</span></label>
-    <label><input type="radio" name="enc-algo" value="chacha20-poly1305" /><span>ChaCha20-Poly1305</span></label>
-    <label><input type="radio" name="enc-algo" value="xchacha20-poly1305" /><span>XChaCha20-Poly1305</span></label>
+  <div>
+    <label for="enc-algo" class="tb-label">Algorithm</label>
+    <select id="enc-algo" class="tb-select w-auto">{algorithms.map(([v, l]) => <option value={v}>{l}</option>)}</select>
+    <p class="tb-hint" id="enc-about"></p>
   </div>
 
   <div>
@@ -16,7 +24,7 @@
       <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm mb-1.5" id="enc-key-random">New random key</button>
     </div>
     <input id="enc-key" class="tb-input tb-mono" autocomplete="off" spellcheck="false" />
-    <p class="tb-hint" id="enc-key-hint">32 bytes. AES-GCM also takes 16 or 24.</p>
+    <p class="tb-hint" id="enc-key-hint">32 bytes.</p>
   </div>
   <div class="grid gap-4 sm:grid-cols-2">
     <div>
@@ -25,12 +33,12 @@
         <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm mb-1.5" id="enc-nonce-random">New nonce</button>
       </div>
       <input id="enc-nonce" class="tb-input tb-mono" placeholder="Empty: a random nonce each time" autocomplete="off" spellcheck="false" />
-      <p class="tb-hint" id="enc-nonce-hint">12 bytes. Never reuse a nonce with the same key.</p>
+      <p class="tb-hint" id="enc-nonce-hint">24 bytes. Long enough to pick at random safely.</p>
     </div>
     <div>
       <label for="enc-aad" class="tb-label mt-[0.4rem]">Associated data (optional)</label>
       <input id="enc-aad" class="tb-input" placeholder="Authenticated, not encrypted" autocomplete="off" spellcheck="false" />
-      <p class="tb-hint">Text that must match on decrypt, such as a header.</p>
+      <p class="tb-hint" id="enc-aad-hint">Text that must match on decrypt, such as a header.</p>
     </div>
   </div>
 
@@ -54,13 +62,17 @@
 
   <form class="grid gap-4" data-dir="decrypt" id="dec-form" hidden>
     <div>
+      <label for="dec-sealed" class="tb-label">Sealed box (Base64)</label>
+      <textarea id="dec-sealed" class="tb-textarea" rows="2" spellcheck="false" placeholder="Nonce, ciphertext and tag in one string. Or leave empty and fill in the parts below."></textarea>
+    </div>
+    <div>
       <label for="dec-cipher" class="tb-label">Ciphertext (hex)</label>
       <textarea id="dec-cipher" class="tb-textarea" rows="3" spellcheck="false"></textarea>
     </div>
     <div>
       <label for="dec-tag" class="tb-label">Tag (hex)</label>
       <input id="dec-tag" class="tb-input tb-mono" autocomplete="off" spellcheck="false" />
-      <p class="tb-hint">Change any character of the ciphertext or tag to see tampering caught.</p>
+      <p class="tb-hint">Change any character of the box, ciphertext or tag to see tampering caught.</p>
     </div>
     <div><button type="submit" class="tb-btn">Decrypt</button></div>
     <p class="tb-error" id="dec-error" hidden></p>
@@ -69,15 +81,29 @@
 </div>
 
 <script>
-  import { $, $$, call, radio, renderRows, showError } from '../../lib/toolbox-client';
+  import { $, $$, call, renderRows, showError } from '../../lib/toolbox-client';
 
   const root = document.getElementById('tb-encrypt')!;
   const input = (id: string) => $<HTMLInputElement>(root, `#${id}`);
-  const algo = () => radio(root, 'enc-algo');
-  const nonceSize = () => (algo() === 'xchacha20-poly1305' ? 24 : 12);
+  const algo = () => $<HTMLSelectElement>(root, '#enc-algo').value;
+  const NONCE: Record<string, number> = { 'xchacha20-poly1305': 24, 'xsalsa20-poly1305': 24 };
+  const nonceSize = () => NONCE[algo()] ?? 12;
+  const ABOUT: Record<string, string> = {
+    'xchacha20-poly1305': 'The safe default: a 24-byte nonce can be random, and it is fast without AES hardware.',
+    'chacha20-poly1305': 'RFC 8439, as in TLS 1.3 and WireGuard. Its 12-byte nonce must never repeat for a key.',
+    'aes-gcm': 'The most widely used AEAD (TLS, SSH, IPsec). Its 12-byte nonce must never repeat for a key.',
+    'aes-gcm-siv': 'RFC 8452: a repeated nonce reveals only that two messages are equal, not the key stream.',
+    'aes-ccm': 'Counter mode with a CBC-MAC, as in Wi-Fi (WPA2), Bluetooth and Zigbee.',
+    'xsalsa20-poly1305': 'NaCl and libsodium’s secretbox: the tag comes first, and there is no associated data.',
+  };
+  const KEY: Record<string, string> = {
+    'aes-gcm': '16, 24 or 32 bytes.',
+    'aes-ccm': '16, 24 or 32 bytes.',
+    'aes-gcm-siv': '16 or 32 bytes.',
+  };
 
   const random = async (n: number) => {
-    const r = await call('random', { length: n, format: 'hex' });
+    const r = await call('random', { length: n, format: 'hex' }, { quiet: true });
     return r.ok ? (r.value as string) : '';
   };
   const newKey = async () => (input('enc-key').value = await random(32));
@@ -85,14 +111,19 @@
   $(root, '#enc-key-random').addEventListener('click', newKey);
   $(root, '#enc-nonce-random').addEventListener('click', newNonce);
 
-  for (const el of $$<HTMLInputElement>(root, 'input[name="enc-algo"]')) {
-    el.addEventListener('change', () => {
-      $(root, '#enc-key-hint').textContent = algo() === 'aes-gcm' ? '32 bytes. AES-GCM also takes 16 or 24.' : '32 bytes.';
-      $(root, '#enc-nonce-hint').textContent = `${nonceSize()} bytes.${nonceSize() === 24 ? ' Long enough to pick at random safely.' : ' Never reuse a nonce with the same key.'}`;
-      const nonce = input('enc-nonce').value.replace(/\s/g, '');
-      if (nonce && nonce.length !== nonceSize() * 2) input('enc-nonce').value = '';
-    });
-  }
+  const refresh = () => {
+    $(root, '#enc-about').textContent = ABOUT[algo()];
+    $(root, '#enc-key-hint').textContent = KEY[algo()] ? `${KEY[algo()]} 32 is AES-256.` : '32 bytes.';
+    $(root, '#enc-nonce-hint').textContent = `${nonceSize()} bytes${algo() === 'aes-ccm' ? ' (7 to 13 work too)' : ''}.${nonceSize() === 24 ? ' Long enough to pick at random safely.' : ' Never reuse a nonce with the same key.'}`;
+    const nonce = input('enc-nonce').value.replace(/\s/g, '');
+    if (nonce && nonce.length !== nonceSize() * 2) input('enc-nonce').value = '';
+    const noAad = algo() === 'xsalsa20-poly1305';
+    input('enc-aad').disabled = noAad;
+    if (noAad) input('enc-aad').value = '';
+    $(root, '#enc-aad-hint').textContent = noAad ? 'secretbox takes no associated data.' : 'Text that must match on decrypt, such as a header.';
+    $(root, '#enc-result').hidden = true;
+  };
+  $(root, '#enc-algo').addEventListener('change', refresh);
   const direction = (d: string) => {
     for (const f of $$(root, '[data-dir]')) f.hidden = f.dataset.dir !== d;
     for (const r of $$<HTMLInputElement>(root, 'input[name="enc-dir"]')) r.checked = r.value === d;
@@ -117,26 +148,27 @@
       { name: 'Ciphertext', value: r.ciphertext },
       { name: 'Tag', value: r.tag },
       { name: 'Nonce', value: r.nonce },
-      { name: 'Nonce ‖ ct ‖ tag', value: r.combined },
+      { name: `Sealed box: ${(r.layout as { part: string }[]).map((p) => p.part).join(' ‖ ')}`, value: r.sealed },
     ]);
   });
   $(root, '#enc-to-decrypt').addEventListener('click', () => {
     if (!last) return;
     input('enc-nonce').value = last.nonce;
-    input('dec-cipher').value = last.ciphertext;
-    input('dec-tag').value = last.tag;
+    // The sealed box carries everything; the parts stay empty, for pasting.
+    input('dec-cipher').value = '';
+    input('dec-tag').value = '';
+    input('dec-sealed').value = last.sealed;
     direction('decrypt');
   });
 
   $(root, '#dec-form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const sealed = input('dec-sealed').value.trim();
     const r = await call('aeadDecrypt', {
       algorithm: algo(),
       key: input('enc-key').value,
-      nonce: input('enc-nonce').value,
       aad: input('enc-aad').value,
-      ciphertext: input('dec-cipher').value,
-      tag: input('dec-tag').value,
+      ...(sealed ? { sealed } : { nonce: input('enc-nonce').value, ciphertext: input('dec-cipher').value, tag: input('dec-tag').value }),
     });
     showError($(root, '#dec-error'), r.ok ? null : r.error);
     const rows = $(root, '#dec-rows');
@@ -148,5 +180,6 @@
     ]);
   });
 
+  refresh();
   void newKey();
 </script>
