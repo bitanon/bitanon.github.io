@@ -310,7 +310,8 @@ export const toolCopy: Record<string, ToolCopy> = {
     title: 'ML-KEM (Kyber) post-quantum key exchange demo',
     about: [
       'ML-KEM is the post-quantum key encapsulation mechanism standardized by NIST in FIPS 203, based on CRYSTALS-Kyber. It lets two parties agree on a shared secret in a way that is believed to resist attacks by quantum computers.',
-      'Pick ML-KEM-512, 768 or 1024 and run one exchange: Alice makes a key pair, Bob encapsulates a 32-byte secret to her public key, and Alice decapsulates it. The page shows every key and ciphertext, so you can see their sizes and check that both secrets match.',
+      'Pick ML-KEM-512, 768 or 1024 and run one exchange: Alice makes a key pair from a 64-byte seed, Bob encapsulates a 32-byte secret to her encapsulation key, and Alice decapsulates it. Bob then seals a message with XChaCha20-Poly1305 under the secret, and Alice opens it with hers. The page shows every seed, key and ciphertext, so you can see their sizes and check that both secrets match.',
+      'Flip one bit of the ciphertext to see implicit rejection: decapsulation does not fail with an error, it returns an unrelated secret, so the message no longer opens. The other tabs run one step at a time on keys you paste, and the size of a key or ciphertext tells the page which parameter set it is.',
     ],
     faq: [
       {
@@ -319,7 +320,15 @@ export const toolCopy: Record<string, ToolCopy> = {
       },
       {
         q: 'Does ML-KEM encrypt my data?',
-        a: 'No. It only agrees on a 32-byte shared secret. That secret is then used as the key for a symmetric cipher such as AES-GCM.',
+        a: 'No. It only agrees on a 32-byte shared secret. That secret is then used as the key for a symmetric cipher such as XChaCha20-Poly1305 or AES-GCM, as step 4 shows.',
+      },
+      {
+        q: 'Why store the seed instead of the decapsulation key?',
+        a: 'The 64-byte seed (d and z in FIPS 203) gives the whole key pair back, while the decapsulation key is 1,632 to 3,168 bytes. Keep the seed as secret as the key itself.',
+      },
+      {
+        q: 'What happens with a wrong or changed ciphertext?',
+        a: 'Decapsulation still returns 32 bytes, but they are unrelated to the sender’s secret. This is implicit rejection: an attacker who sends changed ciphertexts learns nothing from error messages, and the AEAD keyed with the secret refuses the message.',
       },
       LOCAL,
     ],
