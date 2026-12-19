@@ -151,9 +151,6 @@ if (targets.length && !dart) {
         if (p.demo?.program && fs.existsSync(demo)) {
           p.demo.output = fs.readFileSync(demo, 'utf8').replace(/\s+$/, '');
           p.demo.command = `dart run ${p.demo.program}`;
-          // The demo is also the first of the overview's pictures.
-          const shot = p.screenshots?.find((s) => s.src === p.demo.src);
-          if (shot) Object.assign(shot, { output: p.demo.output, command: p.demo.command, program: p.demo.program });
         }
       }
     } catch (e) {
