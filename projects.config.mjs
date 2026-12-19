@@ -116,7 +116,7 @@ export const projects = [
     category: 'Encryption & PQC',
     seoTitle: 'AES, ChaCha20 and ML-KEM for Dart',
     tagline:
-      'Symmetric ciphers, AEAD and post-quantum ML-KEM, implemented in pure Dart.',
+      'Fast, pure-Dart ciphers, authenticated encryption, key exchange and signatures, post-quantum included.',
     accent: '#7c6cff',
     glyph: '◈',
     featuredBenchmarks: [
