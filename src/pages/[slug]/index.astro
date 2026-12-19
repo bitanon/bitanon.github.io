@@ -59,8 +59,10 @@ const docs = [
   ...(api ? [{ title: 'API reference', body: 'Generated reference for every public symbol.', href: api.href, external: api.external }] : []),
 ];
 // Toolbox tools built on this project, so readers can try it before installing.
-// A long feature list (a README header's "A · B · C" line) packs into more columns.
+// A long feature list (a README header's "A · B · C" line) packs into more
+// columns, and a very long one (cipherlib names 27 algorithms) into chips.
 const compactFeatures = p.features.length > 8;
+const chipFeatures = p.features.length > 12;
 const TOOLS_SHOWN = 6;
 const projectTools = tools.filter((t) => t.library === p.slug);
 const winRate = p.benchmarks && p.benchmarks.headToHead ? Math.round((p.benchmarks.wins / p.benchmarks.headToHead) * 100) : null;
@@ -109,7 +111,16 @@ const showGuides = guideGroups.length > 1 && p.guides.length >= 4;
           </div>
           <p class="mt-7 max-w-2xl text-xl leading-relaxed text-pretty text-fg-soft">{p.tagline || p.description}</p>
           <div class="prose-site mt-4 max-w-2xl text-muted" set:html={p.introHtml} />
-          {p.features.length > 0 && (
+          {chipFeatures ? (
+            <ul class="mt-6 flex max-w-2xl flex-wrap gap-1.5" style={`--accent:${p.accent}`}>
+              {p.features.map((f) => (
+                <li class="inline-flex items-center gap-1.5 rounded-md border border-line-8 bg-fg/[0.02] px-2 py-0.5 text-xs leading-5 text-body">
+                  <span class="size-1.5 shrink-0 rounded-full bg-(--accent)" aria-hidden="true" />
+                  <span set:html={f} />
+                </li>
+              ))}
+            </ul>
+          ) : p.features.length > 0 && (
             <ul class:list={['mt-6 grid max-w-2xl', compactFeatures ? 'grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3' : 'gap-x-6 gap-y-2.5 sm:grid-cols-2']} style={`--accent:${p.accent}`}>
               {p.features.map((f) => (
                 <li class="flex gap-2.5 text-sm leading-snug text-body">
