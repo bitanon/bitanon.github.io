@@ -637,6 +637,16 @@
         "url": "https://mastodon.social/@bitan0n/117810693543070985",
         "at": "2026-12-19T02:48:42.243Z"
       }
+    },
+    "https://bitanon.dev/blog/cipherlib-0-11-0/": {
+      "bluesky": {
+        "url": "https://bsky.app/profile/bitan0n.bsky.social/post/3n4yjif7s6r2f",
+        "at": "2026-12-19T03:02:59.930Z"
+      },
+      "mastodon": {
+        "url": "https://mastodon.social/@bitan0n/117810749812157765",
+        "at": "2026-12-19T03:03:00.922Z"
+      }
     }
   }
 }
