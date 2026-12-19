@@ -24,9 +24,12 @@ and pulls live stats from pub.dev, then generates:
 
 - `/` — the brand homepage with a filterable project showcase (`src/pages/index.astro`)
 - `/<project>/` — an overview with screenshots (the README's demo picture and
-  the `screenshots` of its `pubspec.yaml`), highlights, quickstart, benchmark
-  charts, guides, capabilities and the latest release
-  (`src/pages/[slug]/index.astro`)
+  the `screenshots` of its `pubspec.yaml`, less a picture of BENCHMARK.md),
+  highlights, quickstart, benchmark charts, guides, capabilities and the
+  latest release (`src/pages/[slug]/index.astro`). When the demo picture's
+  caption links an `example/*.dart` program, `scripts/apidocs.mjs` runs it
+  from the published package and the page shows its output as text in a
+  terminal instead of the picture
 - `/<project>/guide/`, `/benchmarks/`, `/changelog/` and one page per file in
   the library's guides folder, `docs/` unless the project sets `docsDir`
   (Starlight, generated into `src/content/docs/`)

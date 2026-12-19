@@ -42,6 +42,12 @@ export interface Screenshot {
   label?: string;
   width: number | null;
   height: number | null;
+  /** The example program the picture shows the output of (example/x.dart). */
+  program?: string | null;
+  /** What that program printed, when the build ran it; shown as text. */
+  output?: string;
+  /** The command that runs it, shown at the prompt. */
+  command?: string;
 }
 type RawBenchmarks = NonNullable<RawProject['benchmarks']>;
 /** A synced project. `pub` is null for projects that are not on pub.dev. */

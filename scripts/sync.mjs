@@ -449,9 +449,27 @@ function preambleMedia(intro, dir) {
     src,
     alt: strip(alt),
     caption: caption || null,
+    program: demoProgram(block),
     width: local?.width ?? null,
     height: local?.height ?? null,
   };
+}
+
+/**
+ * The Dart program a demo picture shows the output of, when its caption links
+ * one ("The output of example/showcase_example.dart, as printed."), as a path
+ * in the repository. scripts/apidocs.mjs runs it, so the overview page can
+ * show the output as text instead of a picture of it.
+ */
+function demoProgram(block) {
+  for (const m of block.matchAll(/\bhref=(["'])([^"']+)\1|\]\(\s*<?([^)\s>]+)/g)) {
+    const href = m[2] ?? m[3];
+    const file = /^https:\/\/github\.com\/[^/]+\/[^/]+\/blob\/[^/]+\/(.+)$/.exec(href)?.[1] ??
+      (/^(https?:|mailto:|data:|\/\/|#)/i.test(href) ? null : href);
+    const rel = file && path.posix.normalize(file.split('#')[0]).replace(/^\.\//, '');
+    if (rel && /^example\/[\w./-]+\.dart$/.test(rel) && !rel.includes('..')) return rel;
+  }
+  return null;
 }
 
 /**
