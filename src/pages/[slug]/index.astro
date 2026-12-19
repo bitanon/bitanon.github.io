@@ -8,6 +8,7 @@ import PlatformIcon from '../../components/PlatformIcon.astro';
 import StatIcon from '../../components/StatIcon.astro';
 import AppDownloads from '../../components/AppDownloads.astro';
 import MemoryFootprint from '../../components/MemoryFootprint.astro';
+import DemoTerminal from '../../components/DemoTerminal.astro';
 import {
   PLATFORM_LABELS,
   apiReference,
@@ -75,6 +76,8 @@ const measures = listFmt(
 const betterNote = featuredUnits.has('time') && featuredUnits.size === 1 ? 'Lower is better.' : featuredUnits.has('time') ? 'Shorter times and higher rates are better.' : 'Higher is better.';
 // Screenshots: the README's demo first, then the pubspec's other pictures.
 const shots = p.screenshots ?? [];
+// The source of the example program a demo shows the output of.
+const demoSource = (s: { program?: string | null }) => (s.program ? `${p.github.url}/blob/HEAD/${s.program}` : null);
 // Guides by the groups of the guide index ("Get started", "How-to"...).
 const guideGroups = p.guidesIndex
   ? [...new Set(p.guides.map((g) => g.group ?? 'Guides'))].map((name) => ({ name, guides: p.guides.filter((g) => (g.group ?? 'Guides') === name) }))
@@ -182,15 +185,24 @@ const showGuides = guideGroups.length > 1 && p.guides.length >= 4;
           </div>
           {shots.map((s, i) => (
             <figure id={`shot-${i}`} role="tabpanel" aria-labelledby={`shot-tab-${i}`} hidden={i !== 0} class="mt-5">
-              <div class="mx-auto w-fit max-w-full overflow-hidden rounded-2xl border border-line-10 bg-surface shadow-xl shadow-shade/40">
-                <img src={s.src} alt={s.alt} width={s.width ?? undefined} height={s.height ?? undefined} loading={i === 0 ? undefined : 'lazy'} decoding="async" class="block h-auto max-h-[52rem] w-auto max-w-full" />
-              </div>
+              {s.output && s.command ? (
+                <DemoTerminal output={s.output} command={s.command} source={demoSource(s)} accent={p.accent} />
+              ) : (
+                <div class="mx-auto w-fit max-w-full overflow-hidden rounded-2xl border border-line-10 bg-surface shadow-xl shadow-shade/40">
+                  <img src={s.src} alt={s.alt} width={s.width ?? undefined} height={s.height ?? undefined} loading={i === 0 ? undefined : 'lazy'} decoding="async" class="block h-auto max-h-[52rem] w-auto max-w-full" />
+                </div>
+              )}
               {s.caption && <figcaption class="mt-3 text-center text-sm text-subtle">{s.caption}</figcaption>}
             </figure>
           ))}
         </section>
       ) : (
-        p.demo && (
+        p.demo?.output && p.demo.command ? (
+          <figure class="pt-16">
+            <DemoTerminal output={p.demo.output} command={p.demo.command} source={demoSource(p.demo)} accent={p.accent} />
+            {p.demo.caption && <figcaption class="mt-3 text-center text-sm text-pretty text-subtle">{p.demo.caption}</figcaption>}
+          </figure>
+        ) : p.demo && (
           <figure class="pt-16">
             <div class="overflow-hidden rounded-2xl border border-line-10 bg-surface shadow-xl shadow-shade/40">
               <img src={p.demo.src} alt={p.demo.alt} width={p.demo.width ?? undefined} height={p.demo.height ?? undefined} decoding="async" class="block h-auto w-full" />

@@ -1,0 +1,87 @@
+---
+/**
+ * What a project's demo program printed (scripts/apidocs.mjs runs it), shown
+ * as a terminal in the site's theme instead of the README's picture of it, so
+ * it reads at any width and in either theme.
+ *
+ * A line that starts at the margin is a heading. Indented lines under it are
+ * rows: a label, then a value at the column the labels are padded to, and a
+ * trailing "(note)" after two spaces is muted.
+ */
+interface Props {
+  output: string;
+  command: string;
+  /** Link to the program's source, shown in the title bar. */
+  source?: string | null;
+  accent: string;
+  label?: string;
+}
+const { output, command, source, accent, label } = Astro.props;
+
+type Line =
+  | { kind: 'blank' }
+  | { kind: 'heading'; text: string }
+  | { kind: 'row'; indent: string; label: string; gap: string; value: string; note: string };
+
+const raw = output.replace(/\t/g, '    ').split('\n');
+const isRow = (l: string) => /^\s+\S/.test(l);
+
+/**
+ * The column where values start in a run of rows: the first column after the
+ * indent that no row has a word across (so each label ends before it), that
+ * some row reaches after a gap of two spaces, and where most rows have text.
+ * A value may start with spaces (a right-aligned number).
+ */
+function valueColumn(rows: string[]): number | null {
+  const indent = Math.min(...rows.map((r) => r.length - r.trimStart().length));
+  const longest = Math.max(...rows.map((r) => r.length));
+  for (let c = indent + 2; c < longest; c++) {
+    if (!rows.every((r) => r.length < c || r[c - 1] === ' ')) continue;
+    if (!rows.some((r) => r.length > c && r[c - 2] === ' ')) continue;
+    const reach = rows.filter((r) => r.length > c);
+    if (reach.filter((r) => r[c] !== ' ').length * 2 > reach.length) return c;
+  }
+  return null;
+}
+
+const lines: Line[] = [];
+for (let i = 0; i < raw.length; ) {
+  const l = raw[i];
+  if (!l.trim()) {
+    lines.push({ kind: 'blank' });
+    i++;
+  } else if (!isRow(l)) {
+    lines.push({ kind: 'heading', text: l });
+    i++;
+  } else {
+    let j = i;
+    while (j < raw.length && isRow(raw[j])) j++;
+    const rows = raw.slice(i, j);
+    const col = valueColumn(rows);
+    for (const r of rows) {
+      const indent = r.slice(0, r.length - r.trimStart().length);
+      const head = col === null ? '' : r.slice(indent.length, col).trimEnd();
+      const rest = col === null ? r.trimStart() : r.slice(col);
+      const gap = col === null ? '' : ' '.repeat(Math.max(0, col - indent.length - head.length));
+      const note = /\s{2,}\([^()]*\)$/.exec(rest)?.[0] ?? '';
+      lines.push({ kind: 'row', indent, label: head, gap, value: rest.slice(0, rest.length - note.length), note });
+    }
+    i = j;
+  }
+}
+const file = command.split(' ').pop()?.split('/').pop();
+---
+
+<div class="demo-term mx-auto w-fit max-w-full min-w-0 overflow-hidden rounded-2xl border border-line-10 bg-surface text-left shadow-xl shadow-shade/40" style={`--accent:${accent}`}>
+  <div class="flex items-center gap-3 border-b border-line-6 px-4 py-2.5">
+    <span class="flex gap-1.5" aria-hidden="true"><span class="size-2.5 rounded-full bg-fg/15"></span><span class="size-2.5 rounded-full bg-fg/15"></span><span class="size-2.5 rounded-full bg-fg/15"></span></span>
+    <span class="font-mono text-xs text-subtle">{label ?? 'Terminal'}</span>
+    {source && (
+      <a href={source} target="_blank" rel="noopener" class="ml-auto inline-flex items-center gap-1 font-mono text-xs text-subtle transition hover:text-fg">
+        {file}
+        <span aria-hidden="true">↗</span>
+      </a>
+    )}
+  </div>
+  <pre tabindex="0" class="overflow-x-auto px-5 py-4 [font-variant-ligatures:none] font-mono text-[0.8rem] leading-[1.7] text-fg-soft sm:text-[0.82rem]"><code><span class="select-none text-accent">$ </span><span class="text-fg">{command}</span>{'\n'}{lines.map((l) => l.kind === 'blank' ? '\n' : l.kind === 'heading' ? <><span class="font-semibold text-accent">{l.text}</span>{'\n'}</> : <>{l.indent}{l.label && <span class="text-subtle">{l.label}</span>}{l.gap}<span class="text-fg">{l.value}</span>{l.note && <span class="text-subtle">{l.note}</span>}{'\n'}</>)}</code></pre>
+</div>
