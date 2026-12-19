@@ -504,11 +504,50 @@ function cleanPreamble(md) {
     .join('\n\n');
 }
 
+/** Normalizes a reference-link label as CommonMark does. */
+const refLabel = (label) => label.trim().replace(/\s+/g, ' ').toLowerCase();
+
+/**
+ * The link reference definitions of a Markdown file ("[rfc8439]: https://..."),
+ * as a Map from label to URL. A README keeps them at its end, which the guide
+ * and the overview page leave out with the License section.
+ */
+function linkRefs(md) {
+  const refs = new Map();
+  for (const m of md.matchAll(/^ {0,3}\[([^\]\n]+)\]:[ \t]*<?([^\s>]+)>?/gm))
+    if (!refs.has(refLabel(m[1]))) refs.set(refLabel(m[1]), m[2]);
+  return refs;
+}
+
+/**
+ * Turns "[text][label]" and "[label][]" into inline links with the URLs of
+ * `refs`, so a part of a README renders its links without the definitions at
+ * the end. Fenced code and code spans are left alone.
+ */
+function inlineRefs(md, refs) {
+  if (!refs?.size) return md;
+  return md
+    .split(/(^(?:```|~~~)[^\n]*\n[\s\S]*?^(?:```|~~~)[ \t]*$|`[^`\n]*`)/m)
+    .map((part, i) =>
+      i % 2
+        ? part
+        : part.replace(
+            /(!?)\[((?:[^\[\]\n]|\[[^\]\n]*\])+)\]\[([^\]\n]*)\]/g,
+            (m, bang, text, label) => {
+              const url = refs.get(refLabel(label || text));
+              return url ? `${bang}[${text}](${url})` : m;
+            },
+          ),
+    )
+    .join('');
+}
+
 /**
  * Rewrites links so content written for GitHub works on the site:
  * - relative files -> GitHub blob/raw URLs
  * - docs/*.md      -> sibling pages on the site (or the project's `docsDir`)
  * - #anchors that moved to another page (e.g. #benchmarks) -> that page
+ * - "[text][label]" -> an inline link, when `ctx.refs` defines the label
  */
 function rewriteLinks(md, ctx) {
   const {
@@ -518,8 +557,30 @@ function rewriteLinks(md, ctx) {
     fromDir = '',
     docsDir = 'docs',
     base = '../',
+    refs,
   } = ctx;
+  md = inlineRefs(md, refs);
+  // A guide in the docs folder -> its page on the site, else null.
+  const guidePage = (file, hash) => {
+    if (!file.startsWith(`${docsDir}/`) || !/\.mdx?$/i.test(file)) return null;
+    const rel = file.slice(docsDir.length + 1);
+    // Starlight slugs each folder and file name: migrating-to-0.10.md is at
+    // migrating-to-010/.
+    const slug = isGuideIndex(rel)
+      ? 'guides'
+      : rel.replace(/\.mdx?$/i, '').split('/').map(slugify).join('/');
+    return `${base}${slug}/${hash ? `#${hash}` : ''}`;
+  };
+  // A README links its guides on GitHub, so the links work on pub.dev too.
+  const ownBlob = `https://github.com/${repo}/blob/`.toLowerCase();
   const fix = (url, isImage) => {
+    if (url && !isImage && url.toLowerCase().startsWith(ownBlob)) {
+      const [file, hash = ''] = url
+        .slice(ownBlob.length)
+        .replace(/^[^/]+\//, '')
+        .split('#');
+      return guidePage(file, hash) ?? url;
+    }
     if (!url || /^(https?:|mailto:|data:|\/\/)/i.test(url)) return url;
     if (url.startsWith('#')) {
       const target = movedAnchors[url.slice(1)];
@@ -529,13 +590,8 @@ function rewriteLinks(md, ctx) {
     const resolved = path.posix
       .normalize(path.posix.join(fromDir, p))
       .replace(/^\.\//, '');
-    if (resolved.startsWith(`${docsDir}/`) && /\.mdx?$/i.test(resolved)) {
-      const rel = resolved.slice(docsDir.length + 1);
-      const slug = isGuideIndex(rel)
-        ? 'guides'
-        : rel.replace(/\.mdx?$/i, '').toLowerCase();
-      return `${base}${slug}/${hash ? `#${hash}` : ''}`;
-    }
+    const page = guidePage(resolved, hash);
+    if (page) return page;
     if (isImage)
       return `https://raw.githubusercontent.com/${repo}/${branch}/${resolved}`;
     return `https://github.com/${repo}/blob/${branch}/${resolved}${hash ? `#${hash}` : ''}`;
@@ -1467,6 +1523,8 @@ async function syncProject(project) {
     movedAnchors: benchAnchors,
     docsDir: docsRel,
   };
+  // README parts, rendered on their own, with the README's link definitions.
+  const readmeCtx = { ...ctx, refs: linkRefs(readme) };
   const editBase = `https://github.com/${project.repo}/edit/${branch}`;
 
   // Guide = README without the header, benchmarks and license.
@@ -1490,7 +1548,7 @@ async function syncProject(project) {
       description: `Install, use and understand ${project.name}: ${latest.pubspec.description}`,
       editUrl: `${editBase}/README.md`,
       sidebar: { label: 'Guide', order: 1 },
-    }) + rewriteLinks(mermaidToHtml(guideMd), ctx),
+    }) + rewriteLinks(mermaidToHtml(guideMd), readmeCtx),
   );
 
   if (changelog) {
@@ -1587,7 +1645,12 @@ async function syncProject(project) {
             fromDir: path.posix.dirname(`${docsRel}/${rel}`),
           }),
       );
-      const href = outRel.replace(/\.md$/, '/');
+      // As Starlight slugs it: migrating-to-0.10.md is at migrating-to-010/.
+      const href = `${outRel
+        .replace(/\.md$/, '')
+        .split('/')
+        .map(slugify)
+        .join('/')}/`;
       // A blurb that only restates the title ("the privacy policy") gives way
       // to the first sentence of the page's own description.
       const blurb =
@@ -1615,7 +1678,11 @@ async function syncProject(project) {
   // The overview shows this section itself, so links to it stay on the page.
   const memory = findSection(sections, 'memory footprint');
   if (memory) delete overviewAnchors[slugify(memory.title)];
-  const overviewCtx = { ...ctx, movedAnchors: overviewAnchors, base: './' };
+  const overviewCtx = {
+    ...readmeCtx,
+    movedAnchors: overviewAnchors,
+    base: './',
+  };
 
   const changes = parseChangelog(changelog);
 
