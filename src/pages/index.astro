@@ -11,7 +11,7 @@ import logo from '../assets/logo.png';
 import toolboxMark from '../assets/brand/toolbox.svg?url';
 import { KIND_LABEL, getPosts } from '../lib/blog';
 import { homeGraph } from '../lib/schema';
-import { CATEGORIES, libraryProject, toolUrl, tools } from '../lib/toolbox';
+import { toolUrl, tools } from '../lib/toolbox';
 import {
   collections,
   compact,
@@ -75,11 +75,10 @@ const channels = [
   { id: 'rss', label: 'RSS feed', href: url('blog/rss.xml') },
 ].filter((c) => c.href) as { id: keyof typeof ICONS; label: string; href: string; rel?: string }[];
 
-// Toolbox band: a few tools to start from, and how many each category holds.
+// Toolbox strip: a few tools to start from.
 const toolPicks = ['hash', 'base64', 'argon2', 'encrypt', 'uuid', 'totp']
   .map((id) => tools.find((t) => t.id === id))
   .filter((t) => t !== undefined);
-const toolCounts = CATEGORIES.map((c) => ({ category: c, count: tools.filter((t) => t.category === c).length })).filter((c) => c.count > 0);
 
 // Who builds on our packages: the most downloaded, and a count per package.
 const DEPENDENTS_SHOWN = 8;
@@ -195,53 +194,30 @@ const principles = [
       </div>
     </dl>
   </section>
-  <!-- Toolbox -->
-  <section id="toolbox" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-24 sm:px-6">
-    <div class="on-ground relative overflow-hidden rounded-3xl border border-line-12 p-6 sm:p-10 lg:p-12">
-      <div class="pointer-events-none absolute -top-40 -right-40 size-[36rem] rounded-full" style="background: radial-gradient(closest-side, rgba(245,158,11,.16), transparent)"></div>
-      <div class="relative grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div>
-          <img src={toolboxMark} alt="" width="64" height="64" class="size-16 rounded-2xl ring-1 ring-line-12" />
-          <p class="mt-6 text-sm font-medium text-brand-amber">Bitanon Toolbox</p>
-          <h2 class="mt-3 text-3xl font-semibold tracking-tight text-balance text-fg sm:text-4xl">Hash, encode, encrypt and generate in your browser.</h2>
-          <p class="mt-4 leading-relaxed text-muted">
-            {tools.length} tools built on convertlib, hashlib and cipherlib. They run in your browser with no sign-up, so nothing you type is uploaded, and each one shows the Dart code that does the same. Also available as the <code class="font-mono text-fg">bitanon</code> command and an MCP server.
-          </p>
-          <ul class="mt-6 flex flex-wrap gap-2 text-xs text-muted">
-            {toolCounts.map((c) => (
-              <li class="rounded-full border border-line-10 bg-fg/[0.03] px-3 py-1">
-                {c.category} <span class="ml-0.5 text-subtle tabular-nums">{c.count}</span>
-              </li>
-            ))}
-          </ul>
-          <div class="mt-8 flex flex-wrap items-center gap-3">
-            <a href={url('toolbox/')} class="rounded-xl bg-fg px-5 py-2.5 text-sm font-semibold text-canvas shadow-lg shadow-fg/10 transition hover:bg-fg/85">Open the Toolbox</a>
-            <a href={url('toolbox/cli/')} class="inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-medium text-fg hover:underline">
-              Command line and MCP <span aria-hidden="true">→</span>
-            </a>
+
+  <!-- Toolbox: one quiet strip, since the hero already has a button for it -->
+  <section id="toolbox" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-12 sm:px-6 sm:pt-16">
+    <div class="card px-5 py-5 sm:px-6">
+      <div class="flex flex-wrap items-center gap-x-6 gap-y-4">
+        <div class="flex min-w-0 flex-1 items-start gap-4 sm:items-center">
+          <img src={toolboxMark} alt="" width="44" height="44" class="size-11 shrink-0 rounded-xl ring-1 ring-line-12" />
+          <div class="min-w-0">
+            <h2 class="font-semibold text-fg">Bitanon Toolbox</h2>
+            <p class="mt-0.5 text-sm leading-relaxed text-muted">
+              {tools.length} tools to hash, encode, encrypt and generate in your browser. Nothing you type is uploaded.
+            </p>
           </div>
         </div>
-        <ul class="grid gap-3 sm:grid-cols-2">
-          {toolPicks.map((t, i) => {
-            const lib = libraryProject(t.library);
-            return (
-              <li class={i >= 3 ? 'max-sm:hidden' : undefined}>
-                <a href={toolUrl(t)} class="group flex h-full flex-col gap-1.5 rounded-xl border border-line-8 bg-surface/90 p-4 transition hover:-translate-y-0.5 hover:border-fg/20">
-                  <span class="flex items-center justify-between gap-3">
-                    <span class="font-medium text-fg">{t.name}</span>
-                    <span class="text-xs text-subtle">{t.category}</span>
-                  </span>
-                  <span class="line-clamp-2 text-sm leading-relaxed text-muted">{t.summary}</span>
-                  <span class="mt-auto flex items-center justify-between pt-1 font-mono text-xs">
-                    <span class="text-accent" style={`--accent:${lib?.accent ?? '#8a8a94'}`}>{t.library}</span>
-                    <span class="text-faint transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true">→</span>
-                  </span>
-                </a>
-              </li>
-            );
-          })}
-        </ul>
+        <a href={url('toolbox/')} class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line-10 bg-fg/[0.03] px-4 py-2 text-sm font-medium text-fg transition hover:border-fg/25 hover:bg-fg/[0.06] max-sm:w-full max-sm:justify-center">
+          Open the Toolbox <span aria-hidden="true">→</span>
+        </a>
       </div>
+      <ul class="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-line-8 pt-4 text-sm" aria-label="Tools to start from">
+        {toolPicks.map((t, i) => (
+          <li class={i >= 3 ? 'max-sm:hidden' : undefined}><a href={toolUrl(t)} class="text-body underline decoration-fg/20 underline-offset-4 transition hover:text-fg hover:decoration-fg/60">{t.name}</a></li>
+        ))}
+        <li class="lg:ml-auto"><a href={url('toolbox/cli/')} class="text-body underline decoration-fg/20 underline-offset-4 transition hover:text-fg hover:decoration-fg/60">Command line and MCP</a></li>
+      </ul>
     </div>
   </section>
 
