@@ -76,7 +76,7 @@ const C = {
   muted: '#a1a1aa',
   subtle: '#71717a',
   line: 'rgba(255,255,255,0.08)',
-  brand: '#7c6cff',
+  brand: '#f59e0b',
   cyan: '#22d3ee',
 };
 const MONO = 'JetBrains Mono';
@@ -228,15 +228,8 @@ function homeCard(logo: string) {
   );
   const left = h(
     'div',
-    { style: { alignItems: 'center', gap: 26 } },
-    ...projects.map((p) =>
-      h(
-        'div',
-        { style: { alignItems: 'center', gap: 12, fontSize: 26, fontWeight: 500, color: C.body } },
-        h('div', { style: { width: 12, height: 12, borderRadius: 999, background: p.accent, boxShadow: `0 0 14px ${p.accent}` } }),
-        p.name,
-      ),
-    ),
+    { style: { alignItems: 'center', gap: 18 } },
+    ...projects.map((p) => mark(p, 64)),
   );
   return frame(C.brand, body, { left, path: '' }, logo);
 }
