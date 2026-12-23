@@ -2,8 +2,9 @@
 
 Home of [Bitanon](https://github.com/bitanon) open-source projects, with docs
 synced from each project. Today that is five Dart packages (**convertlib**,
-**hashlib**, **cipherlib**, **openzl** and **microbench**) and the
-**Authenticator** app; the registry is built for any kind of project.
+**hashlib**, **cipherlib**, **openzl** and **microbench**), the
+**Cipherglass** command line tool and the **Authenticator** app; the registry
+is built for any kind of project.
 
 - A page for every project, with its screenshots, guides, changelog and
   benchmarks
