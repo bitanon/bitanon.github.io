@@ -1,9 +1,10 @@
 ---
-// Brand visual: the Bitanon mark with every project orbiting it. Empty slots
-// (dashed) fill the ring up to six, so it reads as "more to come" today and
-// simply fills up as projects are added.
+// Brand visual: the Bitanon b with every project orbiting it on an engraved
+// ring from the brand kit. Empty slots (dashed) fill the ring up to six, so a
+// short list still reads as a ring.
 import { Image } from 'astro:assets';
 import logo from '../assets/logo.png';
+import rosette from '../assets/brand/rosette.svg?url';
 import ProjectMark from './ProjectMark.astro';
 import { projects, url } from '../lib/data';
 
@@ -17,15 +18,14 @@ const nodes = Array.from({ length: SLOTS }, (_, i) => {
 });
 ---
 
-<div class="orbit relative mx-auto aspect-square w-full max-w-[19rem] sm:max-w-[26rem] select-none" role="group" aria-label="Bitanon projects">
-  <!-- rings -->
-  <div class="absolute inset-[8%] rounded-full border border-line-7"></div>
-  <div class="absolute inset-[27%] rounded-full border border-dashed border-line-6"></div>
-  <div class="absolute inset-[40%] rounded-full bg-[radial-gradient(closest-side,rgba(124,108,255,.35),rgba(34,211,238,.12)_60%,transparent)] blur-xl"></div>
+<div class="orbit relative mx-auto aspect-square w-full max-w-[19rem] sm:max-w-[28rem] select-none" role="group" aria-label="Bitanon projects">
+  <!-- The engraved rings; the outer one carries the projects. -->
+  <div class="orbit-rosette absolute inset-[4.2%]" style={`--art:url(${rosette})`} aria-hidden="true"></div>
+  <div class="absolute inset-[30%] rounded-full bg-[radial-gradient(closest-side,rgba(245,158,11,.4),rgba(245,158,11,.12)_60%,transparent)] blur-xl"></div>
 
   <!-- center mark -->
   <div class="absolute top-1/2 left-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center">
-    <Image src={logo} alt="Bitanon" width={256} height={256} loading="eager" class="block size-24 rounded-full shadow-[0_10px_60px_-10px_rgba(245,190,90,.55)] ring-1 ring-line-15 sm:size-32" />
+    <Image src={logo} alt="Bitanon" width={256} height={256} loading="eager" class="block size-24 rounded-full shadow-[0_10px_60px_-10px_rgba(245,158,11,.6)] sm:size-32" />
   </div>
 
   <!-- orbiting nodes -->
@@ -37,9 +37,9 @@ const nodes = Array.from({ length: SLOTS }, (_, i) => {
             {n.project ? (
               <a href={url(`${n.project.slug}/`)} class="group flex flex-col items-center gap-1.5" title={n.project.name}>
                 <span class="transition group-hover:scale-110">
-                  <ProjectMark glyph={n.project.glyph} icon={n.project.icon} accent={n.project.accent} />
+                  <ProjectMark glyph={n.project.glyph} icon={n.project.icon} accent={n.project.accent} size="orbit" />
                 </span>
-                <span class="rounded-full bg-canvas/80 px-2 py-0.5 font-mono text-[0.68rem] text-muted transition group-hover:text-fg">{n.project.name}</span>
+                <span class="rounded-full bg-canvas/85 px-2 py-0.5 font-mono text-[0.68rem] text-muted transition group-hover:text-fg">{n.project.name}</span>
               </a>
             ) : (
               <span class="block size-7 rounded-lg border border-dashed border-line-15" aria-hidden="true" />
@@ -57,6 +57,13 @@ const nodes = Array.from({ length: SLOTS }, (_, i) => {
       transform: rotate(360deg);
     }
   }
+  .orbit-rosette {
+    background: var(--color-brand-amber);
+    opacity: 0.5;
+    -webkit-mask: var(--art) center / contain no-repeat;
+    mask: var(--art) center / contain no-repeat;
+    animation: orbit-spin 240s linear infinite reverse;
+  }
   .orbit-spin {
     animation: orbit-spin 120s linear infinite;
   }
@@ -70,6 +77,7 @@ const nodes = Array.from({ length: SLOTS }, (_, i) => {
     animation-play-state: paused;
   }
   @media (prefers-reduced-motion: reduce) {
+    .orbit-rosette,
     .orbit-spin,
     .orbit-counter {
       animation: none;

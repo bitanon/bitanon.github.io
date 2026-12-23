@@ -1,0 +1,70 @@
+---
+// A large card for an app or tool people run, with its logo on the brand kit's
+// engraved ground. Packages get the smaller ProjectCard.
+import Engraving from './Engraving.astro';
+import PlatformIcon from './PlatformIcon.astro';
+import ProjectMark from './ProjectMark.astro';
+import { KIND_LABELS, PLATFORM_LABELS, STATUS_LABELS, url, type Project } from '../lib/data';
+
+interface Props {
+  project: Project;
+}
+const { project: p } = Astro.props;
+const FEATURES_SHOWN = 4;
+---
+
+<article class="card group relative flex flex-col overflow-hidden transition duration-300 hover:-translate-y-0.5 hover:border-line-15" style={`--accent:${p.accent}`}>
+  <div class="on-ground relative grid h-52 place-items-center overflow-hidden sm:h-60">
+    <div class="absolute inset-0" style={`background:radial-gradient(18rem circle at 50% 50%, color-mix(in oklab, ${p.accent} 22%, transparent), transparent)`}></div>
+    <Engraving color={p.accent} opacity={0.32} size="62rem" reach="26rem" />
+    <div class="relative transition duration-300 group-hover:scale-105">
+      <ProjectMark glyph={p.glyph} icon={p.icon} accent={p.accent} size="xl" />
+    </div>
+  </div>
+  <div class="flex flex-1 flex-col p-6 sm:p-8">
+    <p class="flex flex-wrap items-center gap-2 text-xs">
+      <span class="font-medium tracking-wider text-accent uppercase">{p.category ?? KIND_LABELS[p.kind]}</span>
+      {
+        p.status !== 'stable' && (
+          <span class="rounded-full border border-amber-500/30 bg-amber-400/10 px-2.5 py-0.5 text-amber-800 dark:border-amber-300/20 dark:bg-amber-300/[0.06] dark:text-amber-200">{STATUS_LABELS[p.status] ?? p.status}</span>
+        )
+      }
+      {p.version && <span class="rounded-full border border-line-10 px-2.5 py-0.5 font-mono text-body">v{p.version}</span>}
+    </p>
+    <h3 class="mt-2 text-2xl font-semibold tracking-tight text-fg">
+      <a href={url(`${p.slug}/`)} class="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-brand-violet">{p.name}</a>
+    </h3>
+    <p class="mt-3 leading-relaxed text-muted">{p.tagline || p.description}</p>
+    {
+      p.features.length > 0 && (
+        <ul class="mt-5 grid gap-2 text-sm text-body">
+          {p.features.slice(0, FEATURES_SHOWN).map((f) => (
+            <li class="flex gap-2.5">
+              <svg viewBox="0 0 20 20" class="mt-0.5 size-4 shrink-0 text-accent" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8" /></svg>
+              <span set:html={f} />
+            </li>
+          ))}
+        </ul>
+      )
+    }
+    <div class="mt-auto flex items-center justify-between gap-4 pt-7">
+      <ul class="flex flex-wrap items-center gap-3 text-subtle" aria-label="Runs on">
+        {p.platforms.map((id) => (
+          <li title={PLATFORM_LABELS[id] ?? id}>
+            <PlatformIcon platform={id} class="size-4" />
+            <span class="sr-only">{PLATFORM_LABELS[id] ?? id}</span>
+          </li>
+        ))}
+      </ul>
+      {
+        p.downloads.length > 0 ? (
+          <a href={url(`${p.slug}/#download`)} class="relative z-10 inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-fg hover:underline" aria-label={`Download ${p.name}`}>
+            Download <span aria-hidden="true">→</span>
+          </a>
+        ) : (
+          <span class="text-sm font-medium text-fg" aria-hidden="true">Learn more →</span>
+        )
+      }
+    </div>
+  </div>
+</article>

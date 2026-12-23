@@ -1,19 +1,21 @@
 ---
+import { Image } from 'astro:assets';
 import Site from '../layouts/Site.astro';
 import ProjectMark from '../components/ProjectMark.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import HeroOrbit from '../components/HeroOrbit.astro';
 import BenchHighlight from '../components/BenchHighlight.astro';
+import Engraving from '../components/Engraving.astro';
+import ProductCard from '../components/ProductCard.astro';
+import logo from '../assets/logo.png';
+import toolboxMark from '../assets/brand/toolbox.svg?url';
 import { KIND_LABEL, getPosts } from '../lib/blog';
 import { homeGraph } from '../lib/schema';
 import { CATEGORIES, libraryProject, toolUrl, tools } from '../lib/toolbox';
 import {
-  KIND_LABELS,
-  KIND_PLURALS,
   collections,
   compact,
   dependents,
-  dependsOn,
   formatDate,
   inCollection,
   projects,
@@ -41,10 +43,15 @@ const pubPoints =
 // pub.dev publishers are verified domains, so the publisher URL names one.
 const publisherDomain = site.pubPublisher?.match(/publishers\/([^/]+)/)?.[1];
 
-// Filter chips only help once there are enough projects to narrow down.
-const FILTERS_FROM = 8;
-// Two cards a row when three a row would leave one card alone.
-const twoUp = projects.length % 3 === 1 && projects.length % 2 === 0;
+// Things people run come first, then the packages developers build with.
+const isPackage = (p: (typeof projects)[number]) => p.kind === 'library' || p.registry === 'pub';
+const products = projects.filter((p) => !isPackage(p));
+const packages = projects.filter(isPackage);
+// Packages that belong together get a row of their own, above the rest.
+const stacks = collections.map((c) => ({ ...c, members: inCollection(c).filter(isPackage) })).filter((c) => c.members.length > 0);
+const otherPackages = packages.filter((p) => !stacks.some((c) => c.members.includes(p)));
+/** Three cards a row, or two when three would leave one card alone. */
+const columns = (n: number) => (n % 3 === 0 || n % 3 === 2 && n > 2 ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2');
 
 // The newest posts, with at most one release per project, so a burst of
 // patch releases from one project doesn't fill the row.
@@ -52,8 +59,7 @@ const latestPosts = (await getPosts())
   .filter((post, i, all) => post.kind !== 'release' || all.findIndex((o) => o.kind === 'release' && o.project?.slug === post.project?.slug) === i)
   .slice(0, 3);
 
-// Follow along: every channel in site config, hidden when empty. Sponsoring
-// has its own band just above.
+// Follow along: every channel in site config, hidden when empty.
 const ICONS = {
   github: { fill: true, d: 'M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z' },
   // Mastodon and Bluesky marks: Simple Icons (CC0).
@@ -69,22 +75,6 @@ const channels = [
   { id: 'rss', label: 'RSS feed', href: url('blog/rss.xml') },
 ].filter((c) => c.href) as { id: keyof typeof ICONS; label: string; href: string; rel?: string }[];
 
-// Filters are built from whatever the registry contains. A group is only shown
-// when it can actually narrow the list (two or more distinct values).
-const facetGroup = (label: string, prefix: string, values: string[], name = (v: string) => v) => {
-  const counts = new Map<string, number>();
-  for (const v of values) counts.set(v, (counts.get(v) || 0) + 1);
-  return {
-    label,
-    options: [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([v, n]) => ({ id: `${prefix}:${v}`, label: name(v), count: n })),
-  };
-};
-const facets = [
-  facetGroup('Type', 'kind', projects.map((p) => p.kind), (k) => KIND_PLURALS[k] ?? k),
-  facetGroup('Language', 'lang', projects.flatMap((p) => p.languages)),
-  facetGroup('Topic', 'tag', projects.flatMap((p) => p.tags)),
-].filter((g) => g.options.length > 1);
-
 // Toolbox band: a few tools to start from, and how many each category holds.
 const toolPicks = ['hash', 'base64', 'argon2', 'encrypt', 'uuid', 'totp']
   .map((id) => tools.find((t) => t.id === id))
@@ -98,8 +88,6 @@ const dependentCounts = projects
   .map((p) => ({ project: p, count: dependents.filter((d) => d.uses.includes(p.pubPackage!)).length }))
   .filter((c) => c.count > 0)
   .sort((a, b) => b.count - a.count);
-
-const featured = collections.map((c) => ({ ...c, members: inCollection(c) })).filter((c) => c.members.length > 0);
 
 const principles = [
   {
@@ -138,8 +126,9 @@ const principles = [
 <Site jsonLd={homeGraph(Astro.site)}>
   <!-- Hero -->
   <section class="relative overflow-hidden">
-    <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]"></div>
-    <div class="pointer-events-none absolute -top-40 left-1/2 h-[36rem] w-[60rem] -translate-x-1/2 rounded-full glow [--o:0.35] blur-3xl" style="background: radial-gradient(closest-side, rgba(124,108,255,.55), rgba(34,211,238,.25) 55%, transparent)"></div>
+    <div class="pointer-events-none absolute top-1/2 left-[74%] h-[44rem] w-[44rem] -translate-x-1/2 -translate-y-1/2 rounded-full glow [--o:0.5] blur-3xl max-lg:top-[70%] max-lg:left-1/2" style="background: radial-gradient(closest-side, rgba(245,158,11,.32), transparent)"></div>
+    <div class="absolute inset-0 max-lg:hidden"><Engraving at="74% 50%" size="112rem" reach="44rem" clear="15.2rem" opacity={0.2} /></div>
+    <div class="absolute inset-0 lg:hidden"><Engraving at="50% 73%" size="70rem" reach="26rem" clear="9.7rem" opacity={0.2} /></div>
 
     <div class="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 pt-14 pb-16 sm:px-6 sm:pt-20 sm:pb-24 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:pt-24">
       <div class="rise min-w-0">
@@ -211,12 +200,12 @@ const principles = [
   </section>
   <!-- Toolbox -->
   <section id="toolbox" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-24 sm:px-6">
-    <div class="toolbox-band relative overflow-hidden rounded-3xl border border-line-12 p-6 sm:p-10 lg:p-12">
-      <div class="bg-grid pointer-events-none absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_right,black_10%,transparent_70%)]" aria-hidden="true"></div>
-      <div class="toolbox-glow pointer-events-none absolute -top-32 -right-24 h-80 w-[36rem] rounded-full blur-3xl" aria-hidden="true"></div>
+    <div class="on-ground relative overflow-hidden rounded-3xl border border-line-12 p-6 sm:p-10 lg:p-12">
+      <Engraving at="100% 0%" size="96rem" reach="min(46rem, 62vw)" opacity={0.3} />
       <div class="relative grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div>
-          <p class="text-sm font-medium text-brand-cyan">Bitanon Toolbox</p>
+          <img src={toolboxMark} alt="" width="64" height="64" class="size-16 rounded-2xl ring-1 ring-line-12" />
+          <p class="mt-6 text-sm font-medium text-brand-amber">Bitanon Toolbox</p>
           <h2 class="mt-3 text-3xl font-semibold tracking-tight text-balance text-fg sm:text-4xl">Hash, encode, encrypt and generate in your browser.</h2>
           <p class="mt-4 leading-relaxed text-muted">
             {tools.length} tools built on convertlib, hashlib and cipherlib. They run in your browser with no sign-up, so nothing you type is uploaded, and each one shows the Dart code that does the same. Also available as the <code class="font-mono text-fg">bitanon</code> command and an MCP server.
@@ -239,7 +228,7 @@ const principles = [
           {toolPicks.map((t, i) => {
             const lib = libraryProject(t.library);
             return (
-              <li class={i >= 4 ? 'max-sm:hidden' : undefined}>
+              <li class={i >= 3 ? 'max-sm:hidden' : undefined}>
                 <a href={toolUrl(t)} class="group flex h-full flex-col gap-1.5 rounded-xl border border-line-8 bg-surface/90 p-4 transition hover:-translate-y-0.5 hover:border-fg/20">
                   <span class="flex items-center justify-between gap-3">
                     <span class="font-medium text-fg">{t.name}</span>
@@ -259,46 +248,58 @@ const principles = [
     </div>
   </section>
 
-  <!-- Projects -->
-  <section id="projects" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-28 sm:px-6">
-    <div class="flex flex-wrap items-end justify-between gap-6">
-      <div class="max-w-2xl">
-        <p class="text-sm font-medium text-brand-cyan">Projects</p>
-        <h2 class="mt-3 text-3xl font-semibold tracking-tight text-fg sm:text-4xl">Small, sharp, and made to compose.</h2>
-        <p class="mt-4 text-muted">Each project does one job well. Pick what you need; nothing else comes along unless you ask for it.</p>
-      </div>
-    </div>
-
+  <!-- Projects: apps and tools, then packages -->
+  <div id="projects" class="scroll-mt-20">
     {
-      facets.length > 0 && projects.length >= FILTERS_FROM && (
-        <div id="project-filters" class="mt-10 flex flex-wrap items-center gap-x-5 gap-y-3" role="group" aria-label="Filter projects">
-          <button type="button" data-facet="" aria-pressed="true" class="facet rounded-full border border-line-10 px-3 py-1.5 text-sm text-muted transition hover:text-fg aria-pressed:border-fg/30 aria-pressed:bg-fg/10 aria-pressed:text-fg">
-            All <span class="ml-1 text-subtle tabular-nums">{projects.length}</span>
-          </button>
-          {facets.map((g) => (
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-xs tracking-wider text-subtle uppercase">{g.label}</span>
-              {g.options.map((o) => (
-                <button type="button" data-facet={o.id} aria-pressed="false" class="facet rounded-full border border-line-10 px-3 py-1.5 text-sm text-muted transition hover:text-fg aria-pressed:border-fg/30 aria-pressed:bg-fg/10 aria-pressed:text-fg">
-                  {o.label} <span class="ml-1 text-subtle tabular-nums">{o.count}</span>
-                </button>
-              ))}
-            </div>
-          ))}
-        </div>
+      products.length > 0 && (
+        <section class="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
+          <div class="max-w-2xl">
+            <p class="text-sm font-medium text-brand-amber">Apps and tools</p>
+            <h2 class="mt-3 text-3xl font-semibold tracking-tight text-balance text-fg sm:text-4xl">Made to run on your device.</h2>
+            <p class="mt-4 text-muted">Programs you download and use as they are. They do their work locally, so your data stays with you.</p>
+          </div>
+          <div class={`mt-10 grid gap-5 ${products.length === 1 ? '' : columns(products.length)}`}>
+            {products.map((p) => <ProductCard project={p} />)}
+          </div>
+        </section>
       )
     }
 
-    <div class:list={['mt-10 grid gap-5 sm:grid-cols-2', !twoUp && 'lg:grid-cols-3']}>
-      {projects.map((p) => <ProjectCard project={p} />)}
-    </div>
-  </section>
+    <section id="packages" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-28 sm:px-6">
+      <div class="max-w-2xl">
+        <p class="text-sm font-medium text-brand-amber">Packages for developers</p>
+        <h2 class="mt-3 text-3xl font-semibold tracking-tight text-fg sm:text-4xl">Small, sharp, and made to compose.</h2>
+        <p class="mt-4 text-muted">Each package does one job well. Pick what you need; nothing else comes along unless you ask for it.</p>
+      </div>
+      {
+        stacks.map((c) => (
+          <>
+            <div class="mt-12 grid gap-x-12 gap-y-2 border-t border-line-8 pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+              <h3 class="text-lg font-semibold text-fg">{c.title}</h3>
+              <p class="text-sm leading-relaxed text-muted">{c.description}</p>
+            </div>
+            <div class={`mt-6 grid gap-5 ${columns(c.members.length)}`}>
+              {c.members.map((p) => <ProjectCard project={p} />)}
+            </div>
+          </>
+        ))
+      }
+      {
+        otherPackages.length > 0 && (
+          <div class={`mt-5 grid gap-5 ${columns(otherPackages.length)}`}>
+            {otherPackages.map((p) => <ProjectCard project={p} />)}
+          </div>
+        )
+      }
+    </section>
+  </div>
 
+  <BenchHighlight />
 
   <!-- Used by: packages on pub.dev that depend on ours -->
   {
     dependents.length > 0 && (
-      <section id="used-by" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6">
+      <section id="used-by" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-5 sm:px-6">
         <div class="flex flex-col gap-6 rounded-2xl border border-line-8 bg-fg/[0.015] p-6 sm:p-8 lg:flex-row lg:items-center lg:gap-10">
           <div class="shrink-0 lg:w-60">
             <p class="text-3xl font-semibold tracking-tight text-fg tabular-nums">{dependents.length}</p>
@@ -328,47 +329,33 @@ const principles = [
     )
   }
 
-  <BenchHighlight />
-
-  <!-- How they fit: featured collections -->
-  {
-    featured.map((c) => {
-      const layered = [...c.members].sort((a, b) => dependsOn(a).length - dependsOn(b).length);
-      return (
-        <section class="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
-          <div class="card relative overflow-hidden p-8 sm:p-12">
-            <div class="bg-grid pointer-events-none absolute inset-0 opacity-60 [mask-image:linear-gradient(to_left,black,transparent_70%)]" />
-            <div class="relative grid items-center gap-12 lg:grid-cols-2">
-              <div>
-                <p class="text-sm font-medium text-brand-violet">{c.eyebrow}</p>
-                <h2 class="mt-3 text-3xl font-semibold tracking-tight text-fg">{c.title}</h2>
-                <p class="mt-4 leading-relaxed text-muted">{c.description}</p>
-                <a href={url('benchmarks/')} class="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-fg hover:underline">
-                  See how they benchmark <span aria-hidden="true">→</span>
-                </a>
-              </div>
-              <ol class="relative flex flex-col-reverse gap-3">
-                {layered.map((p, i) => (
-                  <li>
-                    <a href={url(`${p.slug}/`)} class="group flex items-center gap-4 rounded-xl border border-line-8 bg-surface/90 p-4 transition hover:border-fg/20 sm:ml-[var(--indent)]" style={`--indent:${i * 1.5}rem`}>
-                      <ProjectMark glyph={p.glyph} icon={p.icon} accent={p.accent} size="sm" />
-                      <div class="min-w-0">
-                        <p class="font-medium text-fg">{p.name}</p>
-                        <p class="truncate text-xs text-subtle">
-                          {p.category} · {dependsOn(p).length ? `built on ${dependsOn(p).map((d) => d.name).join(', ')}` : 'zero dependencies'}
-                        </p>
-                      </div>
-                      <span class="ml-auto text-faint transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true">→</span>
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </div>
+  <!-- About Bitanon, and how every project is built -->
+  <section id="about" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-28 sm:px-6">
+    <div class="grid gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+      <div>
+        <p class="text-sm font-medium text-brand-amber">About Bitanon</p>
+        <h2 class="mt-3 text-3xl font-semibold tracking-tight text-fg sm:text-4xl">Private by design. Tested in the open. Built to last.</h2>
+      </div>
+      <div class="space-y-4 leading-relaxed text-muted lg:pt-8">
+        <p>
+          Bitanon is a family of open-source projects started by <a href={site.founder.url} class="text-fg underline decoration-line-15 underline-offset-4 hover:decoration-fg">{site.founder.name}</a>: software that keeps your data under your control. Every project is held to the same standards:
+        </p>
+      </div>
+    </div>
+    <div class="mt-12 grid gap-px overflow-hidden rounded-2xl border border-line-7 bg-line-7 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        principles.map((f) => (
+          <div class="bg-canvas p-6 max-sm:grid max-sm:grid-cols-[auto_1fr] max-sm:gap-x-4 sm:p-7">
+            <svg viewBox="0 0 24 24" class="size-6 text-brand-amber" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d={f.icon} />
+            </svg>
+            <h3 class="font-semibold text-fg sm:mt-5">{f.title}</h3>
+            <p class="mt-2 text-sm max-sm:col-start-2 leading-relaxed text-muted">{f.body}</p>
           </div>
-        </section>
-      );
-    })
-  }
+        ))
+      }
+    </div>
+  </section>
 
   <!-- Latest from the blog -->
   {
@@ -376,7 +363,7 @@ const principles = [
       <section class="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
         <div class="flex flex-wrap items-end justify-between gap-6">
           <div class="max-w-2xl">
-            <p class="text-sm font-medium text-brand-cyan">Blog</p>
+            <p class="text-sm font-medium text-brand-amber">Blog</p>
             <h2 class="mt-3 text-3xl font-semibold tracking-tight text-fg sm:text-4xl">Latest from the blog.</h2>
             <p class="mt-4 text-muted">News and release notes. Every release gets a post as soon as it ships.</p>
           </div>
@@ -406,95 +393,45 @@ const principles = [
     )
   }
 
-  <!-- About Bitanon, and how every project is built -->
-  <section id="about" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-28 sm:px-6">
-    <div class="grid gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-      <div>
-        <p class="text-sm font-medium text-brand-green">About Bitanon</p>
-        <h2 class="mt-3 text-3xl font-semibold tracking-tight text-fg sm:text-4xl">Private by design. Tested in the open. Built to last.</h2>
-      </div>
-      <div class="space-y-4 leading-relaxed text-muted lg:pt-8">
-        <p>
-          Bitanon is a family of open-source projects started by <a href={site.founder.url} class="text-fg underline decoration-line-15 underline-offset-4 hover:decoration-fg">{site.founder.name}</a>: software that keeps your data under your control. Every project is held to the same standards:
-        </p>
-      </div>
-    </div>
-    <div class="mt-12 grid gap-px overflow-hidden rounded-2xl border border-line-7 bg-line-7 sm:grid-cols-2 lg:grid-cols-3">
-      {
-        principles.map((f) => (
-          <div class="bg-canvas p-7">
-            <svg viewBox="0 0 24 24" class="size-6 text-fg-soft" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d={f.icon} />
-            </svg>
-            <h3 class="mt-5 font-semibold text-fg">{f.title}</h3>
-            <p class="mt-2 text-sm leading-relaxed text-muted">{f.body}</p>
-          </div>
-        ))
-      }
-    </div>
-  </section>
-
-  <!-- Sponsor: funding for the work, tied to the mission -->
-  {
-    site.sponsor && (
-      <section id="sponsor" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-28 sm:px-6">
-        <div class="grid items-center gap-8 rounded-3xl border border-line-10 bg-surface-2 px-6 py-10 sm:px-10 sm:py-12 lg:grid-cols-[minmax(0,1.4fr)_auto] lg:gap-16">
-          <div>
-            <p class="flex items-center gap-2 text-sm font-medium text-[#db61a2]">
-              <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d={ICONS.sponsor.d} /></svg>
-              Support Bitanon
-            </p>
-            <h2 class="mt-3 text-3xl font-semibold tracking-tight text-fg sm:text-4xl">Fund software that respects its users.</h2>
-            <p class="mt-4 max-w-2xl leading-relaxed text-muted">
-              Bitanon has no ads and doesn’t sell data. Sponsorships help pay for the time it takes to maintain these projects, keep them tested against the specs, and build new
-              private apps. Every project stays free and open source either way.
-            </p>
-          </div>
-          <div class="flex flex-col items-start gap-3 lg:items-center">
-            <a href={site.sponsor} class="inline-flex items-center gap-2 rounded-xl border border-transparent bg-fg px-5 py-2.5 text-sm font-semibold text-canvas transition hover:bg-fg/85">
-              <svg viewBox="0 0 24 24" class="size-4 text-[#db61a2]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d={ICONS.sponsor.d} /></svg>
-              Sponsor on GitHub
-            </a>
-          </div>
+  <!-- Closing: fund the work, or follow it -->
+  <section id="sponsor" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-28 sm:px-6">
+    <div class="on-ground relative overflow-hidden rounded-3xl border border-line-12 px-6 py-12 sm:px-12 sm:py-16">
+      <div class="absolute inset-0 max-lg:hidden"><Engraving at="82% 50%" size="100rem" reach="42rem" opacity={0.3} /></div>
+      <div class="absolute inset-0 lg:hidden"><Engraving at="100% 0%" size="60rem" reach="min(24rem, 50vw)" opacity={0.3} /></div>
+      <div class="relative grid items-center gap-12 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div>
+          <h2 class="text-3xl font-semibold tracking-tight text-balance text-fg sm:text-4xl">Fund software that respects its users.</h2>
+          <p class="mt-4 max-w-2xl leading-relaxed text-muted">
+            Bitanon has no ads and doesn’t sell data. Sponsorships help pay for the time it takes to maintain these projects, keep them tested against the specs, and build new
+            private apps. Every project stays free and open source either way.
+          </p>
+          {
+            site.sponsor && (
+              <a href={site.sponsor} class="mt-8 inline-flex items-center gap-2 rounded-xl bg-fg px-5 py-2.5 text-sm font-semibold text-canvas transition hover:bg-fg/85">
+                <svg viewBox="0 0 24 24" class="size-4 text-[#b8327a]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d={ICONS.sponsor.d} /></svg>
+                Sponsor on GitHub
+              </a>
+            )
+          }
+          <p class="mt-10 text-sm text-muted">Follow along. Issues, ideas and pull requests are welcome.</p>
+          <ul class="mt-4 flex flex-wrap gap-2.5">
+            {channels.map((c) => (
+              <li>
+                <a href={c.href} rel={c.rel} class="inline-flex items-center gap-2 rounded-xl border border-line-15 bg-canvas/70 px-4 py-2 text-sm font-medium text-fg transition hover:bg-fg/[0.08]">
+                  <svg viewBox="0 0 24 24" class="size-4" fill={ICONS[c.id].fill ? 'currentColor' : 'none'} stroke={ICONS[c.id].fill ? undefined : 'currentColor'} stroke-width={ICONS[c.id].fill ? undefined : '1.8'} stroke-linejoin="round" aria-hidden="true"><path d={ICONS[c.id].d} /></svg>
+                  {c.label}
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
-      </section>
-    )
-  }
-
-  <!-- Follow along -->
-  <section class="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
-    <div class="relative overflow-hidden rounded-3xl border border-line-10 px-6 py-14 text-center sm:px-8 sm:py-16">
-      <div class="pointer-events-none absolute inset-0 glow [--o:0.5]" style="background: radial-gradient(60% 120% at 50% 0%, rgba(124,108,255,.35), transparent 60%), radial-gradient(50% 100% at 50% 100%, rgba(23,201,100,.18), transparent 60%)"></div>
-      <h2 class="relative text-3xl font-semibold tracking-tight text-fg sm:text-4xl">Follow along.</h2>
-      <p class="relative mx-auto mt-4 max-w-xl text-muted">Every Bitanon project is free and open source. Issues, ideas and pull requests are welcome.</p>
-      <ul class="relative mt-8 flex flex-wrap justify-center gap-3">
-        {channels.map((c, i) => (
-          <li>
-            <a href={c.href} rel={c.rel} class:list={['inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition', i === 0 ? 'border border-transparent bg-fg text-canvas hover:bg-fg/85' : 'border border-line-15 text-fg hover:bg-fg/[0.06]']}>
-              <svg viewBox="0 0 24 24" class="size-4" fill={ICONS[c.id].fill ? 'currentColor' : 'none'} stroke={ICONS[c.id].fill ? undefined : 'currentColor'} stroke-width={ICONS[c.id].fill ? undefined : '1.8'} stroke-linejoin="round" aria-hidden="true"><path d={ICONS[c.id].d} /></svg>
-              {c.label}
-            </a>
-          </li>
-        ))}
-      </ul>
+        <div class="grid place-items-center max-lg:hidden">
+          <Image src={logo} alt="" width={384} height={384} class="size-44 rounded-full shadow-[0_10px_90px_-10px_rgba(245,158,11,.55)]" />
+        </div>
+      </div>
     </div>
   </section>
 </Site>
-
-<script>
-  const buttons = document.querySelectorAll<HTMLButtonElement>('#project-filters .facet');
-  const cards = document.querySelectorAll<HTMLElement>('.project-card');
-  buttons.forEach((btn) =>
-    btn.addEventListener('click', () => {
-      const facet = btn.dataset.facet || '';
-      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-      cards.forEach((card) => {
-        const own = (card.dataset.facets || '').split('|');
-        card.hidden = !!facet && !own.includes(facet);
-      });
-    }),
-  );
-</script>
 
 <style>
   .proof {
@@ -534,13 +471,5 @@ const principles = [
     .proof {
       padding-inline: 1.5rem;
     }
-  }
-  .toolbox-band {
-    background:
-      linear-gradient(225deg, rgb(34 211 238 / 0.1), rgb(124 108 255 / 0.06) 55%, transparent),
-      var(--color-surface);
-  }
-  .toolbox-glow {
-    background: radial-gradient(closest-side, rgb(34 211 238 / 0.3), rgb(124 108 255 / 0.15) 60%, transparent);
   }
 </style>
