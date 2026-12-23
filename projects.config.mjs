@@ -171,6 +171,28 @@ export const projects = [
     glyph: 'μ',
   },
   {
+    slug: 'cipherglass',
+    name: 'Cipherglass',
+    repo: 'bitanon/cipherglass',
+    kind: 'tool',
+    languages: ['Go'],
+    tags: ['Cryptography', 'Security', 'Post-quantum'],
+    registry: 'none',
+    platforms: ['linux', 'macos', 'windows'],
+    status: 'beta',
+    category: 'Post-quantum',
+    seoTitle: 'post-quantum readiness scanner',
+    tagline:
+      'Find the cryptography in your code, and what a quantum computer could break.',
+    install: 'go install github.com/bitanon/cipherglass/cmd/cipherglass@latest',
+    capabilitiesSection: 'What it finds',
+    // The releases up to the launch have no posts of their own.
+    releasePostsSince: '2026-12-24',
+    accent: '#3b82f6',
+    glyph: '◎',
+    icon: 'brand/icon.png',
+  },
+  {
     slug: 'authenticator',
     name: 'Authenticator',
     repo: 'bitanon/authenticator',
@@ -220,7 +242,7 @@ export const site = {
   // Hashtags (without `#`) that new posts get on Bluesky and Mastodon
   // (scripts/announce.mjs), by the post's project language. A language not
   // listed gets its own name in lowercase.
-  announce: { hashtags: { Dart: ['dart', 'flutterdev'] } },
+  announce: { hashtags: { Dart: ['dart', 'flutterdev'], Go: ['golang'] } },
   founder: { name: 'Sudipto Chandra', url: 'https://dipu.bitanon.dev' },
   // GitHub Sponsors profile that funds Bitanon's work (the org has no
   // Sponsors profile of its own). Linked from the header, footer and project
