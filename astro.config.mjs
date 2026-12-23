@@ -87,8 +87,8 @@ export default defineConfig({
       description: site.description,
       // Same separator as the custom pages ("hashlib guide · Bitanon").
       titleDelimiter: '·',
-      logo: { src: './src/assets/logo.png', alt: 'Bitanon' },
-      favicon: '/favicon.png',
+      logo: { src: './src/assets/logo-small.png', alt: 'Bitanon' },
+      favicon: '/favicon.ico',
       head: [{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: `${BASE_PATH.replace(/\/$/, '')}/apple-touch-icon.png` } }],
       customCss: ['./src/styles/global.css'],
       components: {

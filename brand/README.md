@@ -15,21 +15,24 @@ and rules of the
 
 ## The logo
 
-The sprouting b. A 1 and a 0 grow together as a b, and two leaves open at the
-top of the 1: Bitanon, the garden of bits.
+The routed bloom. A chip sits on a gold disc, and its circuit traces close into
+eight petals: Bitanon, the garden of bits. The 24 holes in the rim spell "bit"
+in binary, clockwise from the top. A large hole is a 0, a small one is a 1.
 
 | File in `logo/` | Use |
 | --- | --- |
-| `logo.svg` | The logo in its gold ring, from 28 px |
-| `favicon.svg` | Browser tabs: no ring and no veins |
+| `logo.svg` | The logo, above 32 px |
+| `small.svg` | 25 to 32 px, as in the site header. The circle and line from inside each petal, a keyhole, around the chip in a ring |
+| `tiny.svg` | 24 px and below, as in browser tabs. The same without the ring |
 | `avatar.svg`, `avatar.png` | Profile pictures, which sites crop to a circle |
-| `mark.svg`, `mark-light.svg` | The plant alone, for dark and for light pages |
+| `icon.svg` | `small.svg` for home screens, which phones crop to their own shape |
+| `mark.svg` | `tiny.svg` in gold, without the disc |
 | `lockup-dark.svg`, `lockup-light.svg` | With the name, for dark and for light pages |
 
 ## Covers and social image
 
 The garden of bits: ones and zeros that grow as plants in the projects' colors,
-around the sprouting b.
+around the logo, which stands as the tallest flower.
 
 | File in `social/` | Use |
 | --- | --- |

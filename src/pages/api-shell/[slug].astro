@@ -25,7 +25,7 @@ const { project: p } = Astro.props as { project: Project };
     <Font cssVariable="--font-inter" preload />
     <Font cssVariable="--font-jetbrains-mono" preload />
     <title>{p.name}</title>
-    <link rel="icon" href={url('favicon.png')} type="image/png" />
+    <link rel="icon" href={url('favicon.ico')} sizes="16x16 24x24 32x32 48x48" />
     <link rel="apple-touch-icon" href={url('apple-touch-icon.png')} />
     <meta name="theme-color" content="#07080c" />
     <script is:inline>
