@@ -3,13 +3,13 @@ import { url } from '../lib/data';
 
 interface Props {
   glyph?: string;
-  /** Site path of an image that replaces the glyph, such as an app's icon. */
+  /** Site path of the project's logo, shown instead of the glyph. */
   icon?: string | null;
   accent: string;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'orbit' | 'lg' | 'xl';
 }
 const { glyph = '•', icon, accent, size = 'md' } = Astro.props;
-const dims = { sm: 'size-9 text-sm rounded-lg', md: 'size-11 text-base rounded-xl', lg: 'size-16 text-2xl rounded-2xl' }[size];
+const dims = { sm: 'size-9 text-sm rounded-lg', md: 'size-11 text-base rounded-xl', orbit: 'size-11 text-base rounded-xl sm:size-14 sm:rounded-2xl', lg: 'size-16 text-2xl rounded-2xl', xl: 'size-28 text-4xl rounded-[1.6rem]' }[size];
 ---
 
 <span
