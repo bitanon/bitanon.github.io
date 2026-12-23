@@ -1,13 +1,29 @@
 # Brand images
 
-The project marks, drawn in code with the shapes, colors and rules of the
+Bitanon's logo and the project marks, drawn in code with the shapes, colors
+and rules of the
 [Bitanon brand kit](https://github.com/bitanon/agent-skills/tree/main/plugins/brand/skills/brand-assets).
 
 | Path | Holds |
 | --- | --- |
-| `draw.py` | Draws every SVG below. Change it, never the SVGs. |
+| `logo.py` | Draws `logo/*.svg`. Change it, never the SVGs. |
+| `render.mjs` | Renders the site's logo, favicon and home screen icon, and `logo/avatar.png`. |
+| `draw.py` | Draws the project marks. Change it, never the SVGs. |
 | `marks/<slug>.svg` | The mark of each project that has no logo in its own repository. |
 | `../src/assets/brand/toolbox.svg` | The Toolbox mark. |
+
+## The logo
+
+The sprouting b. A 1 and a 0 grow together as a b, and two leaves open at the
+top of the 1: Bitanon, the garden of bits.
+
+| File in `logo/` | Use |
+| --- | --- |
+| `logo.svg` | The logo in its gold ring, from 28 px |
+| `favicon.svg` | Browser tabs: no ring and no veins |
+| `avatar.svg`, `avatar.png` | Profile pictures, which sites crop to a circle |
+| `mark.svg`, `mark-light.svg` | The plant alone, for dark and for light pages |
+| `lockup-dark.svg`, `lockup-light.svg` | With the name, for dark and for light pages |
 
 ## The marks
 
@@ -27,14 +43,13 @@ line in the project's color, around an engraved ring and an amber dot.
 entry in `projects.config.mjs` names an `icon` in its own repository uses that
 image instead.
 
-Bitanon's own logo is the gold coin (`../src/assets/logo.png`), the avatar of the
-GitHub organization. It is a picture, not drawn here.
-
 ## Rebuild
 
 With [agent-skills](https://github.com/bitanon/agent-skills) checked out beside
 this repository:
 
 ```sh
+python brand/logo.py ../agent-skills/plugins/brand/skills/brand-assets/scripts Geist-SemiBold.ttf
+node brand/render.mjs
 python brand/draw.py ../agent-skills/plugins/brand/skills/brand-assets/scripts
 ```
