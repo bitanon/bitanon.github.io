@@ -4,8 +4,8 @@ python brand/draw.py <agent-skills>/plugins/brand/skills/brand-assets/scripts
 
 The kit is https://github.com/bitanon/agent-skills. This writes the marks of
 the projects that hold no logo of their own (brand/marks/<slug>.svg, turned
-into images by scripts/sync.mjs), the Toolbox mark, the site's logo and the
-engraving behind the landing page.
+into images by scripts/sync.mjs), the Toolbox mark and the engraving behind the
+landing page.
 
 Every mark is one family: a letter or sign drawn as a thick rounded line in
 the project's color, on the kit's ground, around an engraved ring and an amber
@@ -18,7 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, sys.argv[1])
 from kit import document  # noqa: E402
-from shapes import GROUND, bit_b, f, guilloche, point  # noqa: E402
+from shapes import f, guilloche, point  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parent / "src" / "assets" / "brand"
@@ -49,7 +49,7 @@ def heart(x, y, dot, ring, color, amp=17, waves=22):
 
 
 def convertlib(color):
-    """A 1 and a 0: the two halves of the Bitanon b, side by side."""
+    """A 1 and a 0, side by side."""
     x, y, r = 610, 512, 250
     zero = f'<circle cx="{x}" cy="{y}" r="{r}" fill="none" stroke="url(#ink)" stroke-width="{WIDTH}"/>'
     return heart(x, y, 82, 156, color, 15, 18) + zero + line("M154 372L244 262V762")
@@ -129,13 +129,6 @@ def tile(draw, light, deep, label):
     return document(1024, 1024, body, f"{label} logo", gradient(light, deep))
 
 
-def logo():
-    """The kit's small icon: the b on its amber disc."""
-    body = '<circle cx="512" cy="512" r="512" fill="url(#amber)"/>'
-    body += guilloche(452, 18, 40, 10, 3, 0.3, color="#B45309", uid="rim")
-    return document(1024, 1024, body + bit_b(512, 512, 600, GROUND), "Bitanon")
-
-
 def rosette():
     """The woven ring that the projects orbit on, in white: the page colors it."""
     bands = (
@@ -164,6 +157,5 @@ def save(path, svg):
 for name, (draw, light, deep) in MARKS.items():
     folder = ASSETS if name == "toolbox" else HERE / "marks"
     save(folder / f"{name}.svg", tile(draw, light, deep, name))
-save(ASSETS / "logo.svg", logo())
 save(ASSETS / "rosette.svg", rosette())
 save(ASSETS / "engraving.svg", engraving())
