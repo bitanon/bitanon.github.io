@@ -41,7 +41,7 @@ async function loadAssets() {
     weight,
     style: 'normal' as const,
   });
-  const logo = await sharp(path.join(root, 'src', 'assets', 'logo.png')).resize(192, 192).png().toBuffer();
+  const logo = await sharp(path.join(root, 'src', 'assets', 'logo-small.png')).resize(128, 128).png().toBuffer();
   assets = {
     fonts: [
       inter(400),

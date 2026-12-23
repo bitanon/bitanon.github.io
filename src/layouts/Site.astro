@@ -1,7 +1,7 @@
 ---
 import '../styles/site.css';
 import { Font, Image } from 'astro:assets';
-import logo from '../assets/logo.png';
+import logo from '../assets/logo-small.png';
 import Analytics from '../components/Analytics.astro';
 import ThemeScript from '../components/ThemeScript.astro';
 import SiteHeader from '../components/SiteHeader.astro';
@@ -43,7 +43,7 @@ const ogImage = new URL(url(ogImagePath(ownCard || key in siteCards() ? key : 'i
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    <link rel="icon" href={url('favicon.png')} type="image/png" />
+    <link rel="icon" href={url('favicon.ico')} sizes="16x16 24x24 32x32 48x48" />
     <link rel="apple-touch-icon" href={url('apple-touch-icon.png')} />
     <link rel="alternate" type="application/rss+xml" title={`${site.title} blog`} href={url('blog/rss.xml')} />
     <meta name="theme-color" content="#07080c" />
