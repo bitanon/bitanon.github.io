@@ -189,7 +189,7 @@ export const projects = [
     install: 'go install github.com/bitanon/cipherglass/cmd/cipherglass@latest',
     capabilitiesSection: 'What it finds',
     // The releases up to the launch have no posts of their own.
-    releasePostsSince: '2026-12-24',
+    releasePostsSince: '2027-01-06',
     accent: '#3b82f6',
     glyph: '◎',
     icon: 'brand/icon.png',
