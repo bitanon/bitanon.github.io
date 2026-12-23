@@ -1,5 +1,5 @@
 ---
-// Brand visual: the Bitanon coin with every project orbiting it on a ring.
+// Brand visual: the Bitanon logo with every project orbiting it on a ring.
 // Empty slots (dashed) fill the ring up to six, so a short list still reads as
 // a ring.
 import { Image } from 'astro:assets';
@@ -18,7 +18,7 @@ const nodes = Array.from({ length: SLOTS }, (_, i) => {
 ---
 
 <div class="orbit relative mx-auto aspect-square w-full max-w-[19rem] sm:max-w-[28rem] select-none" role="group" aria-label="Bitanon projects">
-  <!-- The glow and the rings share the coin's centre; the outer ring carries the projects. -->
+  <!-- The glow and the rings share the logo's centre; the outer ring carries the projects. -->
   <div class="pointer-events-none absolute -inset-[25%] rounded-full bg-[radial-gradient(closest-side,rgba(245,158,11,.07),rgba(245,158,11,0))]"></div>
   <div class="absolute inset-[8%] rounded-full border border-brand-amber/30"></div>
   <div class="absolute inset-[27%] rounded-full border border-dashed border-brand-amber/20"></div>
