@@ -1,5 +1,5 @@
 """Draws the garden of bits, ones and zeros that grow as plants in the
-projects' colors around the sprouting b, as the cover of Bitanon's social
+projects' colors around the logo in full bloom, as the cover of Bitanon's social
 media profiles and as this repository's social image.
 
 python brand/cover.py <agent-skills>/plugins/brand/skills/brand-assets/scripts <fonts folder>
@@ -21,6 +21,16 @@ import logo  # noqa: E402  (puts the kit's scripts on the path)
 from glyphs import Font, text_path  # noqa: E402
 from shapes import f  # noqa: E402
 
+def leaf(x, y, angle, length, width, bend, uid):
+    """A leaf from (x, y): two halves either side of a midrib that [bend]s."""
+    L, W = length, width
+    back = f"C{f(L * .68)} {f(bend)} {f(L * .3)} {f(bend * .75)} 0 0Z"
+    over = f"M0 0C{f(L * .06)} {f(-W * .52 + bend * .4)} {f(L * .52)} {f(-W * .74 + bend)} {f(L)} 0"
+    under = f"M0 0C{f(L * .2)} {f(W * .5 + bend * .4)} {f(L * .66)} {f(W * .52 + bend)} {f(L)} 0"
+    return (f'<g transform="translate({f(x)} {f(y)}) rotate({f(angle)})"><path d="{over}{back}" fill="url(#{uid}-lit)"/>'
+            f'<path d="{under}{back}" fill="url(#{uid}-shade)"/></g>')
+
+
 # Light and deep color of each project, then Bitanon's gold.
 COLORS = {
     "amber": ("#FFE3AE", "#F5A524"), "green": ("#A6F4C5", "#17C964"), "violet": ("#CFC8FF", "#7C6CFF"),
@@ -37,7 +47,8 @@ def gradients():
         # Stems are plain lines, whose box has no width: they need user space.
         s += (f'<linearGradient id="{name}-stem" gradientUnits="userSpaceOnUse" x1="0" y1="-700" x2="0" y2="0"><stop offset="0" stop-color="{deep}"/>'
               f'<stop offset="1" stop-color="{deep}" stop-opacity=".25"/></linearGradient>')
-    return s
+    return s + ('<linearGradient id="logo-stem" gradientUnits="userSpaceOnUse" x1="0" y1="-300" x2="0" y2="0"><stop offset="0" stop-color="#DB8808"/>'
+                '<stop offset="1" stop-color="#DB8808" stop-opacity=".45"/></linearGradient>')
 
 
 def flower(x, height, size, color, lean, bit, opacity=1.0, ground=10):
@@ -50,7 +61,7 @@ def flower(x, height, size, color, lean, bit, opacity=1.0, ground=10):
         u = 1 - t
         lx = 3 * u * u * t * (-lean * .4) + 3 * u * t * t * lean + t ** 3 * lean
         ly = 3 * u * u * t * (-height * .4) + 3 * u * t * t * (-height * .6) + t ** 3 * -height
-        s += logo.leaf(lx, ly, angle, size * 1.35 * scale, size * .8 * scale, size * (-.12 if angle > -90 else .12), color, None)
+        s += leaf(lx, ly, angle, size * 1.35 * scale, size * .8 * scale, size * (-.12 if angle > -90 else .12), color)
     if bit:
         a = size * .95
         s += (f'<path d="M{f(lean - a * .5)} {f(-height - a * .95)}L{f(lean)} {f(-height - a * 1.35)}V{f(-height)}" fill="none" '
@@ -83,11 +94,18 @@ FRONT = [(1112, 195, 74, "green", -12, 0), (1305, 270, 80, "amber", 16, 1), (150
          (1890, 320, 82, "gray", -12, 1), (2675, 470, 92, "rose", 18, 0), (2845, 300, 82, "violet", -14, 1)]
 
 
+def logo_flower(x, height, radius):
+    """The logo on a stem, its centre [height] above the ground."""
+    stem = f'<path d="M{x} 20V{f(-height)}" stroke="url(#logo-stem)" stroke-width="40"/>'
+    leaves = leaf(x, -20, -38, 260, 150, -26, "amber") + leaf(x, -60, -146, 225, 130, 24, "amber")
+    return stem + leaves + logo.place(logo.disc(), radius / 490, x, -height)
+
+
 def garden(x):
-    """The plants, shifted by [x], on the ground at y 0. The sprouting b
-    stands in it: its foot is at y 870 in its own space."""
+    """The plants, shifted by [x], on the ground at y 0. The logo is the
+    tallest of them, a flower in the middle."""
     plants = "".join(flower(*p, opacity=.38) for p in BACK) + "".join(flower(*p) for p in FRONT)
-    return f'<g transform="translate({x} 0)">{plants}{logo.place(logo.plant(), .92, 2290, 0, 446, 870)}</g>'
+    return f'<g transform="translate({x} 0)">{plants}{logo_flower(2290, 440, 228)}</g>'
 
 
 def picture(fonts, w, h, shift, x, y, size, clear):
@@ -99,7 +117,7 @@ def picture(fonts, w, h, shift, x, y, size, clear):
         body += words(fonts["Medium"], line, size, x - size * .05, y + size * (1.19 + i * 1.138), "#F4F4F2", -size * .022)
     dawn = (f'<radialGradient id="dawn" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate({2250 + shift} {h + 50}) scale(1500 760)">'
             '<stop offset="0" stop-color="#F59E0B" stop-opacity=".16"/><stop offset="1" stop-color="#F59E0B" stop-opacity="0"/></radialGradient>')
-    return logo.doc(body, w=w, h=h, label="Bitanon").replace("</defs>", gradients() + dawn + "</defs>", 1)
+    return logo.doc(body, w, h).replace("</defs>", gradients() + dawn + "</defs>", 1)
 
 
 if __name__ == "__main__":
