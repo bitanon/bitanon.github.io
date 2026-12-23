@@ -26,6 +26,9 @@
  *   'pub' (default) reads pub.dev; 'none' uses the latest GitHub release.
  * @property {string} [pubPackage] pub.dev package name (defaults to `name`)
  * @property {string} [install]   Install command. Defaults to `dart pub add <pkg>` for pub.
+ * @property {string} [releasePostsSince] Releases published before this date
+ *   get no post on /blog/, and so no announcement. Defaults to
+ *   `site.blog.releasesSince`.
  * @property {string} [homepage]  External homepage or store link (apps, services)
  * @property {string[]} [platforms] Platform ids. Read from pub.dev when omitted.
  * @property {string[]} [comingPlatforms] Platform ids not supported yet but
