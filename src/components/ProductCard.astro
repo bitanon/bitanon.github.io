@@ -1,7 +1,6 @@
 ---
 // A large card for an app or tool people run, with its logo on the brand kit's
-// engraved ground. Packages get the smaller ProjectCard.
-import Engraving from './Engraving.astro';
+// ground. Packages get the smaller ProjectCard.
 import PlatformIcon from './PlatformIcon.astro';
 import ProjectMark from './ProjectMark.astro';
 import { KIND_LABELS, PLATFORM_LABELS, STATUS_LABELS, url, type Project } from '../lib/data';
@@ -16,7 +15,6 @@ const FEATURES_SHOWN = 4;
 <article class="card group relative flex flex-col overflow-hidden transition duration-300 hover:-translate-y-0.5 hover:border-line-15" style={`--accent:${p.accent}`}>
   <div class="on-ground relative grid h-52 place-items-center overflow-hidden sm:h-60">
     <div class="absolute inset-0" style={`background:radial-gradient(18rem circle at 50% 50%, color-mix(in oklab, ${p.accent} 22%, transparent), transparent)`}></div>
-    <Engraving color={p.accent} opacity={0.32} size="62rem" reach="26rem" />
     <div class="relative transition duration-300 group-hover:scale-105">
       <ProjectMark glyph={p.glyph} icon={p.icon} accent={p.accent} size="xl" />
     </div>

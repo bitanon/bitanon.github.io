@@ -1,14 +1,13 @@
 # Brand images
 
-The project marks and the engraving, drawn in code with the shapes, colors and
-rules of the
+The project marks, drawn in code with the shapes, colors and rules of the
 [Bitanon brand kit](https://github.com/bitanon/agent-skills/tree/main/plugins/brand/skills/brand-assets).
 
 | Path | Holds |
 | --- | --- |
 | `draw.py` | Draws every SVG below. Change it, never the SVGs. |
 | `marks/<slug>.svg` | The mark of each project that has no logo in its own repository. |
-| `../src/assets/brand/` | The Toolbox mark, and the rings and bands the landing page is engraved with. |
+| `../src/assets/brand/toolbox.svg` | The Toolbox mark. |
 
 ## The marks
 

@@ -1,10 +1,9 @@
 ---
-// Brand visual: the Bitanon coin with every project orbiting it on an engraved
-// ring from the brand kit. Empty slots (dashed) fill the ring up to six, so a
-// short list still reads as a ring.
+// Brand visual: the Bitanon coin with every project orbiting it on a ring.
+// Empty slots (dashed) fill the ring up to six, so a short list still reads as
+// a ring.
 import { Image } from 'astro:assets';
 import logo from '../assets/logo.png';
-import rosette from '../assets/brand/rosette.svg?url';
 import ProjectMark from './ProjectMark.astro';
 import { projects, url } from '../lib/data';
 
@@ -19,9 +18,10 @@ const nodes = Array.from({ length: SLOTS }, (_, i) => {
 ---
 
 <div class="orbit relative mx-auto aspect-square w-full max-w-[19rem] sm:max-w-[28rem] select-none" role="group" aria-label="Bitanon projects">
-  <!-- The engraved rings; the outer one carries the projects. -->
-  <div class="orbit-rosette absolute inset-[4.2%]" style={`--art:url(${rosette})`} aria-hidden="true"></div>
-  <div class="absolute inset-[30%] rounded-full bg-[radial-gradient(closest-side,rgba(245,158,11,.4),rgba(245,158,11,.12)_60%,transparent)] blur-xl"></div>
+  <!-- The glow and the rings share the coin's centre; the outer ring carries the projects. -->
+  <div class="pointer-events-none absolute -inset-[25%] rounded-full bg-[radial-gradient(closest-side,rgba(245,158,11,.2),transparent)]"></div>
+  <div class="absolute inset-[8%] rounded-full border border-brand-amber/30"></div>
+  <div class="absolute inset-[27%] rounded-full border border-dashed border-brand-amber/20"></div>
 
   <!-- center mark -->
   <div class="absolute top-1/2 left-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center">
@@ -57,13 +57,6 @@ const nodes = Array.from({ length: SLOTS }, (_, i) => {
       transform: rotate(360deg);
     }
   }
-  .orbit-rosette {
-    background: var(--color-brand-amber);
-    opacity: 0.5;
-    -webkit-mask: var(--art) center / contain no-repeat;
-    mask: var(--art) center / contain no-repeat;
-    animation: orbit-spin 240s linear infinite reverse;
-  }
   .orbit-spin {
     animation: orbit-spin 120s linear infinite;
   }
@@ -77,7 +70,6 @@ const nodes = Array.from({ length: SLOTS }, (_, i) => {
     animation-play-state: paused;
   }
   @media (prefers-reduced-motion: reduce) {
-    .orbit-rosette,
     .orbit-spin,
     .orbit-counter {
       animation: none;
