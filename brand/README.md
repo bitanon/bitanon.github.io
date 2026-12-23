@@ -7,7 +7,8 @@ and rules of the
 | Path | Holds |
 | --- | --- |
 | `logo.py` | Draws `logo/*.svg`. Change it, never the SVGs. |
-| `render.mjs` | Renders the site's logo, favicon and home screen icon, and `logo/avatar.png`. |
+| `cover.py` | Draws `social/*.svg`. Change it, never the SVGs. |
+| `render.mjs` | Renders the site's logo, favicon and home screen icon, `logo/avatar.png`, and the images in `social/`. |
 | `draw.py` | Draws the project marks. Change it, never the SVGs. |
 | `marks/<slug>.svg` | The mark of each project that has no logo in its own repository. |
 | `../src/assets/brand/toolbox.svg` | The Toolbox mark. |
@@ -24,6 +25,17 @@ top of the 1: Bitanon, the garden of bits.
 | `avatar.svg`, `avatar.png` | Profile pictures, which sites crop to a circle |
 | `mark.svg`, `mark-light.svg` | The plant alone, for dark and for light pages |
 | `lockup-dark.svg`, `lockup-light.svg` | With the name, for dark and for light pages |
+
+## Covers and social image
+
+The garden of bits: ones and zeros that grow as plants in the projects' colors,
+around the sprouting b.
+
+| File in `social/` | Use |
+| --- | --- |
+| `bluesky-cover.jpg` | The Bluesky cover, 3000 by 1000 |
+| `mastodon-cover.png` | The Mastodon header, 1500 by 500 |
+| `github.png` | The preview picture of links to this repository, 1280 by 640 |
 
 ## The marks
 
@@ -50,6 +62,7 @@ this repository:
 
 ```sh
 python brand/logo.py ../agent-skills/plugins/brand/skills/brand-assets/scripts Geist-SemiBold.ttf
+python brand/cover.py ../agent-skills/plugins/brand/skills/brand-assets/scripts <folder with Geist-Medium.ttf and Geist-SemiBold.ttf>
 node brand/render.mjs
 python brand/draw.py ../agent-skills/plugins/brand/skills/brand-assets/scripts
 ```
