@@ -19,13 +19,13 @@ const nodes = Array.from({ length: SLOTS }, (_, i) => {
 
 <div class="orbit relative mx-auto aspect-square w-full max-w-[19rem] sm:max-w-[28rem] select-none" role="group" aria-label="Bitanon projects">
   <!-- The glow and the rings share the coin's centre; the outer ring carries the projects. -->
-  <div class="pointer-events-none absolute -inset-[25%] rounded-full bg-[radial-gradient(closest-side,rgba(245,158,11,.2),transparent)]"></div>
+  <div class="pointer-events-none absolute -inset-[25%] rounded-full bg-[radial-gradient(closest-side,rgba(245,158,11,.07),rgba(245,158,11,0))]"></div>
   <div class="absolute inset-[8%] rounded-full border border-brand-amber/30"></div>
   <div class="absolute inset-[27%] rounded-full border border-dashed border-brand-amber/20"></div>
 
   <!-- center mark -->
   <div class="absolute top-1/2 left-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center">
-    <Image src={logo} alt="Bitanon" width={256} height={256} loading="eager" class="block size-24 rounded-full shadow-[0_10px_60px_-10px_rgba(245,158,11,.6)] sm:size-32" />
+    <Image src={logo} alt="Bitanon" width={256} height={256} loading="eager" class="block size-24 rounded-full shadow-[0_0_44px_-8px_rgba(245,158,11,.28)] sm:size-32" />
   </div>
 
   <!-- orbiting nodes -->

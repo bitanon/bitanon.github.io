@@ -6,6 +6,7 @@ import ProjectCard from '../components/ProjectCard.astro';
 import HeroOrbit from '../components/HeroOrbit.astro';
 import BenchHighlight from '../components/BenchHighlight.astro';
 import ProductCard from '../components/ProductCard.astro';
+import Stars from '../components/Stars.astro';
 import logo from '../assets/logo.png';
 import toolboxMark from '../assets/brand/toolbox.svg?url';
 import { KIND_LABEL, getPosts } from '../lib/blog';
@@ -125,6 +126,7 @@ const principles = [
 <Site jsonLd={homeGraph(Astro.site)}>
   <!-- Hero -->
   <section class="relative overflow-hidden">
+    <Stars />
     <div class="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 pt-14 pb-16 sm:px-6 sm:pt-20 sm:pb-24 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:pt-24">
       <div class="rise min-w-0">
         {
