@@ -137,14 +137,6 @@ export const KIND_LABELS: Record<string, string> = {
   other: 'Project',
 };
 
-export const KIND_PLURALS: Record<string, string> = {
-  library: 'Libraries',
-  app: 'Apps',
-  tool: 'Tools',
-  service: 'Services',
-  other: 'Other',
-};
-
 export const STATUS_LABELS: Record<string, string> = {
   stable: 'Stable',
   beta: 'Beta',

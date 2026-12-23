@@ -1,7 +1,7 @@
 ---
 import ProjectMark from './ProjectMark.astro';
 import StatIcon from './StatIcon.astro';
-import { KIND_LABELS, STATUS_LABELS, benchSummary, fmtX, languageColor, projectStats, url, type Project } from '../lib/data';
+import { KIND_LABELS, STATUS_LABELS, benchSummary, dependsOn, fmtX, languageColor, projectStats, url, type Project } from '../lib/data';
 
 interface Props {
   project: Project;
@@ -12,17 +12,18 @@ const href = url(`${p.slug}/`);
 const bench = benchSummary(p);
 // pub.dev and GitHub numbers from the last sync; missing ones are left out.
 const stats = projectStats(p);
-const facets = [`kind:${p.kind}`, ...p.languages.map((l) => `lang:${l}`), ...p.tags.map((t) => `tag:${t}`)].join('|');
+// How it fits with the rest: what it builds on within Bitanon.
+const builtOn = dependsOn(p).map((d) => d.name);
+const foundation = builtOn.length ? `Built on ${builtOn.join(' and ')}` : p.registry === 'pub' && !p.dependencies.length ? 'Zero dependencies' : null;
 ---
 
 <article
   class="project-card group card relative flex flex-col overflow-hidden p-6 transition duration-300 hover:-translate-y-0.5 hover:border-line-15"
-  data-facets={facets}
   style={`--accent:${p.accent}`}
 >
   <div class="pointer-events-none absolute -top-24 -right-24 size-56 rounded-full opacity-15 blur-3xl transition group-hover:opacity-30" style={`background:${p.accent}`}></div>
   <div class="flex items-start justify-between gap-4">
-    <ProjectMark glyph={p.glyph} icon={p.icon} accent={p.accent} />
+    <ProjectMark glyph={p.glyph} icon={p.icon} accent={p.accent} size="lg" />
     <div class="flex flex-wrap justify-end gap-1.5">
       {
         p.status !== 'stable' && (
@@ -49,6 +50,7 @@ const facets = [`kind:${p.kind}`, ...p.languages.map((l) => `lang:${l}`), ...p.t
     <a href={href} class="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-brand-violet">{p.name}</a>
   </h3>
   <p class="mt-3 flex-1 text-sm leading-relaxed text-muted">{p.tagline || p.description}</p>
+  {foundation && <p class="mt-3 text-xs text-subtle">{foundation}</p>}
 
   {
     bench && bench.median > 1 && (
@@ -64,19 +66,10 @@ const facets = [`kind:${p.kind}`, ...p.languages.map((l) => `lang:${l}`), ...p.t
     )
   }
 
-  {
-    p.tags.length > 0 && (
-      <ul class="mt-5 flex flex-wrap gap-1.5" aria-label="Topics">
-        {p.tags.map((t) => (
-          <li class="rounded-md bg-fg/[0.04] px-2 py-0.5 text-xs text-muted">{t}</li>
-        ))}
-      </ul>
-    )
-  }
-
+  {/* Not on phones: nobody installs a package there. */}
   {
     p.install && (
-      <div class="relative z-10 mt-5 flex items-center gap-2 rounded-lg border border-line-8 bg-canvas/60 py-1.5 pr-1.5 pl-3 font-mono text-xs">
+      <div class="relative z-10 mt-5 flex items-center gap-2 rounded-lg border border-line-8 bg-canvas/60 max-sm:hidden py-1.5 pr-1.5 pl-3 font-mono text-xs">
         <span class="text-faint select-none">$</span>
         <code class="min-w-0 flex-1 truncate text-fg-soft">{p.install}</code>
         <button type="button" data-card-copy={p.install} class="rounded-md p-1 text-subtle transition hover:bg-fg/10 hover:text-fg" aria-label={`Copy: ${p.install}`}>

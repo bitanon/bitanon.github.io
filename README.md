@@ -23,7 +23,9 @@ Nothing about the libraries is written by hand here. At build time,
 `scripts/sync.mjs` clones every repo in [`projects.config.mjs`](projects.config.mjs)
 and pulls live stats from pub.dev, then generates:
 
-- `/` — the brand homepage with a filterable project showcase (`src/pages/index.astro`)
+- `/` — the brand homepage: the Toolbox, then apps and tools, then packages
+  (`src/pages/index.astro`), drawn with the logos and engraving in
+  [`brand/`](brand/README.md)
 - `/<project>/` — an overview with highlights, quickstart, benchmark charts,
   guides, capabilities and the latest release (`src/pages/[slug]/index.astro`).
   Of the README's pictures it shows only an animated demo GIF. When the
@@ -93,9 +95,11 @@ Anything else (an app, a CLI, a package in another language) sets
 },
 ```
 
-The homepage builds its filters (type, language, topic) from whatever values
-appear in the registry, and only shows a filter group once it has two or more
-values. Related projects can share a `collection` to get a featured band.
+The homepage puts libraries and pub.dev packages under "Packages for
+developers" and everything else under "Apps and tools". Related packages can
+share a `collection` to get a row of their own. A project shows its `icon`, an
+image in its own repository, or else the mark drawn in
+[`brand/`](brand/README.md); with neither it shows its `glyph`.
 
 ## Announcing new posts
 
