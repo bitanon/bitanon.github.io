@@ -24,7 +24,7 @@ Nothing about the libraries is written by hand here. At build time,
 and pulls live stats from pub.dev, then generates:
 
 - `/` — the brand homepage: the Toolbox, then apps and tools, then packages
-  (`src/pages/index.astro`), drawn with the logos and engraving in
+  (`src/pages/index.astro`), with the project logos from
   [`brand/`](brand/README.md)
 - `/<project>/` — an overview with highlights, quickstart, benchmark charts,
   guides, capabilities and the latest release (`src/pages/[slug]/index.astro`).

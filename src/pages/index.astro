@@ -5,7 +5,6 @@ import ProjectMark from '../components/ProjectMark.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import HeroOrbit from '../components/HeroOrbit.astro';
 import BenchHighlight from '../components/BenchHighlight.astro';
-import Engraving from '../components/Engraving.astro';
 import ProductCard from '../components/ProductCard.astro';
 import logo from '../assets/logo.png';
 import toolboxMark from '../assets/brand/toolbox.svg?url';
@@ -126,10 +125,6 @@ const principles = [
 <Site jsonLd={homeGraph(Astro.site)}>
   <!-- Hero -->
   <section class="relative overflow-hidden">
-    <div class="pointer-events-none absolute top-1/2 left-[74%] h-[44rem] w-[44rem] -translate-x-1/2 -translate-y-1/2 rounded-full glow [--o:0.5] blur-3xl max-lg:top-[70%] max-lg:left-1/2" style="background: radial-gradient(closest-side, rgba(245,158,11,.32), transparent)"></div>
-    <div class="absolute inset-0 max-lg:hidden"><Engraving at="74% 50%" size="112rem" reach="44rem" clear="15.2rem" opacity={0.2} /></div>
-    <div class="absolute inset-0 lg:hidden"><Engraving at="50% 73%" size="70rem" reach="26rem" clear="9.7rem" opacity={0.2} /></div>
-
     <div class="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 pt-14 pb-16 sm:px-6 sm:pt-20 sm:pb-24 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:pt-24">
       <div class="rise min-w-0">
         {
@@ -201,7 +196,7 @@ const principles = [
   <!-- Toolbox -->
   <section id="toolbox" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-24 sm:px-6">
     <div class="on-ground relative overflow-hidden rounded-3xl border border-line-12 p-6 sm:p-10 lg:p-12">
-      <Engraving at="100% 0%" size="96rem" reach="min(46rem, 62vw)" opacity={0.3} />
+      <div class="pointer-events-none absolute -top-40 -right-40 size-[36rem] rounded-full" style="background: radial-gradient(closest-side, rgba(245,158,11,.16), transparent)"></div>
       <div class="relative grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div>
           <img src={toolboxMark} alt="" width="64" height="64" class="size-16 rounded-2xl ring-1 ring-line-12" />
@@ -396,8 +391,6 @@ const principles = [
   <!-- Closing: fund the work, or follow it -->
   <section id="sponsor" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-28 sm:px-6">
     <div class="on-ground relative overflow-hidden rounded-3xl border border-line-12 px-6 py-12 sm:px-12 sm:py-16">
-      <div class="absolute inset-0 max-lg:hidden"><Engraving at="82% 50%" size="100rem" reach="42rem" opacity={0.3} /></div>
-      <div class="absolute inset-0 lg:hidden"><Engraving at="100% 0%" size="60rem" reach="min(24rem, 50vw)" opacity={0.3} /></div>
       <div class="relative grid items-center gap-12 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div>
           <h2 class="text-3xl font-semibold tracking-tight text-balance text-fg sm:text-4xl">Fund software that respects its users.</h2>

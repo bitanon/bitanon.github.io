@@ -1,11 +1,10 @@
-"""Draws the site's brand images with the shapes of the Bitanon brand kit.
+"""Draws the project marks with the shapes of the Bitanon brand kit.
 
 python brand/draw.py <agent-skills>/plugins/brand/skills/brand-assets/scripts
 
 The kit is https://github.com/bitanon/agent-skills. This writes the marks of
 the projects that hold no logo of their own (brand/marks/<slug>.svg, turned
-into images by scripts/sync.mjs), the Toolbox mark and the engraving behind the
-landing page.
+into images by scripts/sync.mjs) and the Toolbox mark.
 
 Every mark is one family: a letter or sign drawn as a thick rounded line in
 the project's color, on the kit's ground, around an engraved ring and an amber
@@ -129,25 +128,6 @@ def tile(draw, light, deep, label):
     return document(1024, 1024, body, f"{label} logo", gradient(light, deep))
 
 
-def rosette():
-    """The woven ring that the projects orbit on, in white: the page colors it."""
-    bands = (
-        guilloche(470, 26, 48, 14, 1.6, 0.9, color="#fff", uid="a")
-        + guilloche(300, 20, 36, 12, 1.6, 0.8, color="#fff", uid="b")
-    )
-    return document(1024, 1024, bands, "")
-
-
-def engraving():
-    """Bands of engraving around the centre, in white, for CSS masks."""
-    bands, r, i = [], 170, 0
-    while r < 1000:
-        waves = max(16, round(2 * math.pi * r / 60))
-        bands.append(guilloche(r, 17, waves, 9, 1.4, 1, 1000, 1000, color="#fff", uid=f"e{i}"))
-        r, i = r + 76, i + 1
-    return document(2000, 2000, "".join(bands), "")
-
-
 def save(path, svg):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(svg)
@@ -157,5 +137,3 @@ def save(path, svg):
 for name, (draw, light, deep) in MARKS.items():
     folder = ASSETS if name == "toolbox" else HERE / "marks"
     save(folder / f"{name}.svg", tile(draw, light, deep, name))
-save(ASSETS / "rosette.svg", rosette())
-save(ASSETS / "engraving.svg", engraving())
