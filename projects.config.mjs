@@ -8,8 +8,8 @@
  * time by `scripts/sync.mjs`.
  *
  * Projects are not limited to Dart packages. `kind`, `languages`, `tags` and
- * `registry` describe any kind of project, and the homepage builds its filters
- * from whatever values appear here.
+ * `registry` describe any kind of project. The homepage shows libraries and
+ * pub.dev packages in one group, and everything else under apps and tools.
  *
  * @typedef {'library' | 'app' | 'tool' | 'service' | 'other'} Kind
  * @typedef {'stable' | 'beta' | 'alpha' | 'experimental' | 'archived'} Status
@@ -18,9 +18,9 @@
  * @property {string} slug        URL segment, e.g. `hashlib` -> /hashlib/
  * @property {string} name        Display name
  * @property {string} repo        GitHub `owner/name`. Its README.md becomes the guide.
- * @property {Kind} kind          What the project is. Drives the card label and filters.
+ * @property {Kind} kind          What the project is. Drives the card label and the homepage group.
  * @property {string[]} languages Main languages, e.g. ['Dart'] or ['TypeScript', 'Rust']
- * @property {string[]} [tags]    Domain tags shown on cards and used as filters
+ * @property {string[]} [tags]    Domain tags, used as keywords for search engines
  * @property {Status} [status]    Maturity. Defaults to 'stable'.
  * @property {'pub' | 'none'} [registry] Where version and usage stats come from.
  *   'pub' (default) reads pub.dev; 'none' uses the latest GitHub release.
@@ -41,9 +41,11 @@
  *   ("hashlib: SHA-2, BLAKE3, Argon2 and HMAC for Dart · Bitanon"). Keep the
  *   whole title under about 60 characters. Without it the title is the name.
  * @property {string} accent      Brand colour for this project (any CSS colour)
- * @property {string} [glyph]     1-3 characters shown in the project mark
- * @property {string} [icon]      Repo path of a square image shown as the project
- *   mark instead of the glyph, such as an app's icon. Scaled to 256 px.
+ * @property {string} [icon]      Repo path of the project's logo, a square image
+ *   shown as its mark. Scaled to 256 px. Without it the mark is
+ *   brand/marks/<slug>.svg in this repo (see brand/README.md), else the glyph.
+ * @property {string} [glyph]     1-3 characters shown as the mark of a project
+ *   that has no logo yet
  * @property {string} [docsDir] Repo folder whose Markdown files become extra
  *   guide pages. Defaults to `docs`.
  * @property {string} [capabilitiesSection] README heading (any case, emoji
@@ -208,19 +210,18 @@ export const projects = [
     docsDir: 'docs/guide',
     accent: '#f59e0b',
     glyph: 'b',
-    icon: 'brand/logo/seal.png',
+    icon: 'brand/logo/icon.png',
   },
 ];
 
 /**
- * Groups of related projects, shown as a featured band on the homepage.
- * Members are the projects whose `collection` matches the id; they are drawn
- * as a dependency stack when they depend on each other.
+ * Groups of related packages. The homepage gives each group a row of its own,
+ * above the other packages. Members are the projects whose `collection`
+ * matches the id.
  */
 export const collections = [
   {
     id: 'dart-security',
-    eyebrow: 'Featured collection',
     title: 'The Dart security stack',
     description:
       'The building blocks for apps that protect data on the device: three pure-Dart packages that layer cleanly, with codecs at the base, hashing on top of them, and encryption on top of hashing. Each is published and versioned on its own, so you only pull in the layer you need.',

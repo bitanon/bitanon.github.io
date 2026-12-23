@@ -164,22 +164,23 @@ const shotLabel = (file) =>
   );
 
 /**
- * Scales a project's icon from its checkout to a 256 px PNG in public/marks/,
- * where the site serves it as the project mark. Returns its site path, or null
- * without one.
+ * Writes a project's logo as a 256 px PNG in public/marks/, where the site
+ * serves it as the project mark: the `icon` in its checkout, or else the mark
+ * this repo draws for it (brand/marks/<slug>.svg). Returns its site path, or
+ * null without either.
  */
 async function copyIcon(project, dir) {
-  if (!project.icon) return null;
-  const from = path.join(dir, project.icon);
-  if (!fs.existsSync(from)) {
-    warn(`${project.slug}: no icon at ${project.icon}, using the glyph`);
-    return null;
-  }
+  const own = project.icon && path.join(dir, project.icon);
+  if (own && !fs.existsSync(own))
+    warn(`${project.slug}: no icon at ${project.icon}`);
+  const drawn = path.join(root, 'brand', 'marks', `${project.slug}.svg`);
+  const from = [own, drawn].find((file) => file && fs.existsSync(file));
+  if (!from) return null;
   const marks = path.join(root, 'public', 'marks');
   fs.mkdirSync(marks, { recursive: true });
   await sharp(from)
     .resize(256, 256, { fit: 'cover' })
-    .png()
+    .png({ palette: true, quality: 90 })
     .toFile(path.join(marks, `${project.slug}.png`));
   return `marks/${project.slug}.png`;
 }
