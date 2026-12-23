@@ -34,9 +34,10 @@ export interface BenchGroup {
   rate: 'B/s' | 'iB/s' | 'bps' | null;
   rows: { name: string; entries: { label: string; ours: boolean; values: (number | null)[] }[] }[];
 }
-/** A picture of the overview: the README's demo or a pubspec screenshot. */
+/** The overview's demo or a picture: from the README or a pubspec screenshot. */
 export interface Screenshot {
-  src: string;
+  /** Null for an example run, which is text from the README. */
+  src: string | null;
   alt: string;
   caption: string | null;
   label?: string;
@@ -44,7 +45,7 @@ export interface Screenshot {
   height: number | null;
   /** The example program the picture shows the output of (example/x.dart). */
   program?: string | null;
-  /** What that program printed, when the build ran it; shown as text. */
+  /** What it printed, from the build or the README's example run; shown as text. */
   output?: string;
   /** The command that runs it, shown at the prompt. */
   command?: string;

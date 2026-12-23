@@ -473,6 +473,26 @@ function demoProgram(block) {
 }
 
 /**
+ * The first example run in a README, for the overview page's terminal: a
+ * ```console block that starts with "$ command", then what it printed.
+ */
+function consoleExample(md) {
+  const m = /^```console[^\n]*\n\$ ([^\n]+)\n([\s\S]*?)\n```[ \t]*$/m.exec(md);
+  // A second "$" would be another command, not output.
+  if (!m || /^\$ /m.test(m[2])) return null;
+  return {
+    src: null,
+    alt: '',
+    caption: null,
+    program: null,
+    width: null,
+    height: null,
+    command: m[1].trim(),
+    output: m[2].trimEnd(),
+  };
+}
+
+/**
  * The items of a README header's centred list line, such as
  * `<p align="center">AES &middot; ChaCha20 &middot; ML-KEM</p>`, as HTML-escaped
  * text. Empty when the header has none. A line that also holds the bold
@@ -813,6 +833,10 @@ function describeAsset(name) {
     zip: 'ZIP',
   };
   let kind = KINDS[ext] ?? 'Archive';
+  // A command line tool ships as the program itself: "tool-linux-amd64" has no
+  // extension, and "tool-windows-amd64.exe" doesn't call itself an installer.
+  if (!ext || (ext === 'exe' && !has(/setup|install/) && has(/windows[-_.](amd64|x64|x86[-_]64|arm64)\.exe$/)))
+    kind = 'Program';
   // A desktop archive next to an installer runs without installing.
   if (archive && (platform === 'windows' || platform === 'linux'))
     kind = `Portable ${kind === 'ZIP' ? 'ZIP' : 'archive'}`;
@@ -831,8 +855,20 @@ function describeAsset(name) {
               : null;
   const rank =
     (archive ? 2 : ['appimage', 'rpm', 'aab'].includes(ext) ? 1 : 0) +
-    (platform === 'android' && arch !== 'ARM64' ? 0.5 : 0);
-  return { platform, kind, arch, rank };
+    (platform === 'android' && arch !== 'ARM64' ? 0.5 : 0) +
+    // Macs sold since 2020 have Apple silicon.
+    (platform === 'macos' && kind === 'Program' && arch !== 'ARM64' ? 0.5 : 0);
+  // A program's file name says "darwin-arm64"; people know what Mac they have.
+  const ARCHS =
+    platform === 'macos'
+      ? { ARM64: 'Apple silicon', amd64: 'Intel' }
+      : { amd64: 'x86-64' };
+  return {
+    platform,
+    kind,
+    arch: kind === 'Program' ? (ARCHS[arch] ?? arch) : arch,
+    rank,
+  };
 }
 
 /**
@@ -1703,6 +1739,9 @@ async function syncProject(project) {
   };
 
   const changes = parseChangelog(changelog);
+  // Without the unreleased changes (a "_next_" section), which nobody can
+  // install yet. The changelog page still lists them.
+  const released = changes.filter((c) => /^\d/.test(c.version));
 
   // Release dates: pub.dev's publish time per version, else the GitHub release.
   const published = new Map();
@@ -1716,7 +1755,7 @@ async function syncProject(project) {
     if (
       !/^\d/.test(c.version) ||
       !date ||
-      date < (site.blog?.releasesSince ?? '')
+      date < (project.releasePostsSince ?? site.blog?.releasesSince ?? '')
     )
       continue;
     const body = rewriteLinks(c.body, { ...ctx, base: `/${project.slug}/` });
@@ -1778,7 +1817,8 @@ async function syncProject(project) {
         };
       }),
   ];
-  const demo = gallery[0] ?? null;
+  // A README with an example run shows that instead of a picture.
+  const demo = consoleExample(readme) ?? gallery[0] ?? null;
   // A plain bullet list in the intro ("- Works offline") lists features,
   // else the centred "A · B · C" line of a README header.
   const featureList = introBlocks.find((b) => /^[-*+] (?!\*\*)/.test(b));
@@ -1868,7 +1908,7 @@ async function syncProject(project) {
       // Hosted copy at /<slug>/api/, set by scripts/apidocs.mjs once generated.
       api: null,
     },
-    releaseCount: changes.filter((c) => /^\d/.test(c.version)).length,
+    releaseCount: released.length,
     pubPackage: pkg,
     description: latest.pubspec.description,
     version: latest.version,
@@ -1923,13 +1963,13 @@ async function syncProject(project) {
           ...parseMemory(memory.body, overviewCtx),
         }
       : null,
-    latestChanges: changes[0]
+    latestChanges: released[0]
       ? {
-          version: changes[0].version,
-          html: renderHtml(rewriteLinks(changes[0].body, ctx)),
+          version: released[0].version,
+          html: renderHtml(rewriteLinks(released[0].body, ctx)),
         }
       : null,
-    recentVersions: changes.slice(0, 6).map((c) => c.version),
+    recentVersions: released.slice(0, 6).map((c) => c.version),
     benchmarks: bench
       ? {
           headToHead: bench.headToHead,
