@@ -10,6 +10,8 @@
 //   points at the same page there;
 // - the README's badge rows are dropped from the index page, as in the guide;
 // - the canonical URL is pub.dev's copy, which stays the primary one;
+// - links to a guide, example or other file of the repository, which dartdoc
+//   leaves as they are in the Markdown, go to the guide's page or to GitHub;
 // - library and top-level symbol pages are marked for the site search.
 //
 // Must be listed before Starlight in astro.config.mjs: integrations run their
@@ -51,6 +53,41 @@ const searchable = (rel) => /^[^/]+\/[^/]+\.html$/.test(rel) && !/-sidebar\.html
  * drops the same (cleanPreamble in scripts/sync.mjs).
  */
 const badgeRow = /(?:<p>(?:(?!<\/?p\b)[\s\S])*:<\/p>\s*)?<p[^>]*>(?:\s*(?:<a [^>]*>\s*<img [^>]*>\s*<\/a>|→|&rarr;))+\s*<\/p>\s*/g;
+
+/**
+ * Points the relative links that dartdoc copied from Markdown as they were
+ * ("macs.md", "../example/x.dart", "LICENSE") at pages that exist. Its own
+ * links all lead to a file it wrote, so only the others change: a guide goes to
+ * its page on the site, any other file to GitHub.
+ *
+ * The README, on the index page, sits at the top of the repository. A category
+ * page (topics/<name>-topic.html) shows a guide, so its links start at the
+ * guides' folder.
+ */
+function fixRepoLinks(html, rel, { project, base, src, dist }) {
+  const pageDir = path.posix.dirname(rel);
+  const docsDir = project.docsDir ?? 'docs';
+  const mdDir = pageDir === 'topics' ? docsDir : '.';
+  return html.replace(/(<a\b[^>]*?\shref=")([^"#?]+)((?:[#?][^"]*)?")/g, (link, before, href, after) => {
+    if (/^(?:[a-z][a-z\d+.-]*:|\/)/i.test(href)) return link;
+    let file;
+    try {
+      file = decodeURIComponent(href);
+    } catch {
+      return link;
+    }
+    if (fs.existsSync(path.join(src, pageDir, file))) return link;
+    const target = path.posix.join(mdDir, file);
+    if (target.startsWith('..')) return link;
+    if (target.startsWith(`${docsDir}/`) && /\.mdx?$/i.test(target)) {
+      const guide = target.slice(docsDir.length + 1).replace(/\.mdx?$/i, '');
+      // Starlight drops the dots: migrating-to-0.10.md is at migrating-to-010/.
+      const slug = /^(readme|index)$/i.test(guide) ? 'guides' : guide.toLowerCase().replace(/\./g, '');
+      if (fs.existsSync(path.join(dist, project.slug, slug, 'index.html'))) return `${before}${base}${project.slug}/${slug}/${after}`;
+    }
+    return `${before}https://github.com/${project.repo}/blob/${project.github?.branch ?? 'main'}/${encodeURI(target)}${after}`;
+  });
+}
 
 function rewrite(html, rel, { project, base, shell }) {
   const up = '../'.repeat(rel.split('/').length - 1);
@@ -109,7 +146,8 @@ export default function apiDocs() {
             fs.mkdirSync(path.dirname(to), { recursive: true });
             // Sidebar fragments are injected into pages by dartdoc's script, so they stay as they are.
             if (rel.endsWith('.html') && !rel.endsWith('-sidebar.html')) {
-              fs.writeFileSync(to, rewrite(fs.readFileSync(path.join(src, rel), 'utf8'), rel, { project, base, shell }));
+              const html = fixRepoLinks(fs.readFileSync(path.join(src, rel), 'utf8'), rel, { project, base, src, dist });
+              fs.writeFileSync(to, rewrite(html, rel, { project, base, shell }));
               pages++;
             } else fs.copyFileSync(path.join(src, rel), to);
           }
