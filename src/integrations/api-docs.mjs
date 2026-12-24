@@ -27,6 +27,8 @@ const dataFile = path.join(root, 'src', 'data', 'generated', 'projects.json');
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+const noindex = '<meta name="robots" content="noindex, nofollow">\n';
+
 /** Recursively lists files under `dir`, relative to it, with `/` separators. */
 function walk(dir, prefix = '') {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -144,8 +146,13 @@ export default function apiDocs() {
             if (rel === '.stamp') continue;
             const to = path.join(dest, rel);
             fs.mkdirSync(path.dirname(to), { recursive: true });
-            // Sidebar fragments are injected into pages by dartdoc's script, so they stay as they are.
-            if (rel.endsWith('.html') && !rel.endsWith('-sidebar.html')) {
+            if (rel.endsWith('-sidebar.html')) {
+              // Sidebar fragments are injected into pages by dartdoc's script,
+              // which also corrects their links. Opened on its own, a fragment
+              // is a page with no canonical URL whose links are all broken, so
+              // search engines are told to leave it and them alone.
+              fs.writeFileSync(to, noindex + fs.readFileSync(path.join(src, rel), 'utf8'));
+            } else if (rel.endsWith('.html')) {
               const html = fixRepoLinks(fs.readFileSync(path.join(src, rel), 'utf8'), rel, { project, base, src, dist });
               fs.writeFileSync(to, rewrite(html, rel, { project, base, shell }));
               pages++;
