@@ -177,6 +177,12 @@ export function renderRows(list: HTMLElement, rows: { name: string; value: strin
   );
 }
 
+/** Long hex cut in the middle, with its size in bytes. */
+export const short = (hex: string) => (hex.length <= 96 ? hex : `${hex.slice(0, 48)}…${hex.slice(-16)}  (${(hex.length / 2).toLocaleString('en-US')} bytes)`);
+
+/** A row for `renderRows` that shows long hex cut short and copies all of it. */
+export const shortHex = (name: string, hex: string) => ({ name, value: short(hex), copy: hex });
+
 /** Wires every `[data-copy-from]` button on the page to copy that element's value or text. */
 export function wireCopyButtons(root: ParentNode = document) {
   for (const holder of $$(root, '[data-copy-from]')) {

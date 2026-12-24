@@ -18,20 +18,27 @@ export interface Field {
   random?: number;
 }
 export interface Row {
-  /** The result key; `params.*` lists every entry of the object `params`. */
+  /** The result key; `message.opened` looks inside `message`, and `params.*` lists every entry of `params`. */
   key: string;
   label: string;
   when?: [string, string[]];
+  /** Long hex: show the start and the end, and copy all of it. */
+  short?: boolean;
 }
 export interface Props {
   op: string;
   fields: Field[];
   rows: Row[];
-  table?: { key: string; columns: [string, string][] };
+  /** A list in the result; `min` hides a table shorter than that. */
+  table?: { key: string; columns: [string, string][]; min?: number };
   /** Arguments sent every time. */
   fixed?: Record<string, unknown>;
   /** A button label: the tool runs only when it is pressed. */
   submit?: string;
+  /** With `submit`: also run once when the page opens. */
+  start?: boolean;
+  /** Turning `direction` around puts the last output in the input. */
+  flip?: boolean;
 }
 const props = Astro.props;
 const { fields, submit } = props;
@@ -103,27 +110,32 @@ const id = (name: string) => `form-${name}`;
 </div>
 
 <script>
-  import { $, $$, call, latest, live, radio, renderRows, showError } from '../../lib/toolbox-client';
+  import { $, $$, call, latest, live, radio, renderRows, short, showError } from '../../lib/toolbox-client';
 
   type When = [string, string[]];
   type Props = {
     op: string;
     fields: { name: string; type?: string; when?: When }[];
-    rows: { key: string; label: string; when?: When }[];
-    table?: { key: string; columns: [string, string][] };
+    rows: { key: string; label: string; when?: When; short?: boolean }[];
+    table?: { key: string; columns: [string, string][]; min?: number };
     fixed?: Record<string, unknown>;
     submit?: string;
+    start?: boolean;
+    flip?: boolean;
   };
 
   const root = document.getElementById('tb-form')!;
   const config = JSON.parse(root.dataset.config!) as Props;
   const fresh = latest();
+  let output: string | null = null;
 
   const value = (name: string): string => {
     const f = config.fields.find((x) => x.name === name);
     if (f?.type === 'segment') return radio(root, `form-${name}`);
     return ($(root, `[name="${name}"]`) as HTMLInputElement | null)?.value ?? '';
   };
+  /** The value at a key such as `message.opened`. */
+  const at = (r: unknown, key: string) => key.split('.').reduce<any>((v, k) => v?.[k], r);
   const visible = (when?: When) => !when || when[1].includes(value(when[0]));
   const text = (v: unknown) => (v === true ? 'yes' : v === false ? 'no' : v == null || v === '' ? null : String(v));
 
@@ -147,16 +159,18 @@ const id = (name: string) => `form-${name}`;
     const table = $(root, '#form-table');
     const note = $(root, '#form-note');
     rows.hidden = table.hidden = note.hidden = true;
+    output = r.ok && typeof r.value === 'string' ? r.value.trim() : null;
     if (!r.ok) return;
 
-    const out: { name: string; value: string | null }[] = [];
+    const out: { name: string; value: string | null; copy?: string }[] = [];
     for (const row of config.rows) {
       if (!visible(row.when)) continue;
       if (row.key.endsWith('.*')) {
         const obj = (r[row.key.slice(0, -2)] ?? {}) as Record<string, unknown>;
         for (const [k, v] of Object.entries(obj)) out.push({ name: `${row.label} ${k}`, value: text(v) });
-      } else if (text(r[row.key]) != null) {
-        out.push({ name: row.label, value: text(r[row.key]) });
+      } else if (text(at(r, row.key)) != null) {
+        const v = text(at(r, row.key))!;
+        out.push(row.short ? { name: row.label, value: short(v), copy: v } : { name: row.label, value: v });
       }
     }
     if (out.length) {
@@ -168,7 +182,7 @@ const id = (name: string) => `form-${name}`;
       note.hidden = false;
     }
     const list = config.table && (r[config.table.key] as Record<string, unknown>[] | undefined);
-    if (config.table && list?.length) {
+    if (config.table && list && list.length >= (config.table.min ?? 1)) {
       const t = document.createElement('table');
       t.className = 'w-full text-left text-sm';
       const head = t.createTHead().insertRow();
@@ -206,11 +220,14 @@ const id = (name: string) => `form-${name}`;
     const now = el.tagName === 'SELECT' || el.type === 'radio';
     el.addEventListener(now ? 'change' : 'input', () => {
       refresh();
+      if (config.flip && el.name === 'form-direction' && output) ($(root, '[name="input"]') as HTMLInputElement).value = output;
       if (!config.submit) update(now);
+      // A result of another mode is not this one's.
+      else if (el.type === 'radio') for (const id of ['#form-rows', '#form-table', '#form-note', '#form-error']) $(root, id).hidden = true;
     });
   }
   if (config.submit) $(root, '#form-go').addEventListener('click', () => update(true));
   for (const t of $$<HTMLTextAreaElement>(root, 'textarea')) t.value = t.value.trim();
   refresh();
-  if (!config.submit) update(true);
+  if (!config.submit || config.start) update(true);
 </script>

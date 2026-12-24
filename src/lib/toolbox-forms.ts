@@ -17,6 +17,10 @@ const hashes: [string, string][] = options
       ['sha512', 'SHA-512'],
       ['sha3-256', 'SHA3-256'],
     ];
+// The MACs of the engine's `mac` op, with a word where the name needs one.
+const macNames: Record<string, string> = { blake3: 'Keyed BLAKE3', blake2b: 'Keyed BLAKE2b', blake2s: 'Keyed BLAKE2s', poly1305: 'Poly1305 (one-time key)' };
+const macs = (options?.macs ?? [{ id: 'blake3', name: 'BLAKE3' }]).map((m): [string, string] => [m.id, macNames[m.id] ?? m.name]);
+const pick = (list: { id: string; name: string }[] | undefined, fallback: [string, string]): [string, string][] => list?.map((x) => [x.id, x.name]) ?? [fallback];
 const encode = (on: string[]): [string, string[]] => ['direction', on];
 
 export const forms: Record<string, FormProps> = {
@@ -24,6 +28,9 @@ export const forms: Record<string, FormProps> = {
     op: 'unicode',
     fields: [{ name: 'input', label: 'Text', type: 'textarea', value: 'Café ☕ 👋🏽' }],
     rows: [
+      { key: 'isNfc', label: 'Normalized (NFC)' },
+      { key: 'nfc', label: 'NFC form' },
+      { key: 'nfcCodePoints', label: 'NFC code points' },
       { key: 'codePoints', label: 'Code points' },
       { key: 'utf16Units', label: 'UTF-16 units (String.length)' },
       { key: 'utf8Bytes', label: 'UTF-8 bytes' },
@@ -207,6 +214,149 @@ export const forms: Record<string, FormProps> = {
       { key: 'hashHex', label: 'Hash (hex)' },
     ],
   },
+  pem: {
+    op: 'pem',
+    flip: true,
+    fields: [
+      {
+        name: 'direction',
+        label: 'Direction',
+        type: 'segment',
+        options: [
+          ['decode', 'Decode'],
+          ['encode', 'Encode'],
+        ],
+      },
+      {
+        name: 'input',
+        label: 'PEM text, or bytes to write',
+        type: 'textarea',
+        mono: true,
+        value: `-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAGb9ECWmEzf6FQbrBZ9w7lshQhqowtrbLDFw4rXAxZuE=
+-----END PUBLIC KEY-----`,
+        hint: 'A file may hold several blocks, such as a certificate chain. Text around them is left out.',
+      },
+      { name: 'inputFormat', label: 'Bytes as', type: 'select', options: bytesAs, when: encode(['encode']) },
+      { name: 'label', label: 'Label', value: 'PUBLIC KEY', when: encode(['encode']), hint: 'What the bytes are, such as CERTIFICATE or PRIVATE KEY.' },
+      { name: 'outputFormat', label: 'Show bytes as', type: 'select', options: bytesAs.filter(([v]) => v !== 'text'), when: encode(['decode']) },
+    ],
+    rows: [
+      { key: 'label', label: 'Label', when: ['direction', ['decode']] },
+      { key: 'bytes', label: 'Bytes' },
+      { key: 'value', label: 'PEM', when: ['direction', ['encode']] },
+      { key: 'value', label: 'Contents, usually DER', when: ['direction', ['decode']] },
+    ],
+    table: {
+      key: 'blocks',
+      min: 2,
+      columns: [
+        ['label', 'Block'],
+        ['bytes', 'Bytes'],
+        ['value', 'Contents'],
+      ],
+    },
+  },
+  'key-wrap': {
+    op: 'keyWrap',
+    flip: true,
+    fields: [
+      {
+        name: 'algorithm',
+        label: 'Algorithm',
+        type: 'select',
+        options: pick(options?.keyWraps, ['aes-kw', 'AES-KW']),
+      },
+      {
+        name: 'direction',
+        label: 'Direction',
+        type: 'segment',
+        options: [
+          ['wrap', 'Wrap'],
+          ['unwrap', 'Unwrap'],
+        ],
+      },
+      { name: 'key', label: 'Master key (hex)', mono: true, random: 32, value: '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f', hint: '16, 24 or 32 bytes: the key that encrypts keys.' },
+      { name: 'input', label: 'Key to wrap, or wrapped key (hex)', mono: true, random: 32, value: '00112233445566778899aabbccddeeff000102030405060708090a0b0c0d0e0f', hint: 'AES-KW takes 16 bytes or more in steps of 8, AES-KWP any length.' },
+    ],
+    rows: [
+      { key: 'value', label: 'Wrapped key (hex)', when: ['direction', ['wrap']] },
+      { key: 'value', label: 'Key (hex)', when: ['direction', ['unwrap']] },
+      { key: 'bytes', label: 'Bytes' },
+    ],
+  },
+  'format-preserving': {
+    op: 'ff1',
+    flip: true,
+    fields: [
+      {
+        name: 'direction',
+        label: 'Direction',
+        type: 'segment',
+        options: [
+          ['encrypt', 'Encrypt'],
+          ['decrypt', 'Decrypt'],
+        ],
+      },
+      { name: 'input', label: 'Text', mono: true, value: '4111111111111111', hint: 'Only characters of the alphabet: take out spaces and dashes.' },
+      {
+        name: 'alphabet',
+        label: 'Alphabet',
+        type: 'select',
+        options: [
+          ['0123456789', 'Digits'],
+          ['0123456789abcdefghijklmnopqrstuvwxyz', 'Digits and lowercase letters'],
+          ['0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'Digits and uppercase letters'],
+          ['ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'Uppercase letters'],
+          ['0123456789abcdef', 'Hex digits'],
+        ],
+      },
+      { name: 'key', label: 'Key (hex)', mono: true, random: 32, value: '2b7e151628aed2a6abf7158809cf4f3cef4359d8d580aa4f7f036d6f04fc6a94' },
+      { name: 'tweak', label: 'Tweak (optional)', value: 'customer 42', hint: 'Public data that goes with the value. Decrypt with the same one.' },
+    ],
+    rows: [
+      { key: 'value', label: 'Encrypted', when: ['direction', ['encrypt']] },
+      { key: 'value', label: 'Decrypted', when: ['direction', ['decrypt']] },
+    ],
+  },
+  'key-exchange': {
+    op: 'keyAgreement',
+    fields: [
+      {
+        name: 'mode',
+        label: 'What to run',
+        type: 'segment',
+        options: [
+          ['exchange', 'Key exchange'],
+          ['keygen', 'Key pair'],
+          ['shared', 'Shared secret'],
+        ],
+      },
+      { name: 'algorithm', label: 'Curve', type: 'select', options: pick(options?.agreements, ['x25519', 'X25519']) },
+      { name: 'message', label: 'Alice’s message to Bob', value: 'Meet me at the usual place at ten.', when: ['mode', ['exchange']], hint: 'Sealed with the derived key, using XChaCha20-Poly1305.' },
+      { name: 'seed', label: 'Seed (optional, hex)', mono: true, placeholder: 'Empty: a new random seed', when: ['mode', ['keygen']], hint: '32 bytes for X25519, where it is the private key; 56 for P-384.' },
+      { name: 'privateKey', label: 'Your private key (hex)', mono: true, value: '77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a', when: ['mode', ['shared']], hint: 'The keys shown are the example of RFC 7748.' },
+      { name: 'publicKey', label: 'Their public key (hex)', mono: true, value: 'de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f', when: ['mode', ['shared']] },
+    ],
+    submit: 'Run',
+    start: true,
+    rows: [
+      { key: 'alicePrivateKey', label: 'Alice’s private key', short: true },
+      { key: 'alicePublicKey', label: 'Alice’s public key, sent to Bob', short: true },
+      { key: 'bobPrivateKey', label: 'Bob’s private key', short: true },
+      { key: 'bobPublicKey', label: 'Bob’s public key, sent to Alice', short: true },
+      { key: 'aliceSecret', label: 'Secret Alice computes' },
+      { key: 'bobSecret', label: 'Secret Bob computes' },
+      { key: 'match', label: 'Same secret' },
+      { key: 'key', label: 'Key from HKDF-SHA-256' },
+      { key: 'message.sealed', label: 'Sealed by Alice (Base64)' },
+      { key: 'message.opened', label: 'Opened by Bob' },
+      { key: 'seed', label: 'Seed' },
+      { key: 'privateKey', label: 'Private key' },
+      { key: 'publicKey', label: 'Public key' },
+      { key: 'sharedSecret', label: 'Shared secret' },
+    ],
+  },
   mac: {
     op: 'mac',
     fields: [
@@ -214,16 +364,11 @@ export const forms: Record<string, FormProps> = {
         name: 'algorithm',
         label: 'MAC',
         type: 'select',
-        options: [
-          ['blake3', 'Keyed BLAKE3'],
-          ['blake2b', 'Keyed BLAKE2b'],
-          ['blake2s', 'Keyed BLAKE2s'],
-          ['poly1305', 'Poly1305 (one-time key)'],
-        ],
+        options: macs,
       },
-      { name: 'key', label: 'Key (hex)', mono: true, random: 32, value: '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f', hint: '32 bytes for BLAKE3 and Poly1305; up to 64 for BLAKE2b, 32 for BLAKE2s.' },
+      { name: 'key', label: 'Key (hex)', mono: true, random: 32, value: '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f', hint: '32 bytes for BLAKE3 and Poly1305; 16, 24 or 32 for AES-CMAC; up to 64 for BLAKE2b, 32 for BLAKE2s.' },
       { name: 'message', label: 'Message', type: 'textarea', value: 'The quick brown fox jumps over the lazy dog' },
-      { name: 'bits', label: 'Output bits', type: 'number', placeholder: 'Default for the MAC', when: ['algorithm', ['blake3', 'blake2b', 'blake2s']] },
+      { name: 'bits', label: 'Output bits', type: 'number', placeholder: 'Default for the MAC', when: ['algorithm', ['blake3', 'blake2b', 'blake2s', 'aes-cmac']] },
     ],
     fixed: { keyFormat: 'hex' },
     rows: [

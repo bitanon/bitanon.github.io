@@ -15,6 +15,7 @@ import Bcrypt from '../../components/toolbox/Bcrypt.astro';
 import Kdf from '../../components/toolbox/Kdf.astro';
 import Encrypt from '../../components/toolbox/Encrypt.astro';
 import MlKem from '../../components/toolbox/MlKem.astro';
+import Sign from '../../components/toolbox/Sign.astro';
 import Uuid from '../../components/toolbox/Uuid.astro';
 import Random from '../../components/toolbox/Random.astro';
 import Totp from '../../components/toolbox/Totp.astro';
@@ -95,6 +96,7 @@ const checksumIds = ofKind(['checksum', 'fast'], checksumFirst, checksumFirst);
         {tool.id === 'kdf' && <Kdf />}
         {tool.id === 'encrypt' && <Encrypt />}
         {tool.id === 'ml-kem' && <MlKem />}
+        {tool.id === 'signature' && <Sign />}
         {tool.id === 'uuid' && <Uuid />}
         {tool.id === 'random' && <Random />}
         {tool.id === 'totp' && <Totp />}

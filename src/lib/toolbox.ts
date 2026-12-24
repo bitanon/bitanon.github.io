@@ -4,7 +4,7 @@ import generated from '../data/generated/toolbox.json';
 import { projects, url } from './data';
 import { rfcUrl } from './rfc.mjs';
 
-export type ToolCategory = 'Hash' | 'Encode' | 'Passwords' | 'Encrypt' | 'Generate';
+export type ToolCategory = 'Hash' | 'Encode' | 'Passwords' | 'Encrypt' | 'Public key' | 'Generate';
 export type Library = 'convertlib' | 'hashlib' | 'cipherlib';
 
 export interface Spec {
@@ -28,7 +28,7 @@ export interface Tool {
   keywords?: string[];
 }
 
-export const CATEGORIES: ToolCategory[] = ['Hash', 'Encode', 'Passwords', 'Encrypt', 'Generate'];
+export const CATEGORIES: ToolCategory[] = ['Hash', 'Encode', 'Passwords', 'Encrypt', 'Public key', 'Generate'];
 
 const RFC = (n: number) => ({ label: `RFC ${n}`, href: rfcUrl(n) });
 const FIPS = (n: string, href: string) => ({ label: `FIPS ${n}`, href });
@@ -99,12 +99,12 @@ void main() {
   },
   {
     id: 'mac',
-    name: 'BLAKE3, BLAKE2 and Poly1305 MACs',
+    name: 'BLAKE3, BLAKE2, AES-CMAC and Poly1305',
     category: 'Hash',
-    summary: 'Keyed hashes without HMAC: keyed BLAKE3, BLAKE2 and Poly1305.',
-    description: 'Compute a keyed BLAKE3, BLAKE2b or BLAKE2s MAC, or a Poly1305 one-time authenticator, in your browser. The key never leaves your device.',
+    summary: 'MACs without HMAC: keyed BLAKE3 and BLAKE2, AES-CMAC and Poly1305.',
+    description: 'Compute a keyed BLAKE3, BLAKE2b or BLAKE2s MAC, an AES-CMAC, or a Poly1305 one-time authenticator, in your browser. The key never leaves your device.',
     library: 'hashlib',
-    specs: [{ label: 'BLAKE3 spec', href: 'https://github.com/BLAKE3-team/BLAKE3-specs/blob/master/blake3.pdf' }, RFC(7693), RFC(8439)],
+    specs: [{ label: 'BLAKE3 spec', href: 'https://github.com/BLAKE3-team/BLAKE3-specs/blob/master/blake3.pdf' }, RFC(7693), RFC(4493), RFC(8439)],
     dart: `import 'package:hashlib/codecs.dart';
 import 'package:hashlib/hashlib.dart';
 
@@ -116,7 +116,7 @@ void main() {
   // Poly1305: a new key for every message
   print(poly1305.by(key).string('message').hex());
 }`,
-    keywords: ['blake3 mac', 'keyed blake3', 'keyed blake2', 'poly1305', 'mac', 'authenticator'],
+    keywords: ['blake3 mac', 'keyed blake3', 'keyed blake2', 'aes-cmac', 'cmac', 'omac', 'poly1305', 'mac', 'authenticator'],
   },
   // Encode
   {
@@ -244,10 +244,10 @@ void main() {
     id: 'unicode',
     name: 'Unicode inspector',
     category: 'Encode',
-    summary: 'See each code point and its UTF-8, UTF-16 and UTF-32 bytes.',
-    description: 'Split text into Unicode code points and see the UTF-8, UTF-16 and UTF-32 bytes of each, with the length of the text in every encoding.',
+    summary: 'See each code point, its UTF-8, UTF-16 and UTF-32 bytes, and the NFC form.',
+    description: 'Split text into Unicode code points and see the UTF-8, UTF-16 and UTF-32 bytes of each, with the length of the text in every encoding and its normalized form (NFC).',
     library: 'convertlib',
-    specs: [RFC(3629), RFC(2781), { label: 'Unicode', href: 'https://www.unicode.org/versions/latest/' }],
+    specs: [RFC(3629), RFC(2781), { label: 'Unicode', href: 'https://www.unicode.org/versions/latest/' }, { label: 'UAX #15', href: 'https://www.unicode.org/reports/tr15/' }],
     dart: `import 'package:convertlib/convertlib.dart';
 
 void main() {
@@ -257,8 +257,10 @@ void main() {
   print(toHex(toUtf8(text))); // 10 bytes
   print(toHex(toUtf16(text)));
   print(toHex(toUtf32(text)));
+  // One é, or an e and an accent? NFC makes them the same
+  print(toNfc('e\\u0301') == 'é'); // true
 }`,
-    keywords: ['utf-8', 'utf-16', 'utf-32', 'code point', 'emoji', 'surrogate pair', 'string length', 'character'],
+    keywords: ['utf-8', 'utf-16', 'utf-32', 'code point', 'emoji', 'surrogate pair', 'string length', 'character', 'normalization', 'nfc', 'combining accent'],
   },
   {
     id: 'bech32',
@@ -346,6 +348,28 @@ void main() {
   print(toHex(fromBigInt(BigInt.from(1009)))); // f103
 }`,
     keywords: ['bigint', 'big integer', 'endian', 'byte order', 'decimal', 'number to bytes'],
+  },
+  {
+    id: 'pem',
+    name: 'PEM decoder and encoder',
+    category: 'Encode',
+    summary: 'The bytes inside a key or certificate file, or bytes as a PEM block.',
+    description: 'Read every block of a PEM file, such as a key or a certificate chain, to its label and bytes in hex or Base64, or write bytes as a PEM block, in your browser.',
+    library: 'convertlib',
+    specs: [RFC(7468)],
+    dart: `import 'package:convertlib/convertlib.dart';
+
+void main() {
+  final pem = toPem(PemData('PUBLIC KEY', fromHex(
+      '302a300506032b6570032100'
+      '19bf44096984cdfe8541bac167dc3b96c85086aa30b6b6cb0c5c38ad703166e1')));
+  print(pem);
+
+  final data = fromPem(pem);
+  print(data.label); // PUBLIC KEY
+  print(data.bytes.length); // 44
+}`,
+    keywords: ['pem', 'der', 'certificate', 'x509', 'public key', 'private key', 'crt', 'begin certificate', 'openssl', 'pem to hex'],
   },
   // Passwords
   {
@@ -437,10 +461,10 @@ void main() {
     id: 'encrypt',
     name: 'Encrypt and decrypt',
     category: 'Encrypt',
-    summary: 'XChaCha20-Poly1305, ChaCha20-Poly1305, AES-GCM, AES-GCM-SIV, AES-CCM and secretbox.',
-    description: 'Encrypt and decrypt with XChaCha20-Poly1305, ChaCha20-Poly1305, AES-GCM, AES-GCM-SIV, AES-CCM and XSalsa20-Poly1305 (NaCl secretbox) in your browser. Tampering is detected.',
+    summary: 'XChaCha20-Poly1305, ChaCha20-Poly1305, AES-GCM, SIV, CCM, EAX and OCB, and secretbox.',
+    description: 'Encrypt and decrypt with XChaCha20-Poly1305, ChaCha20-Poly1305, AES-GCM, AES-GCM-SIV, AES-CCM, AES-SIV, AES-EAX, AES-OCB and XSalsa20-Poly1305 (NaCl secretbox) in your browser. Tampering is detected.',
     library: 'cipherlib',
-    specs: [{ label: 'NIST SP 800-38D', href: 'https://csrc.nist.gov/pubs/sp/800/38/d/final' }, RFC(8439), { label: 'XChaCha draft', href: 'https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-xchacha' }, RFC(8452), RFC(3610)],
+    specs: [{ label: 'NIST SP 800-38D', href: 'https://csrc.nist.gov/pubs/sp/800/38/d/final' }, RFC(8439), { label: 'XChaCha draft', href: 'https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-xchacha' }, RFC(8452), RFC(3610), RFC(5297), RFC(7253)],
     dart: `import 'package:cipherlib/cipherlib.dart';
 import 'package:cipherlib/codecs.dart';
 import 'package:cipherlib/random.dart';
@@ -461,7 +485,7 @@ void main() {
   print(toHex(out.tag));
   aes.dispose();
 }`,
-    keywords: ['aes', 'gcm', 'gcm-siv', 'ccm', 'chacha20', 'xchacha20', 'poly1305', 'secretbox', 'nacl', 'aead', 'cipher'],
+    keywords: ['aes', 'gcm', 'gcm-siv', 'ccm', 'aes-siv', 'eax', 'ocb', 'chacha20', 'xchacha20', 'poly1305', 'secretbox', 'nacl', 'aead', 'cipher'],
   },
   {
     id: 'aes',
@@ -495,30 +519,6 @@ void main() {
   tf.dispose();
 }`,
     keywords: ['aes-cbc', 'aes-ctr', 'aes-ecb', 'aes-xts', 'blowfish', 'twofish', 'pkcs7', 'padding', 'iv', 'decrypt aes', 'cfb', 'ofb', 'block cipher'],
-  },
-  {
-    id: 'ml-kem',
-    name: 'ML-KEM key exchange',
-    category: 'Encrypt',
-    summary: 'The FIPS 203 post-quantum KEM step by step, or on your own keys.',
-    description: 'Run an ML-KEM-512, 768 or 1024 key exchange in your browser, use the shared secret to seal a message, see a changed ciphertext rejected, or generate, encapsulate and decapsulate with your own keys.',
-    library: 'cipherlib',
-    specs: [FIPS('203', 'https://csrc.nist.gov/pubs/fips/203/final')],
-    dart: `import 'package:cipherlib/cipherlib.dart';
-import 'package:cipherlib/codecs.dart';
-
-void main() {
-  final kem = MLKEM.kem768();
-  final alice = kem.keygen(); // or keygen(seed: 64 bytes)
-  final bob = kem.encaps(alice.encapsulationKey);
-  final secret = kem.decaps(alice.decapsulationKey, bob.cipherText);
-  print(secret.isEqual(bob.sharedSecret)); // true, in constant time
-
-  // The secret keys an AEAD
-  final sealed = XChaCha20Poly1305(bob.sharedSecret.bytes).seal(toUtf8('hi'));
-  print(fromUtf8(XChaCha20Poly1305(secret.bytes).open(sealed)));
-}`,
-    keywords: ['kyber', 'post-quantum', 'pqc', 'kem', 'encapsulate', 'decapsulate', 'implicit rejection', 'hybrid encryption'],
   },
   {
     id: 'stream-cipher',
@@ -563,6 +563,130 @@ void main() {
   print(kdf.convert(secret).hex());
 }`,
     keywords: ['hkdf', 'key derivation', 'extract and expand', 'shared secret', 'subkey'],
+  },
+  {
+    id: 'key-wrap',
+    name: 'AES key wrap',
+    category: 'Encrypt',
+    summary: 'Encrypt one key under another with AES-KW or AES-KWP, and unwrap it.',
+    description: 'Wrap a key under a master key with AES-KW (RFC 3394) or AES-KWP (RFC 5649), or unwrap one, in your browser. A changed byte or the wrong master key is refused.',
+    library: 'cipherlib',
+    specs: [RFC(3394), RFC(5649), { label: 'NIST SP 800-38F', href: 'https://csrc.nist.gov/pubs/sp/800/38/f/final' }],
+    dart: `import 'package:cipherlib/cipherlib.dart';
+import 'package:cipherlib/codecs.dart';
+import 'package:cipherlib/random.dart';
+
+void main() {
+  final master = AES(randomBytes(32));
+  final dataKey = randomBytes(32);
+  final wrapped = master.kw().wrap(dataKey);
+  print(toHex(wrapped)); // 40 bytes: store it next to the data
+  final back = master.kw().unwrap(wrapped); // throws if changed
+  print(toHex(back) == toHex(dataKey)); // true
+  master.dispose();
+}`,
+    keywords: ['key wrap', 'aes-kw', 'aes-kwp', 'kek', 'key encryption key', 'envelope encryption', 'unwrap', 'a256kw'],
+  },
+  {
+    id: 'format-preserving',
+    name: 'Format-preserving encryption',
+    category: 'Encrypt',
+    summary: 'Encrypt digits into digits with AES-FF1, at the same length.',
+    description: 'Encrypt a number or a code into another of the same length and alphabet with AES-FF1 (NIST SP 800-38G), and decrypt it, in your browser.',
+    library: 'cipherlib',
+    specs: [{ label: 'NIST SP 800-38G', href: 'https://csrc.nist.gov/pubs/sp/800/38/g/upd1/final' }],
+    dart: `import 'package:cipherlib/cipherlib.dart';
+import 'package:cipherlib/codecs.dart';
+import 'package:cipherlib/random.dart';
+
+void main() {
+  final aes = AES(randomBytes(32));
+  final ff1 = aes.ff1(); // digits, unless you pass an alphabet
+  // The tweak is public: here, the digits left in the clear
+  final tweak = toUtf8('411111');
+  final hidden = ff1.encryptString('1111111111', tweak: tweak);
+  print(hidden); // ten other digits
+  print(ff1.decryptString(hidden, tweak: tweak)); // 1111111111
+  aes.dispose();
+}`,
+    keywords: ['ff1', 'fpe', 'format preserving encryption', 'tokenization', 'card number', 'pan', 'pseudonymization', 'mask digits'],
+  },
+  // Public key
+  {
+    id: 'signature',
+    name: 'Digital signatures',
+    category: 'Public key',
+    summary: 'Sign and verify with Ed25519, ECDSA P-384 or the post-quantum ML-DSA.',
+    description: 'Make a key pair, sign a message and verify a signature with Ed25519, ECDSA P-384 or the post-quantum ML-DSA-44, 65 and 87, in your browser. The private key never leaves your device.',
+    library: 'cipherlib',
+    specs: [RFC(8032), FIPS('186-5', 'https://csrc.nist.gov/pubs/fips/186-5/final'), FIPS('204', 'https://csrc.nist.gov/pubs/fips/204/final'), RFC(6979)],
+    dart: `import 'package:cipherlib/cipherlib.dart';
+import 'package:cipherlib/codecs.dart';
+
+void main() {
+  const scheme = Ed25519(); // or ECDSA.p384(), MLDSA.dsa65()
+  final keys = scheme.keygen();
+  final message = toUtf8('Pay Bob 10 euros.');
+  final signature = scheme.sign(keys.privateKey, message);
+  print(toHex(signature));
+
+  print(scheme.verify(keys.publicKey, message, signature)); // true
+  final other = toUtf8('Pay Bob 99 euros.');
+  print(scheme.verify(keys.publicKey, other, signature)); // false
+}`,
+    keywords: ['ed25519', 'eddsa', 'ecdsa', 'p-384', 'secp384r1', 'es384', 'ml-dsa', 'dilithium', 'post-quantum signature', 'sign message', 'verify signature', 'public key', 'private key', 'key pair'],
+  },
+  {
+    id: 'key-exchange',
+    name: 'X25519 and ECDH key exchange',
+    category: 'Public key',
+    summary: 'Diffie-Hellman on a curve: two key pairs, one shared secret.',
+    description: 'Run an X25519 or ECDH P-384 key exchange in your browser: make both key pairs, see both sides reach one secret, derive a key with HKDF and seal a message with it. Or run one side on your own keys.',
+    library: 'cipherlib',
+    specs: [RFC(7748), { label: 'NIST SP 800-56A', href: 'https://csrc.nist.gov/pubs/sp/800/56/a/r3/final' }, RFC(5869)],
+    dart: `import 'package:cipherlib/cipherlib.dart';
+import 'package:cipherlib/hashlib.dart';
+
+void main() {
+  const curve = X25519(); // or ECDH.p384()
+  final alice = curve.keygen();
+  final bob = curve.keygen();
+
+  // Each side: my private key, your public key
+  final atAlice = curve.sharedSecret(alice.privateKey, bob.publicKey);
+  final atBob = curve.sharedSecret(bob.privateKey, alice.publicKey);
+  print(atAlice.isEqual(atBob)); // true
+
+  // Never use the secret as a key directly: derive one
+  final info = [...alice.publicKey, ...bob.publicKey];
+  final key = hkdf(atAlice.bytes, info: info);
+  print(key.bytes.length); // 32
+}`,
+    keywords: ['x25519', 'ecdh', 'curve25519', 'diffie-hellman', 'p-384', 'secp384r1', 'shared secret', 'key agreement', 'public key'],
+  },
+  {
+    id: 'ml-kem',
+    name: 'ML-KEM key exchange',
+    category: 'Public key',
+    summary: 'The post-quantum KEM step by step, on its own or in a hybrid with a curve.',
+    description: 'Run an ML-KEM-512, 768 or 1024 key exchange, or a hybrid with X25519 or P-384, in your browser. Use the shared secret to seal a message, see a changed ciphertext rejected, or generate, encapsulate and decapsulate with your own keys.',
+    library: 'cipherlib',
+    specs: [FIPS('203', 'https://csrc.nist.gov/pubs/fips/203/final'), { label: 'X-Wing draft', href: 'https://datatracker.ietf.org/doc/html/draft-connolly-cfrg-xwing-kem' }, { label: 'Hybrid KEM draft', href: 'https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-concrete-hybrid-kems' }],
+    dart: `import 'package:cipherlib/cipherlib.dart';
+import 'package:cipherlib/codecs.dart';
+
+void main() {
+  final kem = MLKEM.kem768(); // or const XWing(), a hybrid
+  final alice = kem.keygen(); // or keygen(seed: 64 bytes)
+  final bob = kem.encaps(alice.encapsulationKey);
+  final secret = kem.decaps(alice.decapsulationKey, bob.cipherText);
+  print(secret.isEqual(bob.sharedSecret)); // true, in constant time
+
+  // The secret keys an AEAD
+  final sealed = XChaCha20Poly1305(bob.sharedSecret.bytes).seal(toUtf8('hi'));
+  print(fromUtf8(XChaCha20Poly1305(secret.bytes).open(sealed)));
+}`,
+    keywords: ['kyber', 'post-quantum', 'pqc', 'kem', 'encapsulate', 'decapsulate', 'implicit rejection', 'hybrid encryption', 'x-wing', 'x25519mlkem768', 'mlkem1024-p384'],
   },
   // Generate
   {
@@ -654,13 +778,37 @@ export const engine = generated as {
   options?: EngineOptions | null;
 };
 
+export interface AeadOption {
+  id: string;
+  name: string;
+  keySizes: number[];
+  aad: boolean;
+  nonceSize: number;
+  /** Whether it takes nonces of other sizes too. */
+  anyNonce: boolean;
+}
+
+export interface SignatureOption {
+  id: string;
+  name: string;
+  postQuantum: boolean;
+  /** Whether it takes a context. */
+  context: boolean;
+  /** Whether it always gives the same signature of a message. */
+  repeats: boolean;
+  seed: number;
+  privateKey: number;
+  publicKey: number;
+  signature: number;
+}
+
 /** Every choice the engine's operations take (its `options` op), with display names. */
 export interface EngineOptions {
   formats: { id: string; label: string; kind: string }[];
   hashes: { id: string; name: string; kind: 'secure' | 'legacy' | 'fast' | 'checksum'; hmac: boolean }[];
   hashKinds: Record<string, string>;
-  macs: { id: string; name: string; keySize?: number; maxBits?: number }[];
-  aeads: { id: string; name: string; keySizes: number[]; aad: boolean }[];
+  macs: { id: string; name: string; keySizes?: number[]; maxBits: number }[];
+  aeads: AeadOption[];
   blockCiphers: { id: string; name: string; blockSize: number; modes: { id: string; name: string }[] }[];
   paddings: { id: string; name: string }[];
   streamCiphers: { id: string; name: string; nonceSize: number }[];
@@ -668,8 +816,12 @@ export interface EngineOptions {
   argon2Presets: { id: string; memory: number; iterations: number; parallelism: number }[];
   generators: string[];
   uuidVersions: number[];
-  mlkem: { level: number; encapsulationKey: number; decapsulationKey: number; ciphertext: number }[];
+  keyWraps: { id: string; name: string }[];
+  signatures: SignatureOption[];
+  agreements: { id: string; name: string; seed: number; privateKey: number; publicKey: number; sharedSecret: number }[];
+  kems: { id: string; name: string; hybrid: boolean; seed: number; encapsulationKey: number; decapsulationKey: number; ciphertext: number }[];
 }
+
 /**
  * The engine's choices, or null when this build has no engine. Pages
  * list what the engine offers, so the two never drift apart.
