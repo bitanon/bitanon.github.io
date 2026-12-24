@@ -50,8 +50,18 @@ function withLastmod(item) {
   return date ? { ...item, lastmod: new Date(date).toISOString() } : item;
 }
 
+// Guide pages that moved (`movedPages` in projects.config.mjs). GitHub Pages
+// has no server redirects, so Astro writes a page at each old address that
+// sends visitors and search engines on. The sitemap leaves these out.
+const redirects = Object.fromEntries(
+  projects.flatMap((p) =>
+    Object.entries(p.movedPages ?? {}).map(([from, to]) => [`/${p.slug}/${from}/`, `${BASE_PATH}${p.slug}/${to}/`]),
+  ),
+);
+
 export default defineConfig({
   site: SITE_URL,
+  redirects,
   fonts: [
     {
       provider: fontProviders.local(),

@@ -48,6 +48,10 @@
  *   that has no logo yet
  * @property {string} [docsDir] Repo folder whose Markdown files become extra
  *   guide pages. Defaults to `docs`.
+ * @property {Record<string, string>} [movedPages] Guide pages that were renamed
+ *   or removed, as old path -> the page that covers it now, both under the
+ *   project's own URL. The old address redirects, so links and search results
+ *   that still point there keep working.
  * @property {string} [capabilitiesSection] README heading (any case, emoji
  *   ignored) to show as the capabilities section of the overview page. When
  *   omitted or not found, the first "Supported…", "Features" or "Algorithms"
@@ -67,6 +71,13 @@ export const projects = [
     name: 'convertlib',
     repo: 'bitanon/convertlib',
     docsDir: 'guides',
+    movedPages: {
+      'guide/getting-started': 'getting-started',
+      'guide/choosing-a-codec': 'choosing-a-codec',
+      'guide/errors-and-untrusted-input': 'errors-and-untrusted-input',
+      'develop/architecture': 'architecture',
+      'develop/contributing': 'contributing',
+    },
     kind: 'library',
     languages: ['Dart'],
     tags: ['Encoding'],
@@ -168,6 +179,12 @@ export const projects = [
     tagline: 'A zero-dependency microbenchmark harness for Dart.',
     install: 'dart pub add dev:microbench',
     docsDir: 'guides',
+    movedPages: {
+      'comparison-tables': 'comparison',
+      recipes: 'writing-benchmarks',
+      'reports-and-ci': 'regressions-and-ci',
+      'trustworthy-numbers': 'reading-results',
+    },
     capabilitiesSection: 'Choosing a benchmark API',
     accent: '#22d3ee',
     glyph: 'μ',
