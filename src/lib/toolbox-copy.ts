@@ -264,17 +264,17 @@ export const toolCopy: Record<string, ToolCopy> = {
     title: 'AES-GCM, ChaCha20-Poly1305 and XChaCha20 encryption',
     about: [
       'AES-GCM and ChaCha20-Poly1305 are authenticated ciphers (AEADs): besides encrypting, they produce a 16-byte tag, and decryption fails if the ciphertext, tag or associated data were changed. They are the ciphers TLS 1.3 uses.',
-      'Six are here. XChaCha20-Poly1305 takes a 24-byte nonce, long enough to choose at random for every message. AES-GCM-SIV (RFC 8452) survives a repeated nonce, revealing only that two messages were equal. AES-CCM (RFC 3610) is the one in Wi-Fi and Bluetooth, and XSalsa20-Poly1305 is NaCl’s secretbox.',
+      'XChaCha20-Poly1305 takes a 24-byte nonce, long enough to choose at random for every message. AES-GCM-SIV (RFC 8452) and AES-SIV (RFC 5297) survive a repeated nonce, revealing only that two messages were equal. AES-CCM (RFC 3610) is the one in Wi-Fi and Bluetooth, AES-EAX and AES-OCB (RFC 7253) are two more modes of AES, and XSalsa20-Poly1305 is NaCl’s secretbox.',
       'Encrypt text and get the ciphertext, tag and nonce in hex, and the sealed box: all three in one Base64 string, the way you would store or send them. Paste either back to decrypt.',
     ],
     faq: [
       {
         q: 'What happens if I reuse a nonce?',
-        a: 'With AES-GCM and ChaCha20-Poly1305, reusing a nonce with the same key can reveal the XOR of the two plaintexts and let an attacker forge messages. Use a fresh nonce for every message, XChaCha20-Poly1305 with random nonces, or AES-GCM-SIV where a repeat could happen.',
+        a: 'With AES-GCM and ChaCha20-Poly1305, reusing a nonce with the same key can reveal the XOR of the two plaintexts and let an attacker forge messages. Use a fresh nonce for every message, XChaCha20-Poly1305 with random nonces, or AES-GCM-SIV or AES-SIV where a repeat could happen.',
       },
       {
         q: 'Which one should I use?',
-        a: 'XChaCha20-Poly1305 with a random nonce is the hardest to misuse. Use AES-GCM or ChaCha20-Poly1305 when a protocol calls for them, and AES-CCM or secretbox to work with systems that use them.',
+        a: 'XChaCha20-Poly1305 with a random nonce is the hardest to misuse. Use AES-GCM or ChaCha20-Poly1305 when a protocol calls for them, and the others to work with systems that use them.',
       },
       {
         q: 'What is associated data?',
@@ -310,8 +310,9 @@ export const toolCopy: Record<string, ToolCopy> = {
     title: 'ML-KEM (Kyber) post-quantum key exchange demo',
     about: [
       'ML-KEM is the post-quantum key encapsulation mechanism standardized by NIST in FIPS 203, based on CRYSTALS-Kyber. It lets two parties agree on a shared secret in a way that is believed to resist attacks by quantum computers.',
-      'Pick ML-KEM-512, 768 or 1024 and run one exchange: Alice makes a key pair from a 64-byte seed, Bob encapsulates a 32-byte secret to her encapsulation key, and Alice decapsulates it. Bob then seals a message with XChaCha20-Poly1305 under the secret, and Alice opens it with hers. The page shows every seed, key and ciphertext, so you can see their sizes and check that both secrets match.',
-      'Flip one bit of the ciphertext to see implicit rejection: decapsulation does not fail with an error, it returns an unrelated secret, so the message no longer opens. The other tabs run one step at a time on keys you paste, and the size of a key or ciphertext tells the page which parameter set it is.',
+      'Pick a parameter set and run one exchange: Alice makes a key pair from a seed, Bob encapsulates a 32-byte secret to her encapsulation key, and Alice decapsulates it. Bob then seals a message with XChaCha20-Poly1305 under the secret, and Alice opens it with hers. The page shows every seed, key and ciphertext, so you can see their sizes and check that both secrets match.',
+      'Flip one bit of the ciphertext to see implicit rejection: decapsulation does not fail with an error, it returns an unrelated secret, so the message no longer opens. The other tabs run one step at a time on keys you paste, and the size of a key or ciphertext tells the page which algorithm it is.',
+      'A hybrid runs ML-KEM and an elliptic curve side by side and mixes both secrets, so it holds as long as either one does. X-Wing is ML-KEM-768 with X25519, and MLKEM1024-P384 is ML-KEM-1024 with ECDH on P-384. Both are IETF drafts, so their details may still change.',
     ],
     faq: [
       {
@@ -319,12 +320,16 @@ export const toolCopy: Record<string, ToolCopy> = {
         a: 'ML-KEM-768 is the general-purpose choice and the one most deployments use. ML-KEM-512 is smaller and faster, and ML-KEM-1024 gives the highest security margin.',
       },
       {
+        q: 'Should I use ML-KEM alone or a hybrid?',
+        a: 'A hybrid is the careful choice while ML-KEM is young: a flaw found in it would still leave the curve standing. TLS and SSH have moved to hybrids for this reason. ML-KEM alone is smaller to implement, and some profiles ask for it.',
+      },
+      {
         q: 'Does ML-KEM encrypt my data?',
         a: 'No. It only agrees on a 32-byte shared secret. That secret is then used as the key for a symmetric cipher such as XChaCha20-Poly1305 or AES-GCM, as step 4 shows.',
       },
       {
         q: 'Why store the seed instead of the decapsulation key?',
-        a: 'The 64-byte seed (d and z in FIPS 203) gives the whole key pair back, while the decapsulation key is 1,632 to 3,168 bytes. Keep the seed as secret as the key itself.',
+        a: 'The 64-byte seed (d and z in FIPS 203) gives the whole key pair back, while the ML-KEM decapsulation key is 1,632 to 3,168 bytes. A hybrid has only a 32-byte seed. Keep the seed as secret as the key itself.',
       },
       {
         q: 'What happens with a wrong or changed ciphertext?',
@@ -390,9 +395,10 @@ export const toolCopy: Record<string, ToolCopy> = {
     ],
   },
   mac: {
-    title: 'Keyed BLAKE3, BLAKE2 and Poly1305 MAC generator',
+    title: 'AES-CMAC, keyed BLAKE3, BLAKE2 and Poly1305 MAC generator',
     about: [
       'HMAC turns any hash into a message authentication code by hashing twice. BLAKE2 and BLAKE3 were designed with a key input of their own, so a keyed BLAKE hash is a MAC in one pass, and as strong as HMAC.',
+      'AES-CMAC (RFC 4493, NIST SP 800-38B) makes a MAC from the AES cipher instead of a hash, for devices and protocols that have AES already. Its tag is 16 bytes, or fewer when a protocol cuts it short.',
       'Poly1305 is different: a very fast authenticator whose key must be used for one message only. It is the tag inside ChaCha20-Poly1305, where each message gets a fresh key from the cipher.',
     ],
     faq: [
@@ -412,8 +418,13 @@ export const toolCopy: Record<string, ToolCopy> = {
     about: [
       'Text is a sequence of Unicode code points, and an encoding decides how each becomes bytes: UTF-8 uses 1 to 4 bytes, UTF-16 two or four, UTF-32 always four. An emoji outside the Basic Multilingual Plane takes a surrogate pair of two UTF-16 units.',
       'Type any text to see each code point with its bytes in all three encodings, and the length of the whole text in each. That is why a string’s length in JavaScript or Dart, which counts UTF-16 units, can differ from the number of characters you see.',
+      'The page also says whether the text is in Normalization Form C (NFC), and shows that form when it is not. An é can be one code point, or an e followed by a combining accent: they look the same, but they are not equal as strings and hash differently.',
     ],
     faq: [
+      {
+        q: 'Why are two strings that look the same not equal?',
+        a: 'They may spell a character with different code points, such as é as U+00E9 or as e and U+0301. File names from macOS and text from different keyboards can differ this way. Normalize both to NFC before you compare, hash or sign them.',
+      },
       {
         q: 'Why does an emoji count as 2 in String.length?',
         a: 'Dart and JavaScript strings are UTF-16. Code points above U+FFFF, which include most emoji, are stored as a surrogate pair of two units. Skin tones and flags combine several code points into one symbol, so they count even more.',
@@ -527,6 +538,118 @@ export const toolCopy: Record<string, ToolCopy> = {
       {
         q: 'Do I need a salt?',
         a: 'It is optional. A random or protocol-specific salt makes the extract step stronger when the secret is not uniformly random; without one, HKDF uses a string of zero bytes.',
+      },
+      LOCAL,
+    ],
+  },
+  signature: {
+    title: 'Ed25519, ECDSA and ML-DSA signature generator and verifier',
+    about: [
+      'A digital signature shows that a message comes from the holder of a private key and has not changed since. Anyone with the public key can check it, but only the private key can make it. Software updates, certificates, passkeys and signed tokens all rest on this.',
+      'Ed25519 (RFC 8032) has 32-byte keys and 64-byte signatures. ECDSA on P-384 (FIPS 186-5) is what many certificates and the ES384 tokens use, with the signature as r then s or in DER. ML-DSA (FIPS 204), once called Dilithium, is the post-quantum standard: its signatures take 2.4 to 4.6 kilobytes.',
+      'Make a key pair, sign a message, then verify it, and change a letter to see it fail. To check a signature from elsewhere, paste the public key and the signature under Verify.',
+    ],
+    faq: [
+      {
+        q: 'What is the difference between a signature and an HMAC?',
+        a: 'With an HMAC, both sides hold the same secret, so whoever can check a tag can also make one. A signature is made with a private key and checked with a public one, so it proves to anyone who made it.',
+      },
+      {
+        q: 'Which algorithm should I use?',
+        a: 'Ed25519 is the simplest to use well. Use ECDSA P-384 where a protocol or a certificate asks for it. Consider ML-DSA for signatures that must still hold in many years, since a large quantum computer could forge the other two.',
+      },
+      {
+        q: 'What is a context?',
+        a: 'A short label that says what the signature is for, such as payments-v1. A signature made with one context does not verify with another, so it cannot be moved from one use to another. ECDSA has no context.',
+      },
+      {
+        q: 'Can I use a key from OpenSSL?',
+        a: 'Yes, as raw bytes. The PEM tool shows the bytes inside a key file; the last 32 bytes of an Ed25519 key file are the key itself, and the last 97 of a P-384 public key file.',
+      },
+      LOCAL,
+    ],
+  },
+  'key-exchange': {
+    title: 'X25519 and ECDH key exchange calculator',
+    about: [
+      'In a Diffie-Hellman key exchange, two people each make a key pair and send each other the public key. Each combines their own private key with the other public key, and both get the same secret. Someone who saw both public keys cannot compute it. TLS, SSH, Signal and WireGuard begin this way.',
+      'X25519 (RFC 7748) is the usual choice, with 32-byte keys. ECDH on P-384 is for protocols that ask for a NIST curve. Run a whole exchange to see every value, or use your own private key and someone’s public key under Shared secret.',
+      'The secret is not used as a key as it is. The page derives one with HKDF-SHA-256 over both public keys, then seals a message with it, which the other side opens.',
+    ],
+    faq: [
+      {
+        q: 'Does a key exchange tell me who the other side is?',
+        a: 'No. Someone in the middle could run one exchange with each side. The public keys must be known in advance or signed, as TLS does with certificates.',
+      },
+      {
+        q: 'Is X25519 safe against quantum computers?',
+        a: 'No. A large quantum computer could compute the secret from the public keys, and traffic recorded today could be read then. For secrets that must last, use ML-KEM or a hybrid such as X-Wing, on the ML-KEM page.',
+      },
+      {
+        q: 'Why derive a key with HKDF?',
+        a: 'The shared secret is a point on a curve, not evenly random bits. A key derivation function turns it into a proper key and binds it to the public keys and to its use.',
+      },
+      LOCAL,
+    ],
+  },
+  'key-wrap': {
+    title: 'AES key wrap and unwrap (AES-KW, AES-KWP)',
+    about: [
+      'Key wrapping encrypts one key under another. A master key, also called a key-encryption key, protects many data keys, and each is stored wrapped, next to the data it opens. Key management services, hardware modules and JSON Web Encryption (A256KW) use it.',
+      'AES-KW (RFC 3394) takes keys of 16 bytes or more in steps of 8. AES-KWP (RFC 5649) pads, so it takes any length. The wrapped key is 8 bytes longer, or up to 15 with padding, and unwrapping refuses it if a byte changed or the master key is another.',
+    ],
+    faq: [
+      {
+        q: 'Why is there no nonce?',
+        a: 'The same key wraps to the same bytes each time. That is safe for keys, because they are random and never repeat, and it leaves nothing extra to store. For messages, use an AEAD such as XChaCha20-Poly1305.',
+      },
+      {
+        q: 'How do I change the master key?',
+        a: 'Unwrap each data key with the old master key and wrap it with the new one. The data itself stays as it is, which is the point of wrapping.',
+      },
+      LOCAL,
+    ],
+  },
+  'format-preserving': {
+    title: 'Format-preserving encryption (AES-FF1) online',
+    about: [
+      'Format-preserving encryption turns a value into another of the same shape: 16 digits become 16 other digits. The result still fits a database column or a form that expects a card or account number.',
+      'This page runs AES-FF1 from NIST SP 800-38G over the alphabet you pick. The tweak is public data that goes with the value, such as a customer number: the same value under another tweak encrypts differently.',
+    ],
+    faq: [
+      {
+        q: 'When should I not use it?',
+        a: 'Whenever the format does not matter. FF1 has no tag, so a change goes unnoticed, and equal values under one key and tweak look equal. An AEAD such as AES-GCM avoids both.',
+      },
+      {
+        q: 'Why must the text have at least 6 digits?',
+        a: 'With fewer, there are under a million possible values, and someone who can encrypt guesses could try them all. NIST’s 2025 draft revision of SP 800-38G does not allow a smaller set.',
+      },
+      {
+        q: 'What about FF3?',
+        a: 'Attacks were found on FF3, and NIST’s 2025 draft revision of SP 800-38G drops it and its fix, FF3-1. That leaves FF1.',
+      },
+      LOCAL,
+    ],
+  },
+  pem: {
+    title: 'PEM decoder: PEM to hex, DER to PEM',
+    about: [
+      'PEM (RFC 7468) is the text form of keys and certificates: bytes in Base64, between a BEGIN and an END line that say what they are. The bytes are usually DER, a binary format with the fields inside.',
+      'Paste a file to see each block with its label and bytes in hex or Base64, or write bytes as a block. A certificate chain has one block per certificate. This page does not read the fields of a certificate, such as its names and dates.',
+    ],
+    faq: [
+      {
+        q: 'What is the difference between PEM and DER?',
+        a: 'DER is the bytes, PEM the same bytes as text. Decoding a PEM block gives DER, and encoding DER with the right label gives PEM.',
+      },
+      {
+        q: 'Is it safe to paste a private key here?',
+        a: 'The page works in your browser and sends nothing. Still, a private key is best kept out of any web page or clipboard: the bitanon command does the same in a terminal, with bitanon pem --file key.pem.',
+      },
+      {
+        q: 'Where is the raw key in the bytes?',
+        a: 'At the end, for the short ones: the last 32 bytes of an Ed25519 or X25519 file are the key itself. RSA keys have several numbers inside, which take a DER reader.',
       },
       LOCAL,
     ],

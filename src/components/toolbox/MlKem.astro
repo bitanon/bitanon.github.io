@@ -1,16 +1,23 @@
 ---
-// ML-KEM (FIPS 203): one exchange shown step by step, or each step on its
-// own keys. The engine's `mlkem` op does the work; sizes are FIPS 203
-// table 3.
-const levels = [
-  { level: 512, category: 1, ek: 800, dk: 1632, ct: 768 },
-  { level: 768, category: 3, ek: 1184, dk: 2400, ct: 1088 },
-  { level: 1024, category: 5, ek: 1568, dk: 3168, ct: 1568 },
-];
+// ML-KEM (FIPS 203) and its hybrids with a curve: one exchange shown step by
+// step, or each step on its own keys. The engine's `mlkem` op does the work,
+// and its options give the KEMs and their sizes.
+import { engineOptions } from '../../lib/toolbox';
+
+const kems = engineOptions()?.kems ?? [];
+const size = (n: number) => n.toLocaleString('en-US');
+/** The NIST security category of each ML-KEM. The hybrids take that of theirs. */
+const category: Record<string, number> = { 'ml-kem-512': 1, 'ml-kem-768': 3, 'ml-kem-1024': 5, 'x-wing': 3, 'mlkem1024-p384': 5 };
+const label = (id: string, name: string) => ({ 'x-wing': `${name} (ML-KEM-768 + X25519)`, 'mlkem1024-p384': `${name} (ML-KEM-1024 + P-384)` })[id] ?? name;
+const orList = (ns: number[]) => {
+  const all = [...new Set(ns)].map(size);
+  return `${all.slice(0, -1).join(', ')} or ${all.at(-1)}`;
+};
+const listed = (key: 'encapsulationKey' | 'decapsulationKey' | 'ciphertext') => (kems.length ? orList(kems.map((k) => k[key]).sort((a, b) => a - b)) : '');
 ---
 
-<div id="tb-mlkem" class="grid gap-5">
-  <div class="tb-seg w-fit" role="radiogroup" aria-label="What to run">
+<div id="tb-mlkem" class="grid grid-cols-[minmax(0,1fr)] gap-5">
+  <div class="tb-seg w-fit max-w-full" role="radiogroup" aria-label="What to run">
     <label><input type="radio" name="kem-mode" value="exchange" checked /><span>Key exchange</span></label>
     <label><input type="radio" name="kem-mode" value="keygen" /><span>Key pair</span></label>
     <label><input type="radio" name="kem-mode" value="encaps" /><span>Encapsulate</span></label>
@@ -19,8 +26,11 @@ const levels = [
 
   <!-- The whole exchange -->
   <form class="grid gap-4" data-kem="exchange">
-    <div class="tb-seg w-fit" role="radiogroup" aria-label="Parameter set">
-      {levels.map((l) => <label><input type="radio" name="kem-level" value={l.level} checked={l.level === 768} /><span>ML-KEM-{l.level}</span></label>)}
+    <div>
+      <label for="kem-algo" class="tb-label">Algorithm</label>
+      <select id="kem-algo" class="tb-select w-auto max-w-full">
+        {kems.map((k) => <option value={k.id} selected={k.id === 'ml-kem-768'}>{label(k.id, k.name)}</option>)}
+      </select>
     </div>
     <div class="grid gap-4 sm:grid-cols-2">
       <div>
@@ -31,7 +41,7 @@ const levels = [
       <div>
         <label for="kem-seed" class="tb-label">Alice’s seed (optional, hex)</label>
         <input id="kem-seed" class="tb-input tb-mono" placeholder="Empty: a new random seed" autocomplete="off" spellcheck="false" />
-        <p class="tb-hint">64 bytes, d and z of FIPS 203. The same seed gives the same key pair.</p>
+        <p class="tb-hint">64 bytes for ML-KEM (d and z of FIPS 203), 32 for a hybrid. The same seed gives the same key pair.</p>
       </div>
     </div>
     <label class="flex items-center gap-2 text-sm text-muted">
@@ -44,7 +54,7 @@ const levels = [
     <ol class="grid gap-4" id="kem-steps" hidden>
       <li class="tb-panel p-4">
         <p class="text-sm font-semibold text-fg"><span class="text-subtle">1.</span> Alice makes a key pair</p>
-        <p class="mt-1 text-sm text-muted">From a 64-byte seed. She publishes the encapsulation key and keeps the decapsulation key, or just the seed it comes from.</p>
+        <p class="mt-1 text-sm text-muted">From a random seed. She publishes the encapsulation key and keeps the decapsulation key, or just the seed it comes from.</p>
         <div class="mt-3 overflow-hidden rounded-lg border border-line-8" id="kem-alice-keys"></div>
       </li>
       <li class="tb-panel p-4">
@@ -73,13 +83,16 @@ const levels = [
 
   <!-- Key pair -->
   <form class="grid gap-4" data-kem="keygen" hidden>
-    <div class="tb-seg w-fit" role="radiogroup" aria-label="Parameter set">
-      {levels.map((l) => <label><input type="radio" name="kem-gen-level" value={l.level} checked={l.level === 768} /><span>ML-KEM-{l.level}</span></label>)}
+    <div>
+      <label for="kem-gen-algo" class="tb-label">Algorithm</label>
+      <select id="kem-gen-algo" class="tb-select w-auto max-w-full">
+        {kems.map((k) => <option value={k.id} selected={k.id === 'ml-kem-768'}>{label(k.id, k.name)}</option>)}
+      </select>
     </div>
     <div>
       <label for="kem-gen-seed" class="tb-label">Seed (optional, hex)</label>
       <input id="kem-gen-seed" class="tb-input tb-mono" placeholder="Empty: a new random seed" autocomplete="off" spellcheck="false" />
-      <p class="tb-hint">64 bytes. Store the seed instead of the decapsulation key: it is smaller and gives the same keys.</p>
+      <p class="tb-hint">64 bytes for ML-KEM, 32 for a hybrid. Store the seed instead of the decapsulation key: it is smaller and gives the same keys.</p>
     </div>
     <div><button type="submit" class="tb-btn" data-busy="Generating…">Generate a key pair</button></div>
     <p class="tb-error" data-kem-error hidden></p>
@@ -90,7 +103,7 @@ const levels = [
   <form class="grid gap-4" data-kem="encaps" hidden>
     <div>
       <label for="kem-enc-ek" class="tb-label">Encapsulation key (hex)</label>
-      <textarea id="kem-enc-ek" class="tb-textarea tb-mono" rows="4" spellcheck="false" placeholder="800, 1184 or 1568 bytes: the size names the parameter set"></textarea>
+      <textarea id="kem-enc-ek" class="tb-textarea tb-mono" rows="4" spellcheck="false" placeholder={`${listed("encapsulationKey")} bytes: the size names the algorithm`}></textarea>
     </div>
     <div><button type="submit" class="tb-btn" data-busy="Encapsulating…">Encapsulate</button></div>
     <p class="tb-error" data-kem-error hidden></p>
@@ -101,12 +114,12 @@ const levels = [
   <form class="grid gap-4" data-kem="decaps" hidden>
     <div>
       <label for="kem-dec-key" class="tb-label">Decapsulation key or seed (hex)</label>
-      <textarea id="kem-dec-key" class="tb-textarea tb-mono" rows="4" spellcheck="false" placeholder="The 64-byte seed, or the 1632, 2400 or 3168-byte decapsulation key"></textarea>
+      <textarea id="kem-dec-key" class="tb-textarea tb-mono" rows="4" spellcheck="false" placeholder="The seed, or the decapsulation key"></textarea>
     </div>
     <div>
       <label for="kem-dec-ct" class="tb-label">Ciphertext (hex)</label>
-      <textarea id="kem-dec-ct" class="tb-textarea tb-mono" rows="4" spellcheck="false" placeholder="768, 1088 or 1568 bytes"></textarea>
-      <p class="tb-hint">A ciphertext made for another key gives an unrelated secret, never an error: FIPS 203 implicit rejection.</p>
+      <textarea id="kem-dec-ct" class="tb-textarea tb-mono" rows="4" spellcheck="false" placeholder={`${listed("ciphertext")} bytes`}></textarea>
+      <p class="tb-hint">A ciphertext made for another key gives an unrelated secret, never an error: this is implicit rejection.</p>
     </div>
     <div><button type="submit" class="tb-btn" data-busy="Decapsulating…">Decapsulate</button></div>
     <p class="tb-error" data-kem-error hidden></p>
@@ -114,27 +127,26 @@ const levels = [
   </form>
 
   <details class="tb-panel p-4">
-    <summary class="cursor-pointer text-sm font-semibold text-fg">Sizes in bytes (FIPS 203)</summary>
+    <summary class="cursor-pointer text-sm font-semibold text-fg">Sizes in bytes</summary>
     <div class="mt-3 overflow-x-auto">
       <table class="w-full text-left text-sm">
         <thead class="text-subtle">
-          <tr><th class="py-1 pr-4 font-medium">Parameter set</th><th class="py-1 pr-4 font-medium">Security category</th><th class="py-1 pr-4 font-medium">Encapsulation key</th><th class="py-1 pr-4 font-medium">Decapsulation key</th><th class="py-1 pr-4 font-medium">Ciphertext</th><th class="py-1 font-medium">Seed / secret</th></tr>
+          <tr><th class="py-1 pr-4 font-medium">Algorithm</th><th class="py-1 pr-4 font-medium">Security category</th><th class="py-1 pr-4 font-medium">Encapsulation key</th><th class="py-1 pr-4 font-medium">Decapsulation key</th><th class="py-1 pr-4 font-medium">Ciphertext</th><th class="py-1 font-medium">Seed</th></tr>
         </thead>
         <tbody class="tb-mono text-muted">
-          {levels.map((l) => <tr class="border-t border-line-8"><td class="py-1 pr-4 text-fg">ML-KEM-{l.level}</td><td class="py-1 pr-4">{l.category}</td><td class="py-1 pr-4">{l.ek.toLocaleString('en-US')}</td><td class="py-1 pr-4">{l.dk.toLocaleString('en-US')}</td><td class="py-1 pr-4">{l.ct.toLocaleString('en-US')}</td><td class="py-1">64 / 32</td></tr>)}
+          {kems.map((k) => <tr class="border-t border-line-8"><td class="py-1 pr-4 whitespace-nowrap text-fg">{k.name}</td><td class="py-1 pr-4">{category[k.id]}</td><td class="py-1 pr-4">{size(k.encapsulationKey)}</td><td class="py-1 pr-4">{size(k.decapsulationKey)}</td><td class="py-1 pr-4">{size(k.ciphertext)}</td><td class="py-1">{k.seed}</td></tr>)}
         </tbody>
       </table>
     </div>
+    <p class="mt-3 text-sm text-muted">The shared secret is 32 bytes in each. A hybrid’s decapsulation key is its seed.</p>
   </details>
 </div>
 
 <script>
-  import { $, $$, busy, call, radio, renderRows, showError, type Result } from '../../lib/toolbox-client';
+  import { $, $$, busy, call, renderRows, shortHex as row, showError, type Result } from '../../lib/toolbox-client';
 
   const root = document.getElementById('tb-mlkem')!;
   const form = (mode: string) => $<HTMLFormElement>(root, `form[data-kem="${mode}"]`);
-  const short = (hex: string) => (hex.length <= 96 ? hex : `${hex.slice(0, 48)}…${hex.slice(-16)}  (${(hex.length / 2).toLocaleString('en-US')} bytes)`);
-  const row = (name: string, hex: string) => ({ name, value: short(hex), copy: hex });
   const clean = (id: string) => $<HTMLInputElement>(root, id).value.replace(/\s+/g, '');
 
   async function run(mode: string, args: Record<string, unknown>) {
@@ -155,7 +167,7 @@ const levels = [
 
   async function exchange() {
     const r = await run('exchange', {
-      level: Number(radio(root, 'kem-level')),
+      algorithm: $<HTMLSelectElement>(root, '#kem-algo').value,
       seed: clean('#kem-seed'),
       message: $<HTMLInputElement>(root, '#kem-message').value,
       tamper: $<HTMLInputElement>(root, '#kem-tamper').checked,
@@ -182,14 +194,14 @@ const levels = [
     $(root, '#kem-use').hidden = !m;
     if (m) {
       renderRows($(root, '#kem-sealed'), [
-        { name: 'Sealed (Base64)', value: short(m.sealed), copy: m.sealed },
+        { name: 'Sealed (Base64)', value: m.sealed },
         m.opened == null ? { name: 'Alice opens it', value: null, note: 'Refused: the tag does not match under her secret.' } : { name: 'Alice opens it', value: m.opened },
       ]);
     }
   }
 
   async function keygen() {
-    const r = await run('keygen', { level: Number(radio(root, 'kem-gen-level')), seed: clean('#kem-gen-seed') });
+    const r = await run('keygen', { algorithm: $<HTMLSelectElement>(root, '#kem-gen-algo').value, seed: clean('#kem-gen-seed') });
     const list = $(root, '#kem-gen-rows');
     list.hidden = !r.ok;
     if (r.ok) {
@@ -202,15 +214,16 @@ const levels = [
     const r = await run('encaps', { encapsulationKey: clean('#kem-enc-ek') });
     const list = $(root, '#kem-enc-rows');
     list.hidden = !r.ok;
-    if (r.ok) renderRows(list, [{ name: 'Parameter set', value: r.name }, row('Ciphertext', r.ciphertext), { name: 'Shared secret', value: r.sharedSecret }]);
+    if (r.ok) renderRows(list, [{ name: 'Algorithm', value: r.name }, row('Ciphertext', r.ciphertext), { name: 'Shared secret', value: r.sharedSecret }]);
   }
 
   async function decaps() {
     const key = clean('#kem-dec-key');
+    // The 64-byte ML-KEM seed. A hybrid's 32-byte seed is its decapsulation key.
     const r = await run('decaps', { ...(key.length === 128 ? { seed: key } : { decapsulationKey: key }), ciphertext: clean('#kem-dec-ct') });
     const list = $(root, '#kem-dec-rows');
     list.hidden = !r.ok;
-    if (r.ok) renderRows(list, [{ name: 'Parameter set', value: r.name }, { name: 'Shared secret', value: r.sharedSecret }]);
+    if (r.ok) renderRows(list, [{ name: 'Algorithm', value: r.name }, { name: 'Shared secret', value: r.sharedSecret }]);
   }
 
   const handlers: Record<string, () => Promise<void>> = { exchange, keygen, encaps, decaps };
@@ -235,6 +248,12 @@ const levels = [
       form(mode).scrollIntoView({ block: 'nearest' });
     });
   }
+
+  // The algorithm picked for the exchange carries over to the key pair tab.
+  $(root, '#kem-algo').addEventListener('change', () => {
+    $<HTMLSelectElement>(root, '#kem-gen-algo').value = $<HTMLSelectElement>(root, '#kem-algo').value;
+    void exchange();
+  });
 
   void exchange();
 </script>

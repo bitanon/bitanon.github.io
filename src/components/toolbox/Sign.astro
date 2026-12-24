@@ -1,0 +1,199 @@
+---
+// Digital signatures: a key pair, a signature of a message, and the check of
+// one. The engine's `signKeygen`, `sign` and `verify` ops do the work, and
+// its options give the schemes and their sizes.
+import { engineOptions } from '../../lib/toolbox';
+
+const schemes = engineOptions()?.signatures ?? [];
+const about: Record<string, string> = {
+  ed25519: 'RFC 8032: small keys, small signatures, and no randomness to get wrong. The one to start with.',
+  ed25519ph: 'Ed25519 over the SHA-512 of the message, for messages too long to hold in memory. It does not verify as plain Ed25519.',
+  'ecdsa-p384': 'FIPS 186-5 with SHA-384, the signature as r then s: the ES384 of JSON Web Tokens.',
+  'ecdsa-p384-der': 'The same ECDSA, with the signature in DER, as OpenSSL, X.509 and Java write it.',
+  'ml-dsa-44': 'FIPS 204, the smallest post-quantum set. Signatures are 2,420 bytes.',
+  'ml-dsa-65': 'FIPS 204, the middle post-quantum set and the usual choice. Signatures are 3,309 bytes.',
+  'ml-dsa-87': 'FIPS 204, the largest post-quantum set. Signatures are 4,627 bytes.',
+};
+const size = (n: number) => n.toLocaleString('en-US');
+---
+
+<div id="tb-sign" class="grid grid-cols-[minmax(0,1fr)] gap-5" data-schemes={JSON.stringify(schemes)} data-about={JSON.stringify(about)}>
+  <div>
+    <label for="sig-algo" class="tb-label">Algorithm</label>
+    <select id="sig-algo" class="tb-select w-auto max-w-full">
+      {schemes.map((s) => <option value={s.id}>{s.name}{s.postQuantum ? ' (post-quantum)' : ''}</option>)}
+    </select>
+    <p class="tb-hint" id="sig-about"></p>
+  </div>
+
+  <div class="tb-seg w-fit" role="radiogroup" aria-label="What to do">
+    <label><input type="radio" name="sig-mode" value="sign" checked /><span>Sign</span></label>
+    <label><input type="radio" name="sig-mode" value="verify" /><span>Verify</span></label>
+  </div>
+
+  <div>
+    <label for="sig-message" class="tb-label">Message</label>
+    <textarea id="sig-message" class="tb-textarea" rows="3" spellcheck="false">Pay Bob 10 euros.</textarea>
+  </div>
+  <div id="sig-context-field">
+    <label for="sig-context" class="tb-label">Context (optional)</label>
+    <input id="sig-context" class="tb-input" placeholder="What the signature is for, such as payments-v1" autocomplete="off" spellcheck="false" />
+    <p class="tb-hint">Up to 255 bytes. The signature verifies only with the same context.</p>
+  </div>
+
+  <form class="grid gap-4" data-sig="sign">
+    <div>
+      <div class="flex items-end justify-between gap-3">
+        <label for="sig-key" class="tb-label">Private key, or its seed (hex)</label>
+        <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm mb-1.5" id="sig-new">New key pair</button>
+      </div>
+      <textarea id="sig-key" class="tb-textarea tb-mono" rows="2" spellcheck="false" autocomplete="off"></textarea>
+      <p class="tb-hint" id="sig-key-hint"></p>
+    </div>
+    <label class="flex items-center gap-2 text-sm text-muted" id="sig-repeat-field">
+      <input type="checkbox" id="sig-repeat" />
+      Give the same signature each time (deterministic)
+    </label>
+    <div><button type="submit" class="tb-btn" data-busy="Signing…">Sign</button></div>
+    <p class="tb-error" id="sig-error" hidden></p>
+    <div id="sig-result" hidden>
+      <div class="tb-panel overflow-hidden" id="sig-rows"></div>
+      <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm mt-3" id="sig-to-verify">Try verifying it</button>
+    </div>
+  </form>
+
+  <form class="grid gap-4" data-sig="verify" hidden>
+    <div>
+      <label for="sig-public" class="tb-label">Public key (hex)</label>
+      <textarea id="sig-public" class="tb-textarea tb-mono" rows="2" spellcheck="false" autocomplete="off"></textarea>
+    </div>
+    <div>
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <label for="sig-signature" class="tb-label">Signature</label>
+        <select id="sig-format" class="tb-select mb-1.5 w-auto" aria-label="Signature format">
+          <option value="hex">Hex</option>
+          <option value="base64">Base64</option>
+          <option value="base64UrlSafeNoPadding">Base64URL</option>
+        </select>
+      </div>
+      <textarea id="sig-signature" class="tb-textarea tb-mono" rows="3" spellcheck="false" autocomplete="off"></textarea>
+      <p class="tb-hint">Change the message, the key or the signature, and it no longer verifies.</p>
+    </div>
+    <div><button type="submit" class="tb-btn" data-busy="Verifying…">Verify</button></div>
+    <p class="tb-error" id="ver-error" hidden></p>
+    <div id="ver-result" role="status" hidden>
+      <p id="ver-verdict"></p>
+      <p class="mt-2 text-sm text-muted" id="ver-note"></p>
+    </div>
+  </form>
+
+  <details class="tb-panel p-4">
+    <summary class="cursor-pointer text-sm font-semibold text-fg">Sizes in bytes</summary>
+    <div class="mt-3 overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="text-subtle">
+          <tr><th class="py-1 pr-4 font-medium">Algorithm</th><th class="py-1 pr-4 font-medium">Seed</th><th class="py-1 pr-4 font-medium">Private key</th><th class="py-1 pr-4 font-medium">Public key</th><th class="py-1 font-medium">Signature</th></tr>
+        </thead>
+        <tbody class="tb-mono text-muted">
+          {schemes.map((s) => <tr class="border-t border-line-8"><td class="py-1 pr-4 whitespace-nowrap text-fg">{s.name}</td><td class="py-1 pr-4">{s.seed}</td><td class="py-1 pr-4">{size(s.privateKey)}</td><td class="py-1 pr-4">{size(s.publicKey)}</td><td class="py-1">{s.id.endsWith('-der') ? `up to ${s.signature}` : size(s.signature)}</td></tr>)}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</div>
+
+<script>
+  import { $, $$, busy, call, renderRows, shortHex as row, showError, type Result } from '../../lib/toolbox-client';
+  import type { SignatureOption } from '../../lib/toolbox';
+
+  const root = document.getElementById('tb-sign')!;
+  const schemes = JSON.parse(root.dataset.schemes!) as SignatureOption[];
+  const about = JSON.parse(root.dataset.about!) as Record<string, string>;
+  const input = (id: string) => $<HTMLInputElement>(root, `#${id}`);
+  const clean = (id: string) => input(id).value.replace(/\s+/g, '');
+  const scheme = () => schemes.find((s) => s.id === input('sig-algo').value)!;
+
+  const common = () => ({
+    algorithm: scheme().id,
+    message: input('sig-message').value,
+    ...(scheme().context ? { context: input('sig-context').value } : {}),
+  });
+
+  function show(mode: string) {
+    for (const f of $$<HTMLFormElement>(root, 'form[data-sig]')) f.hidden = f.dataset.sig !== mode;
+    for (const r of $$<HTMLInputElement>(root, 'input[name="sig-mode"]')) r.checked = r.value === mode;
+  }
+  for (const r of $$<HTMLInputElement>(root, 'input[name="sig-mode"]')) r.addEventListener('change', () => show(r.value));
+
+  let last: Result | null = null;
+
+  async function sign() {
+    const key = clean('sig-key');
+    // A seed and a private key of one size are the same bytes (Ed25519).
+    const isSeed = key.length === scheme().seed * 2 && key.length !== scheme().privateKey * 2;
+    const args = { ...common(), [isSeed ? 'seed' : 'privateKey']: key, deterministic: input('sig-repeat').checked };
+    const r = await busy($<HTMLButtonElement>(root, 'form[data-sig="sign"] button[type="submit"]'), () => call('sign', args));
+    showError($(root, '#sig-error'), r.ok ? null : r.error);
+    $(root, '#sig-result').hidden = !r.ok;
+    if (!r.ok) return;
+    last = r;
+    renderRows($(root, '#sig-rows'), [row(`Signature (${r.bytes.toLocaleString('en-US')} bytes)`, r.signature), row('Public key', r.publicKey)]);
+  }
+
+  async function newKey() {
+    const r = await call('signKeygen', { algorithm: scheme().id }, { quiet: true });
+    showError($(root, '#sig-error'), r.ok ? null : r.error);
+    if (r.ok) input('sig-key').value = r.seed;
+  }
+
+  async function verify() {
+    const args = { ...common(), publicKey: clean('sig-public'), signature: clean('sig-signature'), signatureFormat: input('sig-format').value };
+    const r = await busy($<HTMLButtonElement>(root, 'form[data-sig="verify"] button[type="submit"]'), () => call('verify', args));
+    showError($(root, '#ver-error'), r.ok ? null : r.error);
+    $(root, '#ver-result').hidden = !r.ok;
+    if (!r.ok) return;
+    const v = $(root, '#ver-verdict');
+    v.className = r.match ? 'tb-ok' : 'tb-ok tb-bad';
+    v.textContent = r.match ? `Valid: the holder of this ${r.name} key signed exactly this message.` : 'Not valid for this message and public key.';
+    $(root, '#ver-note').textContent = r.note ?? '';
+  }
+
+  const refresh = () => {
+    const s = scheme();
+    $(root, '#sig-about').textContent = about[s.id] ?? '';
+    $(root, '#sig-context-field').hidden = !s.context;
+    $(root, '#sig-repeat-field').hidden = s.repeats;
+    if (s.repeats) input('sig-repeat').checked = false;
+    const bytes = (n: number) => `${n.toLocaleString('en-US')} bytes`;
+    $(root, '#sig-key-hint').textContent =
+      s.seed === s.privateKey ? `${bytes(s.seed)}. Keep it secret: whoever has it can sign as you.` : `The seed (${bytes(s.seed)}), or the private key (${bytes(s.privateKey)}). Keep it secret: whoever has it can sign as you.`;
+  };
+  input('sig-algo').addEventListener('change', async () => {
+    refresh();
+    // Keys and signatures of one scheme mean nothing in another.
+    for (const id of ['sig-public', 'sig-signature']) input(id).value = '';
+    $(root, '#sig-result').hidden = $(root, '#ver-result').hidden = true;
+    showError($(root, '#ver-error'), null);
+    await newKey();
+  });
+  $(root, '#sig-new').addEventListener('click', newKey);
+  $(root, '#sig-to-verify').addEventListener('click', () => {
+    if (!last) return;
+    input('sig-public').value = last.publicKey;
+    input('sig-format').value = 'hex';
+    input('sig-signature').value = last.signature;
+    $(root, '#ver-result').hidden = true;
+    show('verify');
+  });
+  for (const [mode, fn] of Object.entries({ sign, verify })) {
+    $(root, `form[data-sig="${mode}"]`).addEventListener('submit', (e) => {
+      e.preventDefault();
+      void fn();
+    });
+  }
+
+  if (schemes.length) {
+    refresh();
+    void newKey();
+  }
+</script>
