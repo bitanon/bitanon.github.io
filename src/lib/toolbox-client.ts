@@ -107,16 +107,23 @@ export function showError(el: HTMLElement, message?: string | null) {
   el.hidden = !message;
 }
 
-/** Disables a button and shows a spinner while `work` runs. */
+const working = new WeakMap<HTMLButtonElement, { label: string; runs: number }>();
+
+/** Disables a button and shows a spinner while `work` runs. Runs may overlap: the last one to end puts the label back. */
 export async function busy<T>(button: HTMLButtonElement, work: () => Promise<T>): Promise<T> {
-  const label = button.innerHTML;
+  const state = working.get(button) ?? { label: button.innerHTML, runs: 0 };
+  working.set(button, state);
+  state.runs++;
   button.disabled = true;
   button.innerHTML = `<span class="tb-spinner" aria-hidden="true"></span>${button.dataset.busy ?? 'Working…'}`;
   try {
     return await work();
   } finally {
-    button.disabled = false;
-    button.innerHTML = label;
+    if (--state.runs === 0) {
+      working.delete(button);
+      button.disabled = false;
+      button.innerHTML = state.label;
+    }
   }
 }
 
