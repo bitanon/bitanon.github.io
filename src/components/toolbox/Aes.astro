@@ -95,7 +95,7 @@ const paddings = (options?.paddings ?? [
 </div>
 
 <script>
-  import { $, $$, call, radio, renderRows, showError } from '../../lib/toolbox-client';
+  import { $, $$, call, filler, radio, renderRows, showError } from '../../lib/toolbox-client';
 
   const root = document.getElementById('tb-aes')!;
   const el = <T extends HTMLElement = HTMLInputElement>(id: string) => $<T>(root, `#${id}`);
@@ -130,9 +130,10 @@ const paddings = (options?.paddings ?? [
     const r = await call('random', { length: n, format: 'hex' }, { quiet: true });
     return r.ok ? (r.value as string) : '';
   };
-  const newKey = async () => (el('aes-key').value = await random(keyBytes(mode())));
-  el('aes-key-random').addEventListener('click', newKey);
-  el('aes-iv-random').addEventListener('click', async () => (el('aes-iv').value = await random(ivBytes(mode()))));
+  const newKey = filler(el('aes-key'), () => random(keyBytes(mode())));
+  const newIv = filler(el('aes-iv'), () => random(ivBytes(mode())));
+  el('aes-key-random').addEventListener('click', newKey.fill);
+  el('aes-iv-random').addEventListener('click', newIv.fill);
 
   const refresh = () => {
     const allowed = MODES[cipher()];
@@ -153,7 +154,7 @@ const paddings = (options?.paddings ?? [
           ? '4 to 56 bytes. Blowfish has 8-byte blocks: fine for old formats, not for large amounts of data.'
           : `16, 24 or 32 bytes for ${cipher() === 'aes' ? 'AES' : 'Twofish'}-128, -192 or -256.`;
     const key = el('aes-key').value.replace(/\s/g, '');
-    if (key && !keyOk(key)) void newKey();
+    if (!keyOk(key)) void newKey.fill();
     const iv = el('aes-iv').value.replace(/\s/g, '');
     if (iv && iv.length !== ivBytes(m) * 2) el('aes-iv').value = '';
     el('aes-result').hidden = true;
@@ -176,6 +177,7 @@ const paddings = (options?.paddings ?? [
   let last: { value: string; iv?: string; format: string } | null = null;
   el('aes-form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    await Promise.all([newKey.ready(), newIv.ready()]);
     const outFormat = el<HTMLSelectElement>('aes-output-format').value;
     const r = await call('blockCipher', {
       cipher: cipher(),
@@ -211,5 +213,4 @@ const paddings = (options?.paddings ?? [
   });
 
   refresh();
-  void newKey();
 </script>

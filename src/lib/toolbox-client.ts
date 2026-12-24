@@ -96,6 +96,23 @@ export function latest() {
   };
 }
 
+/**
+ * Fills `field` with what `make` returns, such as a random key. A value typed
+ * in the meantime stays. The first fill waits for the engine to load, so a form
+ * waits for `ready()` before it reads the field.
+ */
+export function filler(field: HTMLInputElement | HTMLTextAreaElement, make: () => Promise<string>) {
+  const start = latest();
+  let last = Promise.resolve();
+  const run = async () => {
+    const isLatest = start();
+    const before = field.value;
+    const value = await make();
+    if (value && isLatest() && field.value === before) field.value = value;
+  };
+  return { fill: () => (last = run()), ready: () => last };
+}
+
 export const $ = <T extends Element = HTMLElement>(root: ParentNode, sel: string) => root.querySelector(sel) as T;
 export const $$ = <T extends Element = HTMLElement>(root: ParentNode, sel: string) => [...root.querySelectorAll(sel)] as T[];
 
