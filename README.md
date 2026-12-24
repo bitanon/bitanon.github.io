@@ -47,6 +47,9 @@ and pulls live stats from pub.dev, then generates:
   markdown files in `src/content/blog/` with `title`, `description`, `date`
   and optional `project` front matter; `draft: true` posts show only in
   `npm run dev` or a build with `SHOW_DRAFTS=1` (`src/lib/blog.ts`)
+- `/llms.txt` and `/llms-full.txt` — the docs for AI tools: an index in the
+  [llmstxt.org](https://llmstxt.org) format, and the text of every guide in one
+  file (`src/lib/llms.ts`)
 - `/og/<page>.png` — a 1200×630 social preview card for every page above,
   rendered with Satori and sharp (`src/lib/og.ts`, `src/pages/og/[...key].png.ts`)
   and wired into the `og:image` / `twitter:image` tags
