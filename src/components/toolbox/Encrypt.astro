@@ -82,7 +82,7 @@ const algorithms = aeads.map((a) => [a.id, a.name + (hints[a.id] ?? '')]);
 </div>
 
 <script>
-  import { $, $$, call, renderRows, showError } from '../../lib/toolbox-client';
+  import { $, $$, call, filler, renderRows, showError } from '../../lib/toolbox-client';
   import type { AeadOption } from '../../lib/toolbox';
 
   const root = document.getElementById('tb-encrypt')!;
@@ -113,17 +113,17 @@ const algorithms = aeads.map((a) => [a.id, a.name + (hints[a.id] ?? '')]);
     const r = await call('random', { length: n, format: 'hex' }, { quiet: true });
     return r.ok ? (r.value as string) : '';
   };
-  const newKey = async () => (input('enc-key').value = await random(keySize()));
-  const newNonce = async () => (input('enc-nonce').value = await random(aead().nonceSize));
-  $(root, '#enc-key-random').addEventListener('click', newKey);
-  $(root, '#enc-nonce-random').addEventListener('click', newNonce);
+  const newKey = filler(input('enc-key'), () => random(keySize()));
+  const newNonce = filler(input('enc-nonce'), () => random(aead().nonceSize));
+  $(root, '#enc-key-random').addEventListener('click', newKey.fill);
+  $(root, '#enc-nonce-random').addEventListener('click', newNonce.fill);
 
   const refresh = () => {
     const { keySizes } = aead();
     $(root, '#enc-about').textContent = ABOUT[algo()] ?? '';
     $(root, '#enc-key-hint').textContent = keySizes.length > 1 ? `${orList(keySizes)} bytes. ${keySize()} is AES-256.` : `${keySizes[0]} bytes.`;
     const key = input('enc-key').value.replace(/\s/g, '');
-    if (key && !keySizes.includes(key.length / 2)) void newKey();
+    if (!keySizes.includes(key.length / 2)) void newKey.fill();
     $(root, '#enc-nonce-hint').textContent = `${aead().nonceSize} bytes${NONCE_NOTE[algo()] ?? ''}.${aead().nonceSize >= 16 ? ' Long enough to pick at random safely.' : ' Never reuse a nonce with the same key.'}`;
     const nonce = input('enc-nonce').value.replace(/\s/g, '');
     if (nonce && nonce.length !== aead().nonceSize * 2) input('enc-nonce').value = '';
@@ -143,6 +143,7 @@ const algorithms = aeads.map((a) => [a.id, a.name + (hints[a.id] ?? '')]);
   let last: Record<string, string> | null = null;
   $(root, '#enc-form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    await Promise.all([newKey.ready(), newNonce.ready()]);
     const r = await call('aeadEncrypt', {
       algorithm: algo(),
       key: input('enc-key').value,
@@ -195,5 +196,4 @@ const algorithms = aeads.map((a) => [a.id, a.name + (hints[a.id] ?? '')]);
   });
 
   refresh();
-  void newKey();
 </script>

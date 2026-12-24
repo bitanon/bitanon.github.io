@@ -103,7 +103,7 @@ const size = (n: number) => n.toLocaleString('en-US');
 </div>
 
 <script>
-  import { $, $$, busy, call, renderRows, shortHex as row, showError, type Result } from '../../lib/toolbox-client';
+  import { $, $$, busy, call, filler, renderRows, shortHex as row, showError, type Result } from '../../lib/toolbox-client';
   import type { SignatureOption } from '../../lib/toolbox';
 
   const root = document.getElementById('tb-sign')!;
@@ -128,11 +128,13 @@ const size = (n: number) => n.toLocaleString('en-US');
   let last: Result | null = null;
 
   async function sign() {
-    const key = clean('sig-key');
+    const button = $<HTMLButtonElement>(root, 'form[data-sig="sign"] button[type="submit"]');
+    await busy(button, key.ready);
+    const hex = clean('sig-key');
     // A seed and a private key of one size are the same bytes (Ed25519).
-    const isSeed = key.length === scheme().seed * 2 && key.length !== scheme().privateKey * 2;
-    const args = { ...common(), [isSeed ? 'seed' : 'privateKey']: key, deterministic: input('sig-repeat').checked };
-    const r = await busy($<HTMLButtonElement>(root, 'form[data-sig="sign"] button[type="submit"]'), () => call('sign', args));
+    const isSeed = hex.length === scheme().seed * 2 && hex.length !== scheme().privateKey * 2;
+    const args = { ...common(), [isSeed ? 'seed' : 'privateKey']: hex, deterministic: input('sig-repeat').checked };
+    const r = await busy(button, () => call('sign', args));
     showError($(root, '#sig-error'), r.ok ? null : r.error);
     $(root, '#sig-result').hidden = !r.ok;
     if (!r.ok) return;
@@ -140,11 +142,11 @@ const size = (n: number) => n.toLocaleString('en-US');
     renderRows($(root, '#sig-rows'), [row(`Signature (${r.bytes.toLocaleString('en-US')} bytes)`, r.signature), row('Public key', r.publicKey)]);
   }
 
-  async function newKey() {
+  const key = filler(input('sig-key'), async () => {
     const r = await call('signKeygen', { algorithm: scheme().id }, { quiet: true });
     showError($(root, '#sig-error'), r.ok ? null : r.error);
-    if (r.ok) input('sig-key').value = r.seed;
-  }
+    return r.ok ? r.seed : '';
+  });
 
   async function verify() {
     const args = { ...common(), publicKey: clean('sig-public'), signature: clean('sig-signature'), signatureFormat: input('sig-format').value };
@@ -174,9 +176,9 @@ const size = (n: number) => n.toLocaleString('en-US');
     for (const id of ['sig-public', 'sig-signature']) input(id).value = '';
     $(root, '#sig-result').hidden = $(root, '#ver-result').hidden = true;
     showError($(root, '#ver-error'), null);
-    await newKey();
+    await key.fill();
   });
-  $(root, '#sig-new').addEventListener('click', newKey);
+  $(root, '#sig-new').addEventListener('click', key.fill);
   $(root, '#sig-to-verify').addEventListener('click', () => {
     if (!last) return;
     input('sig-public').value = last.publicKey;
@@ -194,6 +196,6 @@ const size = (n: number) => n.toLocaleString('en-US');
 
   if (schemes.length) {
     refresh();
-    void newKey();
+    void key.fill();
   }
 </script>
