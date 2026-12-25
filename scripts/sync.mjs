@@ -528,7 +528,14 @@ function cleanPreamble(md) {
     if (isMediaBlock(b)) return false;
     if (/^# /.test(b)) return true;
     if (/^<h1/i.test(b)) return true;
-    if (/^(\[!\[[^\n]*\s*)+$/.test(b.replace(/&rarr;/g, ''))) return true;
+    // A badge row: every line starts with a badge. Checked line by line, as
+    // one regex over the block takes exponential time on a long row.
+    const row = b.replace(/&rarr;/g, '');
+    if (
+      row.startsWith('[![') &&
+      row.split('\n').every((line) => /^\s*(\[!\[|$)/.test(line))
+    )
+      return true;
     if (/^<p[^>]*align=/i.test(b) && /<(img|b|h1)|&middot;/i.test(b))
       return true;
     return false;
