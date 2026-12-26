@@ -4,7 +4,7 @@ import generated from '../data/generated/toolbox.json';
 import { projects, url } from './data';
 import { rfcUrl } from './rfc.mjs';
 
-export type ToolCategory = 'Hash' | 'Encode' | 'Passwords' | 'Encrypt' | 'Public key' | 'Generate';
+export type ToolCategory = 'Hash' | 'Encode' | 'Addresses and keys' | 'Passwords' | 'Encrypt' | 'Public key' | 'Generate';
 export type Library = 'convertlib' | 'hashlib' | 'cipherlib';
 
 export interface Spec {
@@ -28,7 +28,16 @@ export interface Tool {
   keywords?: string[];
 }
 
-export const CATEGORIES: ToolCategory[] = ['Hash', 'Encode', 'Passwords', 'Encrypt', 'Public key', 'Generate'];
+/** The sections of /toolbox/, in order, with a line on what each is for. */
+export const CATEGORIES: { name: ToolCategory; about: string }[] = [
+  { name: 'Hash', about: 'Fingerprints of text and files, with or without a key.' },
+  { name: 'Encode', about: 'The same bytes, written another way.' },
+  { name: 'Addresses and keys', about: 'Read and write the strings that wallets, Nostr and certificates use.' },
+  { name: 'Passwords', about: 'Store a password safely, or make a key from one.' },
+  { name: 'Encrypt', about: 'Ciphers for two sides that share a key, and the keys for them.' },
+  { name: 'Public key', about: 'Sign, and agree on a secret with someone you share no key with.' },
+  { name: 'Generate', about: 'Identifiers, random values and one-time codes.' },
+];
 
 const RFC = (n: number) => ({ label: `RFC ${n}`, href: rfcUrl(n) });
 const FIPS = (n: string, href: string) => ({ label: `FIPS ${n}`, href });
@@ -265,7 +274,7 @@ void main() {
   {
     id: 'bech32',
     name: 'Bech32 and Nostr keys',
-    category: 'Encode',
+    category: 'Addresses and keys',
     summary: 'Decode and make Bech32 and Bech32m strings: npub, nsec, note, lnbc.',
     description: 'Decode a Bech32 or Bech32m string, such as a Nostr npub or nsec key, to its prefix and bytes, or encode bytes under a prefix. A typo fails the checksum.',
     library: 'convertlib',
@@ -291,7 +300,7 @@ void main() {
   {
     id: 'bitcoin-address',
     name: 'Bitcoin SegWit addresses',
-    category: 'Encode',
+    category: 'Addresses and keys',
     summary: 'Decode bc1 addresses to their witness program, or make one.',
     description: 'Decode a native SegWit Bitcoin address (bc1q, bc1p, tb1) into its network, witness version and program, and tell P2WPKH, P2WSH and Taproot apart; or make an address from a program.',
     library: 'convertlib',
@@ -352,7 +361,7 @@ void main() {
   {
     id: 'pem',
     name: 'PEM decoder and encoder',
-    category: 'Encode',
+    category: 'Addresses and keys',
     summary: 'The bytes inside a key or certificate file, or bytes as a PEM block.',
     description: 'Read every block of a PEM file, such as a key or a certificate chain, to its label and bytes in hex or Base64, or write bytes as a PEM block, in your browser.',
     library: 'convertlib',
@@ -763,6 +772,7 @@ export interface CliTool {
   name: string;
   title?: string;
   description: string;
+  _meta?: Record<string, unknown>;
   inputSchema: {
     properties: Record<string, { type: string; description: string; enum?: string[]; default?: unknown; items?: { enum?: string[] } }>;
     required?: string[];
@@ -791,7 +801,11 @@ export interface AeadOption {
 export interface SignatureOption {
   id: string;
   name: string;
+  /** What the menu groups it under, such as ECDSA. */
+  family?: string;
   postQuantum: boolean;
+  /** Whether signing takes seconds, or longer. */
+  slow?: boolean;
   /** Whether it takes a context. */
   context: boolean;
   /** Whether it always gives the same signature of a message. */
@@ -818,8 +832,8 @@ export interface EngineOptions {
   uuidVersions: number[];
   keyWraps: { id: string; name: string }[];
   signatures: SignatureOption[];
-  agreements: { id: string; name: string; seed: number; privateKey: number; publicKey: number; sharedSecret: number }[];
-  kems: { id: string; name: string; hybrid: boolean; seed: number; encapsulationKey: number; decapsulationKey: number; ciphertext: number }[];
+  agreements: { id: string; name: string; family?: string; seed: number; privateKeys: number[]; publicKey: number; sharedSecret: number }[];
+  kems: { id: string; name: string; family?: string; hybrid: boolean; seed: number; encapsulationKey: number; decapsulationKey: number; ciphertext: number }[];
 }
 
 /**
@@ -828,6 +842,13 @@ export interface EngineOptions {
  */
 export function engineOptions(): EngineOptions | null {
   return engine.options ?? null;
+}
+
+/** Menu choices in the groups that `family` names, in the order they come. */
+export function byFamily<T extends { family?: string }>(list: T[]): [string, T[]][] {
+  const groups = new Map<string, T[]>();
+  for (const x of list) groups.set(x.family ?? '', [...(groups.get(x.family ?? '') ?? []), x]);
+  return [...groups];
 }
 
 export const workerUrl = engine.engine ? url(`toolbox/worker.js?engine=${engine.engine}`) : null;

@@ -2,12 +2,15 @@
 // ML-KEM (FIPS 203) and its hybrids with a curve: one exchange shown step by
 // step, or each step on its own keys. The engine's `mlkem` op does the work,
 // and its options give the KEMs and their sizes.
-import { engineOptions } from '../../lib/toolbox';
+import { byFamily, engineOptions } from '../../lib/toolbox';
 
 const kems = engineOptions()?.kems ?? [];
 const size = (n: number) => n.toLocaleString('en-US');
 /** The NIST security category of each ML-KEM. The hybrids take that of theirs. */
 const category: Record<string, number> = { 'ml-kem-512': 1, 'ml-kem-768': 3, 'ml-kem-1024': 5, 'x-wing': 3, 'mlkem1024-p384': 5 };
+const categoryOf = (id: string) => category[id] ?? (id.includes('-640-') ? 1 : id.includes('-976-') ? 3 : 5);
+// Two FrodoKEM sets share each size, so the size alone does not name one.
+const frodo = kems.filter((k) => k.family === 'FrodoKEM');
 const label = (id: string, name: string) => ({ 'x-wing': `${name} (ML-KEM-768 + X25519)`, 'mlkem1024-p384': `${name} (ML-KEM-1024 + P-384)` })[id] ?? name;
 const orList = (ns: number[]) => {
   const all = [...new Set(ns)].map(size);
@@ -29,7 +32,7 @@ const listed = (key: 'encapsulationKey' | 'decapsulationKey' | 'ciphertext') => 
     <div>
       <label for="kem-algo" class="tb-label">Algorithm</label>
       <select id="kem-algo" class="tb-select w-auto max-w-full">
-        {kems.map((k) => <option value={k.id} selected={k.id === 'ml-kem-768'}>{label(k.id, k.name)}</option>)}
+        {byFamily(kems).map(([family, list]) => { const items = list.map((k) => <option value={k.id} selected={k.id === 'ml-kem-768'}>{label(k.id, k.name)}</option>); return family ? <optgroup label={family}>{items}</optgroup> : items; })}
       </select>
     </div>
     <div class="grid gap-4 sm:grid-cols-2">
@@ -86,7 +89,7 @@ const listed = (key: 'encapsulationKey' | 'decapsulationKey' | 'ciphertext') => 
     <div>
       <label for="kem-gen-algo" class="tb-label">Algorithm</label>
       <select id="kem-gen-algo" class="tb-select w-auto max-w-full">
-        {kems.map((k) => <option value={k.id} selected={k.id === 'ml-kem-768'}>{label(k.id, k.name)}</option>)}
+        {byFamily(kems).map(([family, list]) => { const items = list.map((k) => <option value={k.id} selected={k.id === 'ml-kem-768'}>{label(k.id, k.name)}</option>); return family ? <optgroup label={family}>{items}</optgroup> : items; })}
       </select>
     </div>
     <div>
@@ -105,6 +108,14 @@ const listed = (key: 'encapsulationKey' | 'decapsulationKey' | 'ciphertext') => 
       <label for="kem-enc-ek" class="tb-label">Encapsulation key (hex)</label>
       <textarea id="kem-enc-ek" class="tb-textarea tb-mono" rows="4" spellcheck="false" placeholder={`${listed("encapsulationKey")} bytes: the size names the algorithm`}></textarea>
     </div>
+    {frodo.length > 0 && (
+      <div>
+        <label for="kem-enc-algo" class="tb-label">For FrodoKEM, which set</label>
+        <select id="kem-enc-algo" class="tb-select w-auto max-w-full" data-kem-frodo>
+          {frodo.map((k) => <option value={k.id} data-seed={k.seed}>{k.name}</option>)}
+        </select>
+      </div>
+    )}
     <div><button type="submit" class="tb-btn" data-busy="Encapsulating…">Encapsulate</button></div>
     <p class="tb-error" data-kem-error hidden></p>
     <div class="tb-panel overflow-hidden" id="kem-enc-rows" hidden></div>
@@ -121,6 +132,14 @@ const listed = (key: 'encapsulationKey' | 'decapsulationKey' | 'ciphertext') => 
       <textarea id="kem-dec-ct" class="tb-textarea tb-mono" rows="4" spellcheck="false" placeholder={`${listed("ciphertext")} bytes`}></textarea>
       <p class="tb-hint">A ciphertext made for another key gives an unrelated secret, never an error: this is implicit rejection.</p>
     </div>
+    {frodo.length > 0 && (
+      <div>
+        <label for="kem-dec-algo" class="tb-label">For FrodoKEM, which set</label>
+        <select id="kem-dec-algo" class="tb-select w-auto max-w-full" data-kem-frodo>
+          {frodo.map((k) => <option value={k.id} data-seed={k.seed}>{k.name}</option>)}
+        </select>
+      </div>
+    )}
     <div><button type="submit" class="tb-btn" data-busy="Decapsulating…">Decapsulate</button></div>
     <p class="tb-error" data-kem-error hidden></p>
     <div class="tb-panel overflow-hidden" id="kem-dec-rows" hidden></div>
@@ -134,7 +153,7 @@ const listed = (key: 'encapsulationKey' | 'decapsulationKey' | 'ciphertext') => 
           <tr><th class="py-1 pr-4 font-medium">Algorithm</th><th class="py-1 pr-4 font-medium">Security category</th><th class="py-1 pr-4 font-medium">Encapsulation key</th><th class="py-1 pr-4 font-medium">Decapsulation key</th><th class="py-1 pr-4 font-medium">Ciphertext</th><th class="py-1 font-medium">Seed</th></tr>
         </thead>
         <tbody class="tb-mono text-muted">
-          {kems.map((k) => <tr class="border-t border-line-8"><td class="py-1 pr-4 whitespace-nowrap text-fg">{k.name}</td><td class="py-1 pr-4">{category[k.id]}</td><td class="py-1 pr-4">{size(k.encapsulationKey)}</td><td class="py-1 pr-4">{size(k.decapsulationKey)}</td><td class="py-1 pr-4">{size(k.ciphertext)}</td><td class="py-1">{k.seed}</td></tr>)}
+          {kems.map((k) => <tr class="border-t border-line-8"><td class="py-1 pr-4 whitespace-nowrap text-fg">{k.name}</td><td class="py-1 pr-4">{categoryOf(k.id)}</td><td class="py-1 pr-4">{size(k.encapsulationKey)}</td><td class="py-1 pr-4">{size(k.decapsulationKey)}</td><td class="py-1 pr-4">{size(k.ciphertext)}</td><td class="py-1">{k.seed}</td></tr>)}
         </tbody>
       </table>
     </div>
@@ -148,6 +167,12 @@ const listed = (key: 'encapsulationKey' | 'decapsulationKey' | 'ciphertext') => 
   const root = document.getElementById('tb-mlkem')!;
   const form = (mode: string) => $<HTMLFormElement>(root, `form[data-kem="${mode}"]`);
   const clean = (id: string) => $<HTMLInputElement>(root, id).value.replace(/\s+/g, '');
+
+  /** The FrodoKEM set picked for a step. The engine looks at it only for keys of a FrodoKEM size. */
+  const frodoSet = (step: string) => {
+    const option = root.querySelector<HTMLSelectElement>(`#kem-${step}-algo`)?.selectedOptions[0];
+    return { algorithm: option?.value, seed: Number(option?.dataset.seed ?? 0) };
+  };
 
   async function run(mode: string, args: Record<string, unknown>) {
     const f = form(mode);
@@ -211,7 +236,7 @@ const listed = (key: 'encapsulationKey' | 'decapsulationKey' | 'ciphertext') => 
   }
 
   async function encaps() {
-    const r = await run('encaps', { encapsulationKey: clean('#kem-enc-ek') });
+    const r = await run('encaps', { algorithm: frodoSet('enc').algorithm, encapsulationKey: clean('#kem-enc-ek') });
     const list = $(root, '#kem-enc-rows');
     list.hidden = !r.ok;
     if (r.ok) renderRows(list, [{ name: 'Algorithm', value: r.name }, row('Ciphertext', r.ciphertext), { name: 'Shared secret', value: r.sharedSecret }]);
@@ -219,8 +244,11 @@ const listed = (key: 'encapsulationKey' | 'decapsulationKey' | 'ciphertext') => 
 
   async function decaps() {
     const key = clean('#kem-dec-key');
-    // The 64-byte ML-KEM seed. A hybrid's 32-byte seed is its decapsulation key.
-    const r = await run('decaps', { ...(key.length === 128 ? { seed: key } : { decapsulationKey: key }), ciphertext: clean('#kem-dec-ct') });
+    const set = frodoSet('dec');
+    // A 64-byte ML-KEM seed, or that of the FrodoKEM set. A hybrid's 32-byte
+    // seed is its decapsulation key.
+    const isSeed = key.length === 128 || key.length === set.seed * 2;
+    const r = await run('decaps', { algorithm: set.algorithm, ...(isSeed ? { seed: key } : { decapsulationKey: key }), ciphertext: clean('#kem-dec-ct') });
     const list = $(root, '#kem-dec-rows');
     list.hidden = !r.ok;
     if (r.ok) renderRows(list, [{ name: 'Algorithm', value: r.name }, { name: 'Shared secret', value: r.sharedSecret }]);
@@ -239,6 +267,7 @@ const listed = (key: 'encapsulationKey' | 'decapsulationKey' | 'ciphertext') => 
     b.addEventListener('click', () => {
       if (!last) return;
       const mode = b.dataset.kemGoto!;
+      for (const o of $$<HTMLOptionElement>(root, '[data-kem-frodo] option')) if (o.text === last.name) o.selected = true;
       if (mode === 'encaps') $<HTMLTextAreaElement>(root, '#kem-enc-ek').value = last.encapsulationKey;
       if (mode === 'decaps') {
         $<HTMLTextAreaElement>(root, '#kem-dec-key').value = last.seed;
