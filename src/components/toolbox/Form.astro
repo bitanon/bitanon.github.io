@@ -27,6 +27,8 @@ export interface Row {
 }
 export interface Props {
   op: string;
+  /** The operation by the value of a field, for a tool with several. */
+  ops?: [string, Record<string, string>];
   fields: Field[];
   rows: Row[];
   /** A list in the result; `min` hides a table shorter than that. */
@@ -39,6 +41,11 @@ export interface Props {
   start?: boolean;
   /** Turning `direction` around puts the last output in the input. */
   flip?: boolean;
+  /**
+   * Results that go into fields, such as a new key pair, so the next step has
+   * them: result key to field name. A select also takes the name of a choice.
+   */
+  carry?: Record<string, string>;
 }
 const props = Astro.props;
 const { fields, submit } = props;
@@ -102,7 +109,7 @@ const id = (name: string) => `form-${name}`;
       ))
     }
   </div>
-  {submit && <div><button type="button" class="tb-btn" id="form-go">{submit}</button></div>}
+  {submit && <div><button type="button" class="tb-btn" id="form-go" data-busy="Working…">{submit}</button></div>}
   <p class="tb-error" id="form-error" hidden></p>
   <p class="text-sm text-muted" id="form-note" hidden></p>
   <div class="tb-panel overflow-hidden" id="form-rows" hidden></div>
@@ -110,11 +117,12 @@ const id = (name: string) => `form-${name}`;
 </div>
 
 <script>
-  import { $, $$, call, latest, live, radio, renderRows, short, showError } from '../../lib/toolbox-client';
+  import { $, $$, busy, call, latest, live, radio, renderRows, short, showError } from '../../lib/toolbox-client';
 
   type When = [string, string[]];
   type Props = {
     op: string;
+    ops?: [string, Record<string, string>];
     fields: { name: string; type?: string; when?: When }[];
     rows: { key: string; label: string; when?: When; short?: boolean }[];
     table?: { key: string; columns: [string, string][]; min?: number };
@@ -122,6 +130,7 @@ const id = (name: string) => `form-${name}`;
     submit?: string;
     start?: boolean;
     flip?: boolean;
+    carry?: Record<string, string>;
   };
 
   const root = document.getElementById('tb-form')!;
@@ -136,15 +145,32 @@ const id = (name: string) => `form-${name}`;
   };
   /** The value at a key such as `message.opened`. */
   const at = (r: unknown, key: string) => key.split('.').reduce<any>((v, k) => v?.[k], r);
-  const visible = (when?: When) => !when || when[1].includes(value(when[0]));
+  /** A field that depends on a hidden one is hidden too. */
+  const visible = (when?: When): boolean =>
+    !when || (when[1].includes(value(when[0])) && visible(config.fields.find((f) => f.name === when[0])?.when));
   const text = (v: unknown) => (v === true ? 'yes' : v === false ? 'no' : v == null || v === '' ? null : String(v));
 
   const refresh = () => {
     for (const el of $$(root, '[data-when]')) el.hidden = !visible(JSON.parse(el.dataset.when!));
   };
 
+  /** Puts `v` in a field: text, or the choice with that value or name. */
+  const fill = (name: string, v: string) => {
+    if (config.fields.find((f) => f.name === name)?.type === 'segment') {
+      for (const r of $$<HTMLInputElement>(root, `input[name="form-${name}"]`)) r.checked = r.value === v;
+      return;
+    }
+    const el = $<HTMLInputElement | HTMLSelectElement>(root, `[name="${name}"]`);
+    if (!(el instanceof HTMLSelectElement)) el.value = v;
+    else for (const o of el.options) if (o.value === v || o.text.trim() === v) o.selected = true;
+  };
+  /** The choices of every segment: a result of others is not shown. */
+  const mode = () => config.fields.filter((f) => f.type === 'segment').map((f) => value(f.name)).join();
+
   const run = async () => {
     const isLatest = fresh();
+    const started = mode();
+    const before = Object.values(config.carry ?? {}).map((name) => [name, value(name)]);
     const args: Record<string, unknown> = { ...config.fixed };
     for (const f of config.fields) {
       if (!visible(f.when)) continue;
@@ -152,14 +178,25 @@ const id = (name: string) => `form-${name}`;
       if (v === '') continue;
       args[f.name] = f.type === 'number' ? Number(v) : v;
     }
-    const r = await call(config.op, args);
+    const op = config.ops ? config.ops[1][value(config.ops[0])] : config.op;
+    const r = config.submit ? await busy($<HTMLButtonElement>(root, '#form-go'), () => call(op, args)) : await call(op, args);
     if (!isLatest()) return;
+    if (r.ok) {
+      for (const [key, name] of Object.entries(config.carry ?? {})) {
+        // What was typed in the meantime stays.
+        const same = before.some(([n, v]) => n === name && v === value(name));
+        if (typeof r[key] === 'string' && same) fill(name, r[key].trim());
+      }
+    }
+    if (mode() !== started) return;
     showError($(root, '#form-error'), r.ok ? null : r.error);
     const rows = $(root, '#form-rows');
     const table = $(root, '#form-table');
     const note = $(root, '#form-note');
     rows.hidden = table.hidden = note.hidden = true;
-    output = r.ok && typeof r.value === 'string' ? r.value.trim() : null;
+    // A key file has a key of one kind as its value.
+    const main = r.value ?? r.privateKey ?? r.publicKey;
+    output = r.ok && typeof main === 'string' ? main.trim() : null;
     if (!r.ok) return;
 
     const out: { name: string; value: string | null; copy?: string }[] = [];

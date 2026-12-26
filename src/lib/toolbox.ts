@@ -359,6 +359,29 @@ void main() {
     keywords: ['bigint', 'big integer', 'endian', 'byte order', 'decimal', 'number to bytes'],
   },
   {
+    id: 'key-file',
+    name: 'Key file converter',
+    category: 'Addresses and keys',
+    summary: 'Read the raw key in an Ed25519, X25519 or ECDSA PEM file, or write one.',
+    description: 'Turn an elliptic-curve key file, as OpenSSL writes them, into the raw key in hex, and a raw key into a PEM file, in your browser. Ed25519, X25519, P-256, P-384, P-521, secp256k1 and Brainpool, private and public.',
+    library: 'cipherlib',
+    specs: [RFC(5208), RFC(5915), RFC(8410)],
+    dart: `import 'package:cipherlib/cipherlib.dart';
+import 'package:cipherlib/codecs.dart';
+
+void main() {
+  const keys = Ed25519(); // or ECDSA.p256(), X25519(), ...
+  final pair = keys.keygen();
+  final pem = keys.privateKeyToPem(pair.privateKey);
+  print(pem); // a file that OpenSSL reads
+
+  final key = keys.privateKeyFromPem(pem);
+  print(toHex(key));
+  print(toHex(keys.publicKey(key)));
+}`,
+    keywords: ['pem to hex', 'hex to pem', 'openssl', 'pkcs8', 'pkcs#8', 'spki', 'sec1', 'ec private key', 'ed25519', 'x25519', 'p-256', 'prime256v1', 'secp256k1', 'brainpool', 'raw key', 'key format'],
+  },
+  {
     id: 'pem',
     name: 'PEM decoder and encoder',
     category: 'Addresses and keys',
@@ -697,6 +720,86 @@ void main() {
 }`,
     keywords: ['kyber', 'post-quantum', 'pqc', 'kem', 'encapsulate', 'decapsulate', 'implicit rejection', 'hybrid encryption', 'x-wing', 'x25519mlkem768', 'mlkem1024-p384'],
   },
+  {
+    id: 'rsa',
+    name: 'RSA',
+    category: 'Public key',
+    summary: 'Make an RSA key pair, sign and verify, encrypt and decrypt.',
+    description: 'Generate an RSA key pair of 2048, 3072 or 4096 bits in PEM, sign and verify with PSS or PKCS#1 v1.5, and encrypt and decrypt with OAEP, all in your browser. Keys from OpenSSL work as they are.',
+    library: 'cipherlib',
+    specs: [RFC(8017)],
+    dart: `import 'package:cipherlib/cipherlib.dart';
+import 'package:cipherlib/codecs.dart';
+import 'package:cipherlib/hashlib.dart';
+
+void main() {
+  final keys = RSA.keygen(bits: 2048);
+  print(keys.publicKey.toPem());
+
+  const pss = RSAPSS(sha256);
+  final message = toUtf8('Pay Bob 10 euros.');
+  final signature = pss.sign(keys.privateKey, message);
+  print(pss.verify(keys.publicKey, message, signature)); // true
+
+  const oaep = RSAOAEP(sha256);
+  final sealed = oaep.encrypt(keys.publicKey, toUtf8('hi'));
+  print(fromUtf8(oaep.decrypt(keys.privateKey, sealed))); // hi
+}`,
+    keywords: ['rsa key generator', 'rsa-pss', 'pkcs1', 'pkcs#1', 'oaep', 'rs256', 'ps256', 'rsa encrypt', 'rsa decrypt', 'rsa sign', 'rsa verify', 'public key', 'private key', 'pem', 'openssl', 'key pair'],
+  },
+  {
+    id: 'hpke',
+    name: 'HPKE',
+    category: 'Public key',
+    summary: 'Encrypt a message of any length to a public key.',
+    description: 'Hybrid public key encryption (RFC 9180) in your browser: make a key pair, seal a message to its public key and open it with the private one, with your choice of curve, hash and cipher.',
+    library: 'cipherlib',
+    specs: [RFC(9180)],
+    dart: `import 'package:cipherlib/cipherlib.dart';
+import 'package:cipherlib/codecs.dart';
+
+void main() {
+  const hpke = HPKE(
+    kem: HPKEKEM.x25519,
+    kdf: HPKEKDF.sha256,
+    aead: HPKEAEAD.chacha20poly1305,
+  );
+  final bob = hpke.keygen();
+
+  final info = toUtf8('my-app v1');
+  final sealed = hpke.seal(bob.publicKey, toUtf8('hello Bob'), info: info);
+  // Alice sends sealed.enc and sealed.cipherText
+  final opened =
+      hpke.open(sealed.enc, bob.privateKey, sealed.cipherText, info: info);
+  print(fromUtf8(opened)); // hello Bob
+}`,
+    keywords: ['hybrid public key encryption', 'rfc 9180', 'public key encryption', 'sealed box', 'x25519', 'ecies', 'encapsulated key', 'dhkem', 'mls', 'encrypted client hello', 'ech'],
+  },
+  {
+    id: 'vrf',
+    name: 'Verifiable random function',
+    category: 'Public key',
+    summary: 'A random output that anyone can check, with ECVRF.',
+    description: 'Compute an ECVRF output and its proof with a private key (RFC 9381), and check a proof with the public key, in your browser. On Edwards25519 and P-256.',
+    library: 'cipherlib',
+    specs: [RFC(9381)],
+    dart: `import 'package:cipherlib/cipherlib.dart';
+import 'package:cipherlib/codecs.dart';
+
+void main() {
+  const vrf = ECVRF.edwards25519Ell2(); // or ECVRF.p256Sswu()
+  final keys = vrf.keygen();
+  final input = toUtf8('round 42');
+
+  final proof = vrf.prove(keys.privateKey, input);
+  print(toHex(vrf.proofToHash(proof))); // the output
+
+  // The output when the proof is right, or null
+  final output = vrf.verify(keys.publicKey, input, proof);
+  print(toHex(output!)); // the same
+}`,
+    keywords: ['vrf', 'ecvrf', 'rfc 9381', 'verifiable randomness', 'lottery', 'leader election', 'proof', 'public randomness', 'key transparency', 'nsec5'],
+  },
   // Generate
   {
     id: 'uuid',
@@ -832,6 +935,10 @@ export interface EngineOptions {
   uuidVersions: number[];
   keyWraps: { id: string; name: string }[];
   signatures: SignatureOption[];
+  hpke?: Record<'kems' | 'kdfs' | 'aeads', { id: string; name: string }[]>;
+  rsa?: { bits: number[]; signatures: { id: string; name: string }[]; hashes: { id: string; name: string; signs: boolean }[] };
+  vrfs?: { id: string; name: string }[];
+  keyFiles?: { id: string; name: string }[];
   agreements: { id: string; name: string; family?: string; seed: number; privateKeys: number[]; publicKey: number; sharedSecret: number }[];
   kems: { id: string; name: string; family?: string; hybrid: boolean; seed: number; encapsulationKey: number; decapsulationKey: number; ciphertext: number }[];
 }

@@ -564,7 +564,7 @@ export const toolCopy: Record<string, ToolCopy> = {
       },
       {
         q: 'Can I use a key from OpenSSL?',
-        a: 'Yes, as raw bytes. The PEM tool shows the bytes inside a key file; the last 32 bytes of an Ed25519 key file are the key itself, and the last 97 of a P-384 public key file.',
+        a: 'Yes, as raw bytes. The key file converter reads a PEM file and gives the raw key in hex, for Ed25519 and every ECDSA curve here. RSA has a page of its own, which takes PEM files as they are.',
       },
       LOCAL,
     ],
@@ -628,6 +628,114 @@ export const toolCopy: Record<string, ToolCopy> = {
       {
         q: 'What about FF3?',
         a: 'Attacks were found on FF3, and NIST’s 2025 draft revision of SP 800-38G drops it and its fix, FF3-1. That leaves FF1.',
+      },
+      LOCAL,
+    ],
+  },
+  rsa: {
+    title: 'RSA key generator, sign, verify, encrypt and decrypt',
+    about: [
+      'RSA (RFC 8017) is the oldest public-key system still in wide use: in certificates, JSON Web Tokens, SSH and email. Its strength rests on how hard it is to factor a large number, so its keys are long. 3072 bits match the strength of AES-128.',
+      'For signatures, PSS is the newer scheme with a security proof, and PKCS#1 v1.5 the one that older systems expect. For encryption this page has OAEP alone, because the older v1.5 padding has led to one attack after another.',
+      'Make a key pair and it goes into the other steps. Sign, then verify; encrypt, then decrypt. Keys are PEM, as OpenSSL writes them, so a key file works as it is.',
+    ],
+    faq: [
+      {
+        q: 'Which key size should I use?',
+        a: 'At least 2048 bits. NIST advises 3072 or more for keys used after 2030. If nothing asks for RSA, Ed25519 for signatures and X25519 for encryption are smaller and faster.',
+      },
+      {
+        q: 'Why can I encrypt only a short message?',
+        a: 'RSA encrypts one number smaller than the key, and OAEP takes part of that: 190 bytes are left with a 2048-bit key and SHA-256. Longer data is encrypted with a random AES or ChaCha20 key, and RSA encrypts that key. HPKE does both steps for you.',
+      },
+      {
+        q: 'How do I verify an RS256 or PS256 token?',
+        a: 'Pick PKCS1-v1_5 for RS256 or PSS for PS256, with SHA-256. The message is the token up to its second dot, and the signature is the part after that, turned from Base64URL to hex with the encoding converter.',
+      },
+      {
+        q: 'Is RSA safe against quantum computers?',
+        a: 'No. A large quantum computer would break it at any practical size, and elliptic curves too. ML-DSA and SLH-DSA replace its signatures, and ML-KEM its encryption.',
+      },
+      LOCAL,
+    ],
+  },
+  hpke: {
+    title: 'HPKE: encrypt a message to a public key (RFC 9180)',
+    about: [
+      'HPKE, hybrid public key encryption (RFC 9180), encrypts a message of any length to a public key, so that only the holder of the private key can open it. TLS Encrypted Client Hello and Messaging Layer Security (MLS) are built on it.',
+      'For each message the sender makes a new key pair, agrees on a secret with the receiver’s public key, derives a key with HKDF and seals the message with an AEAD. It sends the ciphertext and its own public key, which is called the encapsulated key.',
+      'Run the whole exchange, then open the message yourself, and change the info or a digit of the ciphertext to see it refused. The two sides must use the same curve, hash, cipher, info and associated data.',
+    ],
+    faq: [
+      {
+        q: 'Does the receiver know who sent the message?',
+        a: 'No. Anyone with the public key can seal a message to it. A pre-shared key shows that the sender holds it too; otherwise sign the message as well.',
+      },
+      {
+        q: 'What is the info for?',
+        a: 'It ties a message to its use, such as the name and version of an app. A message sealed with one info does not open with another, so it cannot be moved from one use to another. It is not sent, so both sides must know it.',
+      },
+      {
+        q: 'How is it different from ECIES or a sealed box?',
+        a: 'The idea is the same. ECIES has many versions that do not work together, and the sealed box of libsodium has one fixed choice of algorithms. HPKE is one standard with named choices and test vectors.',
+      },
+      {
+        q: 'Is it post-quantum?',
+        a: 'Not with the curves here. Someone could store a message now and open it once a large quantum computer exists. For secrets that must last, see ML-KEM and its hybrids.',
+      },
+      LOCAL,
+    ],
+  },
+  vrf: {
+    title: 'Verifiable random function (ECVRF): prove and verify',
+    about: [
+      'A verifiable random function is like a hash that only the holder of a private key can compute, but that anyone can check. The output looks random, there is one output for each input, and the proof shows that it is the right one.',
+      'That makes it fit for draws where nobody should be able to cheat: the holder of the key cannot pick another result, and nobody else can know it before. Blockchains choose their next block producer this way, and key transparency logs hide the names in them with one.',
+      'Type an input to see its output and proof, then check them under Verify a proof. The page runs ECVRF, the elliptic-curve one of RFC 9381.',
+    ],
+    faq: [
+      {
+        q: 'How is it different from a signature?',
+        a: 'A signature proves who made it, but many schemes have more than one valid signature of a message, so a hash of it is not a fair draw. A VRF has one output per key and input.',
+      },
+      {
+        q: 'How is it different from an HMAC?',
+        a: 'An HMAC is as unpredictable, but only someone with the secret key can check it. A VRF output is checked with the public key.',
+      },
+      {
+        q: 'Which suite should I use?',
+        a: 'Edwards25519 with ELL2 unless a protocol asks for another. The TAI suites are simpler, but how long they take depends on the input, so they are for inputs that are public.',
+      },
+      {
+        q: 'What are the output and the proof?',
+        a: 'The output is the random value, 64 bytes on Edwards25519 and 32 on P-256. The proof is what you send: verifying it gives the output, so there is no need to send both.',
+      },
+      LOCAL,
+    ],
+  },
+  'key-file': {
+    title: 'PEM to hex key converter: Ed25519, X25519, ECDSA',
+    about: [
+      'A key file from OpenSSL holds more than the key: it names the algorithm and the curve, in a binary format, written in Base64 between a BEGIN and an END line. Many libraries want only the raw key, 32 bytes for Ed25519. This page goes from one to the other.',
+      'Paste a PEM file to see its algorithm, whether it is a private or a public key, and the key in hex. For a private key you get the public one too. Each key is checked as it is read, so a damaged one is refused.',
+      'The other way, pick the algorithm and which key it is, and the page writes a file that OpenSSL reads.',
+    ],
+    faq: [
+      {
+        q: 'Which files does it read?',
+        a: 'Public keys (BEGIN PUBLIC KEY) and private keys (BEGIN PRIVATE KEY, or BEGIN EC PRIVATE KEY) on Ed25519, X25519, P-256, P-384, P-521, secp256k1 and the Brainpool curves. Not certificates, SSH keys or files with a password.',
+      },
+      {
+        q: 'What is the difference between PKCS #8 and SEC 1?',
+        a: 'Both hold an elliptic-curve private key. PKCS #8 starts with BEGIN PRIVATE KEY and takes any algorithm; SEC 1 starts with BEGIN EC PRIVATE KEY and is what older tools write. Use PKCS #8 unless something asks for the other.',
+      },
+      {
+        q: 'What about RSA keys?',
+        a: 'An RSA key is several numbers, not one string of bytes, so it has no raw form. The RSA page takes the PEM file as it is.',
+      },
+      {
+        q: 'Is it safe to paste a private key here?',
+        a: 'The page works in your browser and sends nothing. Still, a private key is best kept out of any web page or clipboard: the bitanon command does the same in a terminal, with bitanon key-pem --file key.pem.',
       },
       LOCAL,
     ],
