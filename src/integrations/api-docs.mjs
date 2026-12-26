@@ -9,6 +9,7 @@
 // - the breadcrumbs start at the project, and an "Also on pub.dev" link
 //   points at the same page there;
 // - the README's badge rows are dropped from the index page, as in the guide;
+// - each table goes in a box of its own that scrolls when the table is wide;
 // - the canonical URL is pub.dev's copy, which stays the primary one;
 // - links to a guide, example or other file of the repository, which dartdoc
 //   leaves as they are in the Markdown, go to the guide's page or to GitHub;
@@ -120,6 +121,9 @@ function rewrite(html, rel, { project, base, shell }) {
       )
       // The index page is the README; its badge rows are noise here.
       .replace(badgeRow, (m) => (isRoot ? '' : m))
+      // Wide tables scroll in their own box, as on the project pages.
+      .replace(/<table>/g, '<div class="table-scroll"><table>')
+      .replace(/<\/table>/g, '</table></div>')
       .replace(/<div\s+id="dartdoc-main-content"/, (m) => (searchable(rel) ? `${m} data-pagefind-body` : m))
   );
 }

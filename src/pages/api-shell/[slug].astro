@@ -210,6 +210,31 @@ const { project: p } = Astro.props as { project: Project };
     font-weight: 600;
     text-align: left;
   }
+  /* api-docs.mjs puts every table in this box, so one that is wider than the
+     page scrolls here. The box is as wide as .main-content (100cqi), not the
+     48rem text column: a table that cannot shrink to the column uses the room
+     beside it before it scrolls. The box carries the table's bottom margin,
+     which would not collapse with the next element's from inside it. */
+  .table-scroll {
+    margin-bottom: 0.9rem;
+    overflow-x: auto;
+  }
+  .markdown.desc > .table-scroll,
+  .markdown.desc > details > .table-scroll {
+    width: 100cqi;
+  }
+  .table-scroll table {
+    max-width: 48rem;
+    margin-bottom: 0;
+  }
+  /* A long link or name in the text breaks instead of widening the page. */
+  .markdown {
+    overflow-wrap: break-word;
+  }
+  .markdown img {
+    max-width: 100%;
+    height: auto;
+  }
   .markdown.desc {
     max-width: 48rem;
   }
@@ -444,6 +469,7 @@ const { project: p } = Astro.props as { project: Project };
     border-left: 1px solid var(--api-line);
   }
   .main-content {
+    container-type: inline-size;
     min-width: 0;
     padding: 2rem 2.5rem 0;
     overflow-y: visible;
