@@ -697,6 +697,16 @@
         "url": "https://mastodon.social/@bitan0n/117851949637058711",
         "at": "2026-12-26T09:40:40.310Z"
       }
+    },
+    "https://bitanon.dev/blog/openzl-0-5-0/": {
+      "bluesky": {
+        "url": "https://bsky.app/profile/bitan0n.bsky.social/post/3n5lfq5r6ot23",
+        "at": "2026-12-26T15:16:20.618Z"
+      },
+      "mastodon": {
+        "url": "https://mastodon.social/@bitan0n/117853269590316258",
+        "at": "2026-12-26T15:16:21.270Z"
+      }
     }
   }
 }
