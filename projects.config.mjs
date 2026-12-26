@@ -262,10 +262,9 @@ export const site = {
   // listed gets its own name in lowercase.
   announce: { hashtags: { Dart: ['dart', 'flutterdev'], Go: ['golang'] } },
   founder: { name: 'Sudipto Chandra', url: 'https://dipu.bitanon.dev' },
-  // GitHub Sponsors profile that funds Bitanon's work (the org has no
-  // Sponsors profile of its own). Linked from the header, footer and project
-  // pages; leave empty to hide every sponsor link.
-  sponsor: 'https://github.com/sponsors/dipu-bd',
+  // GitHub Sponsors profile that funds Bitanon's work. Linked from the header,
+  // footer and project pages; leave empty to hide every sponsor link.
+  sponsor: 'https://github.com/sponsors/bitanon',
   // Bitanon's Mastodon profile. Linked from the footer with rel="me", which
   // gives the profile its verified bitanon.dev link. Leave empty to hide it.
   mastodon: 'https://mastodon.social/@bitan0n',
