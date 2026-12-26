@@ -2,7 +2,7 @@
 // Digital signatures: a key pair, a signature of a message, and the check of
 // one. The engine's `signKeygen`, `sign` and `verify` ops do the work, and
 // its options give the schemes and their sizes.
-import { engineOptions } from '../../lib/toolbox';
+import { byFamily, engineOptions } from '../../lib/toolbox';
 
 const schemes = engineOptions()?.signatures ?? [];
 const about: Record<string, string> = {
@@ -10,6 +10,9 @@ const about: Record<string, string> = {
   ed25519ph: 'Ed25519 over the SHA-512 of the message, for messages too long to hold in memory. It does not verify as plain Ed25519.',
   'ecdsa-p384': 'FIPS 186-5 with SHA-384, the signature as r then s: the ES384 of JSON Web Tokens.',
   'ecdsa-p384-der': 'The same ECDSA, with the signature in DER, as OpenSSL, X.509 and Java write it.',
+  ECDSA: 'FIPS 186-5, the signature as r then s, or in DER as OpenSSL, X.509 and Java write it.',
+  schnorr: 'BIP 340: Schnorr signatures on secp256k1, as Bitcoin Taproot uses them.',
+  'SLH-DSA': 'FIPS 205, post-quantum signatures that rest on a hash function alone. Sets ending in f sign faster, and those in s have smaller signatures.',
   'ml-dsa-44': 'FIPS 204, the smallest post-quantum set. Signatures are 2,420 bytes.',
   'ml-dsa-65': 'FIPS 204, the middle post-quantum set and the usual choice. Signatures are 3,309 bytes.',
   'ml-dsa-87': 'FIPS 204, the largest post-quantum set. Signatures are 4,627 bytes.',
@@ -21,7 +24,10 @@ const size = (n: number) => n.toLocaleString('en-US');
   <div>
     <label for="sig-algo" class="tb-label">Algorithm</label>
     <select id="sig-algo" class="tb-select w-auto max-w-full">
-      {schemes.map((s) => <option value={s.id}>{s.name}{s.postQuantum ? ' (post-quantum)' : ''}</option>)}
+      {byFamily(schemes).map(([family, list]) => {
+        const items = list.map((s) => <option value={s.id}>{s.name}</option>);
+        return family ? <optgroup label={`${family}${list[0].postQuantum ? ' (post-quantum)' : ''}`}>{items}</optgroup> : items;
+      })}
     </select>
     <p class="tb-hint" id="sig-about"></p>
   </div>
@@ -162,7 +168,8 @@ const size = (n: number) => n.toLocaleString('en-US');
 
   const refresh = () => {
     const s = scheme();
-    $(root, '#sig-about').textContent = about[s.id] ?? '';
+    $(root, '#sig-about').textContent = about[s.id] ?? about[s.family ?? ''] ?? '';
+    if (s.slow) $(root, '#sig-about').textContent += ' Signing with this set can take half a minute here.';
     $(root, '#sig-context-field').hidden = !s.context;
     $(root, '#sig-repeat-field').hidden = s.repeats;
     if (s.repeats) input('sig-repeat').checked = false;

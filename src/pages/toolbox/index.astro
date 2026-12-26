@@ -1,7 +1,7 @@
 ---
 import Site from '../../layouts/Site.astro';
 import '../../styles/toolbox.css';
-import { CATEGORIES, engine, libraryProject, toolUrl, tools } from '../../lib/toolbox';
+import { CATEGORIES, engine, libraryProject, toolUrl, tools, toolsIn } from '../../lib/toolbox';
 import { url } from '../../lib/data';
 import { toolboxGraph } from '../../lib/schema';
 
@@ -42,31 +42,32 @@ const versions = Object.entries(engine.versions).filter(([, v]) => v);
   <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6">
     <div class="flex flex-wrap gap-2" role="group" aria-label="Filter by category" id="tool-filters">
       <button type="button" data-cat="" aria-pressed="true" class="tb-filter">All</button>
-      {CATEGORIES.map((c) => <button type="button" data-cat={c} aria-pressed="false" class="tb-filter">{c}</button>)}
+      {CATEGORIES.map((c) => <button type="button" data-cat={c.name} aria-pressed="false" class="tb-filter">{c.name}</button>)}
     </div>
 
-    <ul class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" id="tool-grid">
+    <div id="tool-groups">
       {
-        tools.map((t) => {
-          const lib = libraryProject(t.library);
-          return (
-            <li data-cat={t.category} data-search={[t.name, t.summary, t.category, t.library, ...(t.keywords ?? [])].join(' ').toLowerCase()}>
-              <a href={toolUrl(t)} class="card group flex h-full flex-col gap-2.5 p-5 transition hover:-translate-y-0.5 hover:border-line-15">
-                <span class="flex items-center justify-between gap-3">
-                  <span class="font-semibold text-fg">{t.name}</span>
-                  <span class="text-xs text-subtle">{t.category}</span>
-                </span>
-                <span class="flex-1 text-sm leading-relaxed text-muted">{t.summary}</span>
-                <span class="flex items-center justify-between font-mono text-xs">
-                  <span class="text-accent" style={`--accent:${lib?.accent ?? '#8a8a94'}`}>{t.library}</span>
-                  <span class="text-faint transition group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true">→</span>
-                </span>
-              </a>
-            </li>
-          );
-        })
+        CATEGORIES.map((c, i) => (
+          <section class="mt-10" data-group={c.name} aria-labelledby={`group-${i}`}>
+            <h2 id={`group-${i}`} class="text-xl font-semibold tracking-tight text-fg">{c.name}</h2>
+            <p class="mt-1 text-sm text-muted">{c.about}</p>
+            <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {toolsIn(c.name).map((t) => (
+                <li data-search={[t.name, t.summary, t.category, t.library, ...(t.keywords ?? [])].join(' ').toLowerCase()}>
+                  <a href={toolUrl(t)} class="card group flex h-full flex-col gap-2 p-4 transition hover:-translate-y-0.5 hover:border-line-15">
+                    <span class="flex items-center justify-between gap-3">
+                      <span class="font-semibold text-fg">{t.name}</span>
+                      <span class="font-mono text-xs text-accent" style={`--accent:${libraryProject(t.library)?.accent ?? '#8a8a94'}`}>{t.library}</span>
+                    </span>
+                    <span class="text-sm leading-relaxed text-muted">{t.summary}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
       }
-    </ul>
+    </div>
     <p id="tool-empty" class="mt-10 text-center text-muted" hidden>No tool matches that search.</p>
 
     <a href={url('toolbox/cli/')} class="cli-banner group relative mt-14 block overflow-hidden rounded-3xl border border-line-12 p-6 transition hover:border-line-15 sm:p-8 lg:p-10">
@@ -171,23 +172,28 @@ const versions = Object.entries(engine.versions).filter(([, v]) => v);
 
 <script>
   const search = document.getElementById('tool-search') as HTMLInputElement;
-  const items = [...document.querySelectorAll<HTMLLIElement>('#tool-grid > li')];
+  const groups = [...document.querySelectorAll<HTMLElement>('#tool-groups > section')].map((el) => ({ el, items: [...el.querySelectorAll('li')] }));
   const filters = [...document.querySelectorAll<HTMLButtonElement>('#tool-filters button')];
   const empty = document.getElementById('tool-empty')!;
   let cat = '';
   const apply = () => {
     const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
     let shown = 0;
-    for (const li of items) {
-      const ok = (!cat || li.dataset.cat === cat) && words.every((w) => li.dataset.search!.includes(w));
-      li.hidden = !ok;
-      if (ok) shown++;
+    for (const g of groups) {
+      let here = 0;
+      for (const li of g.items) {
+        const ok = (!cat || g.el.dataset.group === cat) && words.every((w) => li.dataset.search!.includes(w));
+        li.hidden = !ok;
+        if (ok) here++;
+      }
+      g.el.hidden = here === 0;
+      shown += here;
     }
     empty.hidden = shown > 0;
   };
   search.addEventListener('input', apply);
   search.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') items.find((li) => !li.hidden)?.querySelector('a')?.click();
+    if (e.key === 'Enter') groups.flatMap((g) => g.items).find((li) => !li.hidden)?.querySelector('a')?.click();
   });
   for (const b of filters) {
     b.addEventListener('click', () => {

@@ -44,6 +44,13 @@ const desktop = `{
 const claudeCode = `claude mcp add bitanon -- ~/.local/bin/bitanon mcp`;
 
 
+// The command groups its tools by topic; one without a group comes last.
+const groups = new Map<string, CliTool[]>();
+for (const t of cli?.tools ?? []) {
+  const name = String(t._meta?.['bitanon.dev/group'] ?? 'More');
+  groups.set(name, [...(groups.get(name) ?? []), t]);
+}
+
 /** `inputFormat` -> `--input-format`. */
 const flag = (name: string) => `--${name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
 // The byte formats: the choice list of every *Format parameter.
@@ -135,31 +142,36 @@ const options = (t: CliTool) =>
         cli ? (
           <>
             <p class="mt-2 text-sm text-muted">The same names work as commands and as MCP tools. Options are flags on the command line and arguments over MCP.</p>
-            <div class="mt-4 grid gap-3">
-              {cli.tools.map((t) => (
-                <details class="tb-panel group p-0" id={`tool-${t.name}`}>
-                  <summary class="flex cursor-pointer list-none flex-wrap items-baseline gap-x-3 gap-y-1 px-5 py-4">
-                    <code class="font-mono font-semibold text-fg">{t.name}</code>
-                    <span class="min-w-0 flex-1 text-sm text-muted"><RfcText text={t.description} /></span>
-                    <span class="text-faint transition group-open:rotate-90" aria-hidden="true">›</span>
-                  </summary>
-                  <dl class="grid gap-3 border-t border-line-6 px-5 py-4 text-sm">
-                    {options(t).map((o) => (
-                      <div class="grid gap-1 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
-                        <dt class="font-mono text-xs break-words text-fg sm:pt-0.5">{o.flag}</dt>
-                        <dd class="text-muted">
-                          <RfcText text={o.description} />
-                          {o.required && <span class="ml-1 text-fg">Required.</span>}
-                          {o.def !== null && <span class="ml-1">Default: <code class="font-mono text-body">{o.def}</code>.</span>}
-                          {o.choices && <span class="mt-1 block font-mono text-xs text-subtle">{o.choices.join(' · ')}</span>}
-                          {o.anyFormat && <span class="mt-1 block text-xs text-subtle">Any of the formats below.</span>}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                </details>
-              ))}
-            </div>
+            {[...groups].map(([name, list]) => (
+              <>
+                {groups.size > 1 && <h3 class="mt-8 text-base font-semibold text-fg">{name}</h3>}
+                <div class="mt-3 grid gap-3">
+                  {list.map((t) => (
+                      <details class="tb-panel group p-0" id={`tool-${t.name}`}>
+                        <summary class="flex cursor-pointer list-none flex-wrap items-baseline gap-x-3 gap-y-1 px-5 py-4">
+                          <code class="font-mono font-semibold text-fg">{t.name}</code>
+                          <span class="min-w-0 flex-1 text-sm text-muted"><RfcText text={t.description} /></span>
+                          <span class="text-faint transition group-open:rotate-90" aria-hidden="true">›</span>
+                        </summary>
+                        <dl class="grid gap-3 border-t border-line-6 px-5 py-4 text-sm">
+                          {options(t).map((o) => (
+                            <div class="grid gap-1 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
+                              <dt class="font-mono text-xs break-words text-fg sm:pt-0.5">{o.flag}</dt>
+                              <dd class="text-muted">
+                                <RfcText text={o.description} />
+                                {o.required && <span class="ml-1 text-fg">Required.</span>}
+                                {o.def !== null && <span class="ml-1">Default: <code class="font-mono text-body">{o.def}</code>.</span>}
+                                {o.choices && <span class="mt-1 block font-mono text-xs text-subtle">{o.choices.join(' · ')}</span>}
+                                {o.anyFormat && <span class="mt-1 block text-xs text-subtle">Any of the formats below.</span>}
+                              </dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </details>
+                  ))}
+                </div>
+              </>
+            ))}
             {formats && (
               <p class="mt-6 text-sm leading-relaxed text-muted">
                 <span class="font-semibold text-fg">Formats:</span> <span class="font-mono text-xs">{formats.join(' · ')}</span>
