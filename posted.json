@@ -667,6 +667,16 @@
         "url": "https://mastodon.social/@bitan0n/117839207761802725",
         "at": "2026-12-24T03:40:14.660Z"
       }
+    },
+    "https://bitanon.dev/blog/hashlib-4-2-6/": {
+      "bluesky": {
+        "url": "https://bsky.app/profile/bitan0n.bsky.social/post/3n5kp7z2w3a2c",
+        "at": "2026-12-26T08:33:36.481Z"
+      },
+      "mastodon": {
+        "url": "https://mastodon.social/@bitan0n/117851685991661133",
+        "at": "2026-12-26T08:33:37.395Z"
+      }
     }
   }
 }
