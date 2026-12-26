@@ -421,6 +421,19 @@ const Tag = docs ? 'div' : 'header';
       display: none !important;
     }
   }
+  /* The full bar needs 56.25rem plus a scrollbar. Below that, tighten the gaps
+     and shorten the search box, which drops its shortcut hint. */
+  @media (min-width: 50rem) and (max-width: 57.49rem) {
+    .sh-bar {
+      gap: 1rem;
+    }
+    .sh .ss-open {
+      width: 7rem;
+    }
+    .sh .ss-kbd {
+      display: none;
+    }
+  }
   /* Room for Starlight's fixed menu button on narrow docs pages. */
   @media (max-width: 49.99rem) {
     .sh-docs .sh-bar {
