@@ -245,21 +245,26 @@ const principles = [
         <p class="mt-4 text-muted">Each package does one job well. Pick what you need; nothing else comes along unless you ask for it.</p>
       </div>
       {
-        stacks.map((c) => (
-          <>
-            <div class="mt-12 grid gap-x-12 gap-y-2 border-t border-line-8 pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-              <h3 class="text-lg font-semibold text-fg">{c.title}</h3>
-              <p class="text-sm leading-relaxed text-muted">{c.description}</p>
-            </div>
-            <div class={`mt-6 grid gap-5 ${columns(c.members.length)}`}>
-              {c.members.map((p) => <ProjectCard project={p} />)}
-            </div>
-          </>
-        ))
+        stacks.map((c, i) => {
+          // The other packages continue the last stack's grid, so every card
+          // has the same width and lines up with the ones above it.
+          const cards = i === stacks.length - 1 ? [...c.members, ...otherPackages] : c.members;
+          return (
+            <>
+              <div class="mt-12 grid gap-x-12 gap-y-2 border-t border-line-8 pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+                <h3 class="text-lg font-semibold text-fg">{c.title}</h3>
+                <p class="text-sm leading-relaxed text-muted">{c.description}</p>
+              </div>
+              <div class={`mt-6 grid gap-5 ${columns(cards.length)}`}>
+                {cards.map((p) => <ProjectCard project={p} />)}
+              </div>
+            </>
+          );
+        })
       }
       {
-        otherPackages.length > 0 && (
-          <div class={`mt-5 grid gap-5 ${columns(otherPackages.length)}`}>
+        stacks.length === 0 && otherPackages.length > 0 && (
+          <div class={`mt-10 grid gap-5 ${columns(otherPackages.length)}`}>
             {otherPackages.map((p) => <ProjectCard project={p} />)}
           </div>
         )
