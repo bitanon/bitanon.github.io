@@ -648,10 +648,10 @@ void main() {
     id: 'signature',
     name: 'Digital signatures',
     category: 'Public key',
-    summary: 'Sign and verify with Ed25519, ECDSA P-384 or the post-quantum ML-DSA.',
-    description: 'Make a key pair, sign a message and verify a signature with Ed25519, ECDSA P-384 or the post-quantum ML-DSA-44, 65 and 87, in your browser. The private key never leaves your device.',
+    summary: 'Sign and verify with Ed25519, ECDSA, Schnorr or the post-quantum ML-DSA and SLH-DSA.',
+    description: 'Make a key pair, sign a message and verify a signature with Ed25519, ECDSA on P-256, P-384, P-521, secp256k1 and Brainpool, Bitcoin’s Schnorr, or the post-quantum ML-DSA and SLH-DSA, in your browser. The private key never leaves your device.',
     library: 'cipherlib',
-    specs: [RFC(8032), FIPS('186-5', 'https://csrc.nist.gov/pubs/fips/186-5/final'), FIPS('204', 'https://csrc.nist.gov/pubs/fips/204/final'), RFC(6979)],
+    specs: [RFC(8032), FIPS('186-5', 'https://csrc.nist.gov/pubs/fips/186-5/final'), FIPS('204', 'https://csrc.nist.gov/pubs/fips/204/final'), FIPS('205', 'https://csrc.nist.gov/pubs/fips/205/final'), { label: 'BIP 340', href: 'https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki' }, RFC(6979)],
     dart: `import 'package:cipherlib/cipherlib.dart';
 import 'package:cipherlib/codecs.dart';
 
@@ -666,16 +666,16 @@ void main() {
   final other = toUtf8('Pay Bob 99 euros.');
   print(scheme.verify(keys.publicKey, other, signature)); // false
 }`,
-    keywords: ['ed25519', 'eddsa', 'ecdsa', 'p-384', 'secp384r1', 'es384', 'ml-dsa', 'dilithium', 'post-quantum signature', 'sign message', 'verify signature', 'public key', 'private key', 'key pair'],
+    keywords: ['ed25519', 'eddsa', 'ecdsa', 'p-256', 'secp256r1', 'es256', 'p-384', 'secp384r1', 'es384', 'p-521', 'es512', 'secp256k1', 'brainpool', 'schnorr', 'bip 340', 'taproot', 'ml-dsa', 'dilithium', 'slh-dsa', 'sphincs+', 'post-quantum signature', 'sign message', 'verify signature', 'public key', 'private key', 'key pair'],
   },
   {
     id: 'key-exchange',
     name: 'X25519 and ECDH key exchange',
     category: 'Public key',
-    summary: 'Diffie-Hellman on a curve: two key pairs, one shared secret.',
-    description: 'Run an X25519 or ECDH P-384 key exchange in your browser: make both key pairs, see both sides reach one secret, derive a key with HKDF and seal a message with it. Or run one side on your own keys.',
+    summary: 'Diffie-Hellman on a curve or in a classic group: two key pairs, one shared secret.',
+    description: 'Run a Diffie-Hellman key exchange in your browser, with X25519, ECDH on P-256, P-384, P-521, secp256k1 or Brainpool, or a classic ffdhe or modp group: make both key pairs, see both sides reach one secret, derive a key with HKDF and seal a message with it. Or run one side on your own keys.',
     library: 'cipherlib',
-    specs: [RFC(7748), { label: 'NIST SP 800-56A', href: 'https://csrc.nist.gov/pubs/sp/800/56/a/r3/final' }, RFC(5869)],
+    specs: [RFC(7748), { label: 'NIST SP 800-56A', href: 'https://csrc.nist.gov/pubs/sp/800/56/a/r3/final' }, RFC(7919), RFC(3526), RFC(5869)],
     dart: `import 'package:cipherlib/cipherlib.dart';
 import 'package:cipherlib/hashlib.dart';
 
@@ -694,14 +694,14 @@ void main() {
   final key = hkdf(atAlice.bytes, info: info);
   print(key.bytes.length); // 32
 }`,
-    keywords: ['x25519', 'ecdh', 'curve25519', 'diffie-hellman', 'p-384', 'secp384r1', 'shared secret', 'key agreement', 'public key'],
+    keywords: ['x25519', 'ecdh', 'curve25519', 'diffie-hellman', 'p-256', 'secp256r1', 'p-384', 'secp384r1', 'p-521', 'secp256k1', 'brainpool', 'dhe', 'ffdhe2048', 'modp', 'shared secret', 'key agreement', 'public key'],
   },
   {
     id: 'ml-kem',
     name: 'ML-KEM key exchange',
     category: 'Public key',
     summary: 'The post-quantum KEM step by step, on its own or in a hybrid with a curve.',
-    description: 'Run an ML-KEM-512, 768 or 1024 key exchange, or a hybrid with X25519 or P-384, in your browser. Use the shared secret to seal a message, see a changed ciphertext rejected, or generate, encapsulate and decapsulate with your own keys.',
+    description: 'Run an ML-KEM-512, 768 or 1024 key exchange, a hybrid with X25519 or P-384, or FrodoKEM, in your browser. Use the shared secret to seal a message, see a changed ciphertext rejected, or generate, encapsulate and decapsulate with your own keys.',
     library: 'cipherlib',
     specs: [FIPS('203', 'https://csrc.nist.gov/pubs/fips/203/final'), { label: 'X-Wing draft', href: 'https://datatracker.ietf.org/doc/html/draft-connolly-cfrg-xwing-kem' }, { label: 'Hybrid KEM draft', href: 'https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-concrete-hybrid-kems' }],
     dart: `import 'package:cipherlib/cipherlib.dart';
@@ -718,7 +718,7 @@ void main() {
   final sealed = XChaCha20Poly1305(bob.sharedSecret.bytes).seal(toUtf8('hi'));
   print(fromUtf8(XChaCha20Poly1305(secret.bytes).open(sealed)));
 }`,
-    keywords: ['kyber', 'post-quantum', 'pqc', 'kem', 'encapsulate', 'decapsulate', 'implicit rejection', 'hybrid encryption', 'x-wing', 'x25519mlkem768', 'mlkem1024-p384'],
+    keywords: ['kyber', 'post-quantum', 'pqc', 'kem', 'encapsulate', 'decapsulate', 'implicit rejection', 'hybrid encryption', 'x-wing', 'x25519mlkem768', 'mlkem1024-p384', 'frodokem', 'lattice'],
   },
   {
     id: 'rsa',

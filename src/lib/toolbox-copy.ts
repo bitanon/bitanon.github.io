@@ -311,8 +311,9 @@ export const toolCopy: Record<string, ToolCopy> = {
     about: [
       'ML-KEM is the post-quantum key encapsulation mechanism standardized by NIST in FIPS 203, based on CRYSTALS-Kyber. It lets two parties agree on a shared secret in a way that is believed to resist attacks by quantum computers.',
       'Pick a parameter set and run one exchange: Alice makes a key pair from a seed, Bob encapsulates a 32-byte secret to her encapsulation key, and Alice decapsulates it. Bob then seals a message with XChaCha20-Poly1305 under the secret, and Alice opens it with hers. The page shows every seed, key and ciphertext, so you can see their sizes and check that both secrets match.',
-      'Flip one bit of the ciphertext to see implicit rejection: decapsulation does not fail with an error, it returns an unrelated secret, so the message no longer opens. The other tabs run one step at a time on keys you paste, and the size of a key or ciphertext tells the page which algorithm it is.',
+      'Flip one bit of the ciphertext to see implicit rejection: decapsulation does not fail with an error, it returns an unrelated secret, so the message no longer opens. The other tabs run one step at a time on keys you paste, and the size of a key or ciphertext tells the page which algorithm it is. Only for FrodoKEM do you pick the set, as its AES and SHAKE sets have the same sizes.',
       'A hybrid runs ML-KEM and an elliptic curve side by side and mixes both secrets, so it holds as long as either one does. X-Wing is ML-KEM-768 with X25519, and MLKEM1024-P384 is ML-KEM-1024 with ECDH on P-384. Both are IETF drafts, so their details may still change.',
+      'FrodoKEM is a more cautious post-quantum KEM. Its lattices have no extra structure that an attack could use, at the price of much larger keys and ciphertexts: 10 to 22 kilobytes each.',
     ],
     faq: [
       {
@@ -543,10 +544,11 @@ export const toolCopy: Record<string, ToolCopy> = {
     ],
   },
   signature: {
-    title: 'Ed25519, ECDSA and ML-DSA signature generator and verifier',
+    title: 'Ed25519, ECDSA, ML-DSA and SLH-DSA signature generator and verifier',
     about: [
       'A digital signature shows that a message comes from the holder of a private key and has not changed since. Anyone with the public key can check it, but only the private key can make it. Software updates, certificates, passkeys and signed tokens all rest on this.',
-      'Ed25519 (RFC 8032) has 32-byte keys and 64-byte signatures. ECDSA on P-384 (FIPS 186-5) is what many certificates and the ES384 tokens use, with the signature as r then s or in DER. ML-DSA (FIPS 204), once called Dilithium, is the post-quantum standard: its signatures take 2.4 to 4.6 kilobytes.',
+      'Ed25519 (RFC 8032) has 32-byte keys and 64-byte signatures. ECDSA (FIPS 186-5) is what most certificates and the ES256, ES384 and ES512 tokens use, on P-256, P-384 and P-521. It is here on secp256k1 and the Brainpool curves too, with the signature as r then s or in DER. Schnorr (BIP 340) is the newer signature of Bitcoin.',
+      'Two families are post-quantum. ML-DSA (FIPS 204), once called Dilithium, is the general choice: its signatures take 2.4 to 4.6 kilobytes. SLH-DSA (FIPS 205), once called SPHINCS+, rests on a hash function alone, which makes it the more cautious one. Its keys are tiny, but its signatures take 8 to 50 kilobytes, and signing can take half a minute in a browser.',
       'Make a key pair, sign a message, then verify it, and change a letter to see it fail. To check a signature from elsewhere, paste the public key and the signature under Verify.',
     ],
     faq: [
@@ -556,11 +558,11 @@ export const toolCopy: Record<string, ToolCopy> = {
       },
       {
         q: 'Which algorithm should I use?',
-        a: 'Ed25519 is the simplest to use well. Use ECDSA P-384 where a protocol or a certificate asks for it. Consider ML-DSA for signatures that must still hold in many years, since a large quantum computer could forge the other two.',
+        a: 'Ed25519 is the simplest to use well. Use ECDSA where a protocol or a certificate asks for it, on the curve it names, and Schnorr for Bitcoin. Consider ML-DSA for signatures that must still hold in many years, since a large quantum computer could forge the others, and SLH-DSA where they must hold even if the mathematics behind ML-DSA is broken.',
       },
       {
         q: 'What is a context?',
-        a: 'A short label that says what the signature is for, such as payments-v1. A signature made with one context does not verify with another, so it cannot be moved from one use to another. ECDSA has no context.',
+        a: 'A short label that says what the signature is for, such as payments-v1. A signature made with one context does not verify with another, so it cannot be moved from one use to another. ECDSA and Schnorr have no context.',
       },
       {
         q: 'Can I use a key from OpenSSL?',
@@ -570,10 +572,11 @@ export const toolCopy: Record<string, ToolCopy> = {
     ],
   },
   'key-exchange': {
-    title: 'X25519 and ECDH key exchange calculator',
+    title: 'X25519, ECDH and Diffie-Hellman key exchange calculator',
     about: [
       'In a Diffie-Hellman key exchange, two people each make a key pair and send each other the public key. Each combines their own private key with the other public key, and both get the same secret. Someone who saw both public keys cannot compute it. TLS, SSH, Signal and WireGuard begin this way.',
-      'X25519 (RFC 7748) is the usual choice, with 32-byte keys. ECDH on P-384 is for protocols that ask for a NIST curve. Run a whole exchange to see every value, or use your own private key and someone’s public key under Shared secret.',
+      'X25519 (RFC 7748) is the usual choice, with 32-byte keys. ECDH on P-256, P-384, P-521, secp256k1 or a Brainpool curve is for protocols that ask for one of those. The older kind works with numbers modulo a large prime, in the ffdhe groups of TLS (RFC 7919) or the modp groups of IPsec and SSH (RFC 3526): its public keys are 256 to 1,024 bytes.',
+      'Run a whole exchange to see every value, or use your own private key and someone’s public key under Shared secret.',
       'The secret is not used as a key as it is. The page derives one with HKDF-SHA-256 over both public keys, then seals a message with it, which the other side opens.',
     ],
     faq: [
@@ -582,12 +585,16 @@ export const toolCopy: Record<string, ToolCopy> = {
         a: 'No. Someone in the middle could run one exchange with each side. The public keys must be known in advance or signed, as TLS does with certificates.',
       },
       {
+        q: 'Which algorithm should I use?',
+        a: 'X25519, unless a protocol names another. Use P-256 or P-384 where a NIST curve is required. The ffdhe and modp groups are slower with much larger keys, so they are for older systems; take one of 3072 bits or more.',
+      },
+      {
         q: 'Is X25519 safe against quantum computers?',
-        a: 'No. A large quantum computer could compute the secret from the public keys, and traffic recorded today could be read then. For secrets that must last, use ML-KEM or a hybrid such as X-Wing, on the ML-KEM page.',
+        a: 'No, and neither is any other choice here. A large quantum computer could compute the secret from the public keys, and traffic recorded today could be read then. For secrets that must last, use ML-KEM or a hybrid such as X-Wing, on the ML-KEM page.',
       },
       {
         q: 'Why derive a key with HKDF?',
-        a: 'The shared secret is a point on a curve, not evenly random bits. A key derivation function turns it into a proper key and binds it to the public keys and to its use.',
+        a: 'The shared secret is a coordinate of a point on a curve, or a number modulo a prime, not evenly random bits. A key derivation function turns it into a proper key and binds it to the public keys and to its use.',
       },
       LOCAL,
     ],
